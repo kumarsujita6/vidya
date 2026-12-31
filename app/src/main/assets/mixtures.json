@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "id": "mixtures",
+  "revision": 1,
+  "title": {
+    "en": "Introduction to Mixtures",
+    "or": "ମିଶ୍ରଣର ପରିଚୟ"
+  },
+  "grade": 6,
+  "subject": "Science",
+  "book": "Science demonstrations",
+  "curricula": [
+    "CBSE",
+    "Odisha"
+  ],
+  "blocks": [
+    {
+      "id": "start",
+      "type": "heading",
+      "order": 1,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "What changes when we mix?"
+        },
+        "or": {
+          "text": "ମିଶାଇଲେ କ’ଣ ବଦଳେ?"
+        }
+      }
+    },
+    {
+      "id": "tray",
+      "type": "paragraph",
+      "order": 2,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Imagine a tray of rice. Scatter a handful of green gram over it and stir. The pattern changes with every stir, yet each grain of rice and each seed of gram keeps its shape and colour. You could still sort them by hand."
+        },
+        "or": {
+          "text": "ଗୋଟିଏ ଥାଳିରେ ଚାଉଳ ନିଅ। ସେଥିରେ ମୁଠାଏ ମୁଗ ପକାଇ ଗୋଳାଅ। ପ୍ରତିଥର ଗୋଳାଇଲେ ଚାଉଳ ଓ ମୁଗର ସ୍ଥାନ ବଦଳେ। ହେଲେ ସେମାନଙ୍କର ଆକାର ଓ ରଙ୍ଗ ସେହିପରି ରହେ। ଚାହିଁଲେ ହାତରେ ବାଛି ଦୁହିଁଙ୍କୁ ଅଲଗା କରିପାରିବ।"
+        }
+      }
+    },
+    {
+      "id": "meaning",
+      "type": "definition",
+      "order": 3,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "A mixture contains two or more substances that are together without chemically combining into a new substance. Each substance in it is called a component."
+        },
+        "or": {
+          "text": "ଦୁଇ ବା ଅଧିକ ପଦାର୍ଥ ଏକାଠି ରହିଲେ ମଧ୍ୟ ଯଦି ରାସାୟନିକ ଭାବେ ମିଶି ନୂଆ ପଦାର୍ଥ ତିଆରି କରନ୍ତି ନାହିଁ, ତେବେ ତାହାକୁ ମିଶ୍ରଣ କୁହାଯାଏ। ଏଥିରେ ଥିବା ପ୍ରତ୍ୟେକ ପଦାର୍ଥ ମିଶ୍ରଣର ଏକ ଉପାଦାନ।"
+        }
+      }
+    },
+    {
+      "id": "ratio",
+      "type": "example",
+      "order": 4,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Add more rice. The proportion of gram falls, even though no gram was removed. A mixture need not have one fixed recipe."
+        },
+        "or": {
+          "text": "ଆଉ କିଛି ଚାଉଳ ମିଶାଅ। ମୁଗ କାଢ଼ି ନ ନେଲେ ମଧ୍ୟ ମିଶ୍ରଣରେ ମୁଗର ଅନୁପାତ କମିଯାଏ। ମିଶ୍ରଣରେ ଉପାଦାନଗୁଡ଼ିକର ଅନୁପାତ ସବୁବେଳେ ସମାନ ହେବା ଜରୁରୀ ନୁହେଁ।"
+        }
+      }
+    },
+    {
+      "id": "look",
+      "type": "heading",
+      "order": 5,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Can we see every component?"
+        },
+        "or": {
+          "text": "ସବୁ ଉପାଦାନ କ’ଣ ଦେଖିହୁଏ?"
+        }
+      }
+    },
+    {
+      "id": "salt",
+      "type": "example",
+      "order": 6,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Stir a pinch of salt into a glass of water until it dissolves. Salt spreads through the water as particles too small to see. Equal spoonfuls from the top and bottom of a well-mixed solution contain the same amount of salt."
+        },
+        "or": {
+          "text": "ଗିଲାସେ ପାଣିରେ ଚିମୁଟାଏ ଲୁଣ ପକାଇ ମିଳେଇଯିବା ପର୍ଯ୍ୟନ୍ତ ଗୋଳାଅ। ଲୁଣ ଅତି ଛୋଟ କଣିକା ରୂପେ ପାଣି ସାରା ଖେଳିଯାଏ। ଏହି କଣିକାଗୁଡ଼ିକ ଆଖିକୁ ଦିଶନ୍ତି ନାହିଁ। ଭଲ ଭାବେ ଗୋଳାଇଥିବା ଏହି ଦ୍ରବଣର ଉପରୁ ଓ ତଳୁ ସମାନ ପରିମାଣରେ ପାଣି ନେଲେ ଉଭୟରେ ସମାନ ପରିମାଣର ଲୁଣ ଥାଏ।"
+        }
+      }
+    },
+    {
+      "id": "contrast",
+      "type": "important_concept",
+      "order": 7,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "A homogeneous mixture has uniform composition throughout. In a heterogeneous mixture the composition varies from place to place. Two spoonfuls of rice and gram can have quite different proportions."
+        },
+        "or": {
+          "text": "ସମାଙ୍ଗ ମିଶ୍ରଣର ସବୁ ଅଂଶରେ ଉପାଦାନଗୁଡ଼ିକର ଅନୁପାତ ସମାନ ଥାଏ। ଅସମାଙ୍ଗ ମିଶ୍ରଣରେ ସ୍ଥାନ ଅନୁସାରେ ଏହି ଅନୁପାତ ବଦଳେ। ଚାଉଳ ଓ ମୁଗର ମିଶ୍ରଣରୁ ଦୁଇ ଚାମଚ ନେଲେ ଦୁଇଟିରେ ମୁଗର ଅନୁପାତ ଭିନ୍ନ ହୋଇପାରେ।"
+        }
+      }
+    },
+    {
+      "id": "compare",
+      "type": "table",
+      "order": 8,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Compare two mixtures",
+          "rows": [
+            [
+              "Property",
+              "Salt solution",
+              "Rice and gram"
+            ],
+            [
+              "Composition",
+              "Uniform",
+              "Varies"
+            ],
+            [
+              "Separation",
+              "Evaporate water to recover salt",
+              "Pick out the gram"
+            ]
+          ]
+        },
+        "or": {
+          "text": "ଦୁଇଟି ମିଶ୍ରଣର ତୁଳନା",
+          "rows": [
+            [
+              "ଗୁଣ",
+              "ଲୁଣ ଦ୍ରବଣ",
+              "ଚାଉଳ ଓ ମୁଗ"
+            ],
+            [
+              "ଗଠନ",
+              "ସମାନ",
+              "ଭିନ୍ନ ଭିନ୍ନ"
+            ],
+            [
+              "ପୃଥକୀକରଣ",
+              "ପାଣି ବାଷ୍ପ ହୋଇଗଲେ ଲୁଣ ରହେ",
+              "ମୁଗ ବାଛିବା"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "clear",
+      "type": "common_mistake",
+      "order": 9,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Clear water is not necessarily pure. Dissolved salt can be present even when you see no crystals."
+        },
+        "or": {
+          "text": "ସ୍ୱଚ୍ଛ ଦିଶୁଥିବା ପାଣି ସବୁବେଳେ ଶୁଦ୍ଧ ହୋଇ ନ ଥାଏ। ଲୁଣ ଦାନା ଦେଖା ନ ଗଲେ ମଧ୍ୟ ପାଣିରେ ଲୁଣ ଦ୍ରବୀଭୂତ ହୋଇ ରହିପାରେ।"
+        }
+      }
+    },
+    {
+      "id": "test",
+      "type": "heading",
+      "order": 10,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Where did the salt go?"
+        },
+        "or": {
+          "text": "ଲୁଣ କୁଆଡ଼େ ଗଲା?"
+        }
+      }
+    },
+    {
+      "id": "dish",
+      "type": "activity",
+      "order": 11,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Test whether dissolved salt is still present. Label two clean dark saucers A and B. Put a teaspoon of plain water on A and the same volume of concentrated salt solution on B. Leave both by the same sunny window until dry. Do not taste the samples. Wash your hands afterwards."
+        },
+        "or": {
+          "text": "ଦ୍ରବୀଭୂତ ଲୁଣ ଅଛି କି ନାହିଁ ପରଖିବା। ଗାଢ଼ ରଙ୍ଗର ଦୁଇଟି ସଫା ଥାଳିଆରେ A ଓ B ଲେଖ। A ରେ ଏକ ଚାମଚ ସାଧା ପାଣି ଓ B ରେ ସମାନ ପରିମାଣର ଗାଢ଼ ଲୁଣ ଦ୍ରବଣ ରଖ। ଖରା ପଡ଼ୁଥିବା ଝରକା ପାଖରେ ଉଭୟକୁ ଶୁଖିବାକୁ ଦିଅ। ନମୁନା ଚାଖ ନାହିଁ। ଶେଷରେ ହାତ ଧୋଇଦିଅ।"
+        }
+      }
+    },
+    {
+      "id": "residue",
+      "type": "observation",
+      "order": 12,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Look for a white deposit. B should leave more solid material than A. Even plain water may leave a faint ring of minerals."
+        },
+        "or": {
+          "text": "ଧଳା ଆସ୍ତରଣ ଅଛି କି ଦେଖ। A ଅପେକ୍ଷା B ରେ ଅଧିକ କଠିନ ପଦାର୍ଥ ରହିବା କଥା। ସାଧା ପାଣିରେ ଥିବା ଖଣିଜ ଲବଣ ଯୋଗୁଁ ମଧ୍ୟ ହାଲୁକା ଗୋଲ ଦାଗ ରହିପାରେ।"
+        }
+      }
+    },
+    {
+      "id": "recover",
+      "type": "conclusion",
+      "order": 13,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Water escapes into the air as vapour. Salt stays behind and forms crystals as the water evaporates. Recovering the salt shows that dissolving did not destroy it."
+        },
+        "or": {
+          "text": "ପାଣି ବାଷ୍ପ ହୋଇ ବାୟୁରେ ମିଶିଯାଏ। ପାଣି କମିବା ସହିତ ଲୁଣ ସ୍ଫଟିକ ରୂପେ ରହିଯାଏ। ପୁଣି ଲୁଣ ମିଳିବାରୁ ଜାଣିଲୁ ଯେ ଦ୍ରବୀଭୂତ ହେବା ବେଳେ ଲୁଣ ନଷ୍ଟ ହୋଇ ନ ଥିଲା।"
+        }
+      }
+    },
+    {
+      "id": "predict",
+      "type": "teacher_tip",
+      "order": 14,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Cover the labels after drying. Ask groups to identify B and justify their choice. Why did we need saucer A?"
+        },
+        "or": {
+          "text": "ଶୁଖିଗଲା ପରେ ଚିହ୍ନ ଦୁଇଟି ଘୋଡ଼ାଇ ଦିଅନ୍ତୁ। ପ୍ରତି ଦଳକୁ B ଚିହ୍ନଟ କରି କାରଣ କହିବାକୁ କୁହନ୍ତୁ। A କାହିଁକି ଦରକାର ଥିଲା?"
+        }
+      }
+    },
+    {
+      "id": "review",
+      "type": "heading",
+      "order": 15,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Review and practise"
+        },
+        "or": {
+          "text": "ପୁନରାବୃତ୍ତି ଓ ଅଭ୍ୟାସ"
+        }
+      }
+    },
+    {
+      "id": "recap",
+      "type": "revision_point",
+      "order": 16,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Name the components, compare different portions and choose a physical property that helps separate them."
+        },
+        "or": {
+          "text": "ଉପାଦାନଗୁଡ଼ିକର ନାମ କୁହ, ବିଭିନ୍ନ ଅଂଶକୁ ତୁଳନା କର ଓ ସେଗୁଡ଼ିକୁ ଅଲଗା କରିବାରେ ସହାୟକ ଏକ ଭୌତିକ ଗୁଣ ବାଛ।"
+        }
+      }
+    },
+    {
+      "id": "uniform",
+      "type": "question",
+      "order": 17,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Which is homogeneous?",
+          "choices": [
+            "Rice and gram",
+            "Salt fully dissolved in water",
+            "Sand and stones"
+          ]
+        },
+        "or": {
+          "text": "କେଉଁଟି ସମାଙ୍ଗ?",
+          "choices": [
+            "ଚାଉଳ ଓ ମୁଗ",
+            "ପାଣିରେ ସମ୍ପୂର୍ଣ୍ଣ ଦ୍ରବୀଭୂତ ଲୁଣ",
+            "ବାଲି ଓ ପଥର"
+          ]
+        }
+      },
+      "correct": 1
+    },
+    {
+      "id": "uniform_why",
+      "type": "answer",
+      "order": 18,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Salt solution. The dissolved salt is evenly distributed."
+        },
+        "or": {
+          "text": "ଲୁଣ ଦ୍ରବଣ। ଦ୍ରବୀଭୂତ ଲୁଣ ସବୁ ଅଂଶରେ ସମାନ ଭାବରେ ବାଣ୍ଟି ହୋଇ ରହେ।"
+        }
+      }
+    },
+    {
+      "id": "separate",
+      "type": "question",
+      "order": 19,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "How can we recover salt from its solution?",
+          "choices": [
+            "Evaporation",
+            "Hand picking",
+            "Using a sieve"
+          ]
+        },
+        "or": {
+          "text": "ଦ୍ରବଣରୁ ଲୁଣ କିପରି ପାଇବା?",
+          "choices": [
+            "ବାଷ୍ପୀଭବନ",
+            "ହାତରେ ବାଛି",
+            "ଚାଲୁଣିରେ ଚଲାଇ"
+          ]
+        }
+      },
+      "correct": 0
+    },
+    {
+      "id": "separate_why",
+      "type": "answer",
+      "order": 20,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Evaporation removes water. Dissolved particles pass through an ordinary sieve."
+        },
+        "or": {
+          "text": "ବାଷ୍ପୀଭବନରେ ପାଣି ଉଡ଼ିଯାଏ। ଦ୍ରବୀଭୂତ କଣିକା ସାଧାରଣ ଚାଲୁଣି ଦେଇ ବାହାରିଯାଏ।"
+        }
+      }
+    },
+    {
+      "id": "control",
+      "type": "question",
+      "order": 21,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Why include plain water?",
+          "choices": [
+            "To heat B",
+            "To colour the salt",
+            "To compare deposits"
+          ]
+        },
+        "or": {
+          "text": "ସାଧା ପାଣି କାହିଁକି ରଖିଲୁ?",
+          "choices": [
+            "B କୁ ଗରମ କରିବାକୁ",
+            "ଲୁଣର ରଙ୍ଗ ବଦଳାଇବାକୁ",
+            "ଅବଶେଷ ତୁଳନା କରିବାକୁ"
+          ]
+        }
+      },
+      "correct": 2
+    },
+    {
+      "id": "control_why",
+      "type": "answer",
+      "order": 22,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Compare deposits. A shows how much residue water alone leaves."
+        },
+        "or": {
+          "text": "ଅବଶେଷ ତୁଳନା କରିବାକୁ। କେବଳ ପାଣି ଶୁଖିଲେ କେତେ ଅବଶେଷ ରହେ ତାହା A ରୁ ଜାଣିପାରିବା।"
+        }
+      }
+    }
+  ]
+}

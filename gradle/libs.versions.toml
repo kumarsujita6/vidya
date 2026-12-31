@@ -1,0 +1,23 @@
+[versions]
+kotlin = "2.2.20"
+room = "2.8.4"
+
+[plugins]
+android = { id = "com.android.application", version = "9.3.1" }
+compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version = "2.3.4" }
+
+[libraries]
+activity = "androidx.activity:activity-compose:1.12.2"
+material = "androidx.compose.material3:material3:1.4.0"
+icons = "androidx.compose.material:material-icons-core:1.7.8"
+navigation = "androidx.navigation:navigation-compose:2.9.6"
+lifecycle = "androidx.lifecycle:lifecycle-runtime-compose:2.10.0"
+preferences = "androidx.datastore:datastore-preferences:1.2.0"
+json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0"
+coroutines = "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+room = { module = "androidx.room:room-runtime", version.ref = "room" }
+compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+splash = "androidx.core:core-splashscreen:1.2.0"
+junit = "junit:junit:4.13.2"
