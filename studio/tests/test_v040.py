@@ -105,3 +105,13 @@ def test_orientation(tmp_path):
         pdf_service.analyze_document(db,1)
         assert db.rows("select id from header_footer_candidates where position='side margin'")
         assert not db.rows("select id from inventory where status='Excluded'")
+
+def test_discovery(tmp_path,monkeypatch):
+    from app import generation
+    monkeypatch.setattr(generation,"native",lambda _:None)
+    monkeypatch.setattr(generation.shutil,"which",lambda _:None)
+    generation.discover.cache_clear()
+    assert generation.probe("codex").status=="Not installed"
+    client=TestClient(create_app(tmp_path),base_url="http://127.0.0.1:8765")
+    assert "Manual only" in client.get("/ai").text
+    generation.discover.cache_clear()

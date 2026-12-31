@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
+from . import generation, processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
 from .providers import CatalogueService, SourceRegistry
@@ -22,6 +22,7 @@ NAV = {
     "chapters": "Chapters",
     "inspector": "PDF Inspector",
     "inventory": "Content Inventory",
+    "ai": "AI Workspace",
     "queue": "Generation Queue",
     "review": "Review Centre",
     "coverage": "Coverage Reports",
@@ -129,6 +130,8 @@ def context(db, view, cid, page, task, doc, params=None):
                 ),
             ],
         )
+    if view=="ai":
+        result.update(generation_providers=generation.providers())
     if view == "acquire":
         result["auto"]=processing.preference(db,"automatic")=="1"
         f_provider = params.get("provider", "")
