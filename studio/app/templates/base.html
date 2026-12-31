@@ -1,0 +1,29 @@
+{% macro icon(name) %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ {"home":"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z","books":"M3 4h4v16H3z M10 4h3v16h-3z M15 5l3-1 4 15-3 1z","chapters":"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14","inspector":"M13 20H4V3h10l4 4v3M13 3v5h5 M19 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M18 18l4 4","inventory":"M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1","queue":"M10 3l2.5 7L20 13l-7.5 2.5L10 22l-2.5-6.5L1 13l6.5-3z M19 2v6M16 5h6","review":"M8 4H4v17h16V4h-4M8 2h8v5H8zM8 14l3 3 5-6","coverage":"M3 3v18h18M8 16v-5M13 16V5M18 16V8","exports":"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5","settings":"M3 7h7m4 0h7M3 17h11m4 0h3M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0","moon":"M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12","plus":"M12 4v16M4 12h16","arrow":"M4 12h16m-6-6 6 6-6 6","clock":"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"}[name] }}"/></svg>{% endmacro %}
+{% macro hidden(name,val) %}<input type="hidden" name="{{name}}" value="{{val}}">{% endmacro %}
+{% macro field(name,label,value='',type='text',required=true) %}<label>{{label}}<input type="{{type}}" name="{{name}}" value="{{value or ''}}" {{'required' if required}}></label>{% endmacro %}
+{% macro pick(name,label,options,current='') %}<label>{{label}}<select name="{{name}}">{% for v in options %}<option {{'selected' if v==current}}>{{v}}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro bookpick() %}<label>Textbook<select required name="book">{% for b in books %}<option value="{{b.id}}">{{b.title}} · {{b.language}} · {{b.edition}}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro jump() %}
+<form class="jump" method="get"><label>Working chapter<select name="cid" data-jump>{% for ch in chapters %}<option value="{{ch.id}}" {{'selected' if ch.id==cid}}>Ch. {{ch.number}} · {{ch.en or ch.odia}} / {{ch.title}}</option>{% endfor %}</select></label></form>
+{% endmacro %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{nav[view]}} · VIDYA Studio</title><link href="/static/studio.css" rel="stylesheet"><script src="/static/studio.js" defer></script></head>
+<body>
+<aside>
+<a class="brand" href="/"><svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13" fill="#4940d6"/><path fill="white" d="M7 12Q16 13 21 18V34L7 27Z"/><path fill="#79f2d5" d="M37 12Q28 13 23 18V34L37 27Z"/><path fill="#4940d6" d="M12 16L22 28L32 16L22 34Z"/></svg><span>VIDYA <b>Studio</b></span></a>
+<small>Educational Content Workspace</small>
+<nav>{% for key,name in nav.items() %}
+{% if loop.index in [1,4,7,10] %}<em>{{ {1:'Workspace',4:'Preparation',7:'Verification',10:'System'}[loop.index] }}</em>{% endif %}
+<a href="/{{key}}{{'?cid='~cid if cid and key in ['review','coverage','exports','queue','chapters'] else ''}}" {{'aria-current=page' if view==key}}>{{icon(key)}}{{name}}</a>
+{% endfor %}</nav>
+<footer><i></i> Local workspace <span>v0.3.0</span></footer></aside>
+<main><header><div class="bar">{{icon(view)}} Workspace <span>/</span> <strong>{{nav[view]}}</strong></div><div class="bar"><span class="tag"><i></i> Local only</span><button class="light" id="theme" title="Toggle light and dark theme" aria-label="Toggle theme">{{icon('moon')}}</button></div></header>
+<article>
+<div class="between"><div><h1>{{nav[view]}}</h1><p>{{dict(home='Track source material, teaching drafts and review progress.',books='Register an edition, then attach its original PDF files.',chapters='Assign source pages and organise teaching topics.',inspector='Compare extraction with the original page before signing off.',inventory='Check source order, evidence and classifications.',queue='Prepare a task for manual use with your chosen provider.',review='Compare language variants and review each response.',coverage='Inspect traceability separately from academic quality.',exports='Create a versioned file for the VIDYA Android reader.',settings='Manage local preferences and verified terminology.')[view]}}</p></div>
+{% if view=='home' %}<a class="btn" href="/books#register">{{icon('plus')}} Add textbook</a>{% elif chapters and view in ['chapters','review','coverage','exports','queue'] %}{{jump()}}{% endif %}</div>
+<div id="alert" hidden role="alert"></div>
+{% if view=='home' %}{% include 'home.html' %}
+{% elif view in ['books','chapters','settings'] %}{% include 'manage.html' %}
+{% elif view in ['inventory','inspector'] %}{% include 'source.html' %}
+{% elif not chapters %}<section>Create a <a href="/chapters">chapter</a> to begin.</section>
+{% else %}{% include 'pipeline.html' %}{% endif %}
+</article></main></body></html>

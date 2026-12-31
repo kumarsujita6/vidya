@@ -34,3 +34,7 @@ tmp/
 *.log
 .DS_Store
 Thumbs.db
+studio/workspace/
+*.sqlite*
+*.db
+.pytest_cache/

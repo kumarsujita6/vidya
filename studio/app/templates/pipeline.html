@@ -1,0 +1,51 @@
+{% macro preview() %}
+<section><h2>Chapter preview</h2><em>{{c.en}} · {{c.odia}}</em>
+{% for b in r.blocks %}<div class="passage"><small>{{b.order}} · {{b.type}} · {{b.id}} · Source {{b.sourceIds|join(', ')}} · {{b.translationStatus}}</small>
+{% if b.shared %}<pre>{{b.shared}}</pre>{% endif %}
+<div class="parallel">{% for lang in ['en','or'] %}{% set copy=b.content.get(lang) %}<div lang="{{lang}}">
+{% if copy %}{% if b.type=='heading' %}<h3>{{copy.text}}</h3>{% else %}{{copy.text}}{% endif %}
+{% if copy.choices %}<ol>{% for choice in copy.choices %}<li>{{choice}}{{' ✓' if loop.index0==b.correct}}</li>{% endfor %}</ol>{% endif %}
+{% if copy.rows %}<table>{% for row in copy.rows %}<tr>{% for cell in row %}<td>{{cell}}</td>{% endfor %}</tr>{% endfor %}</table>{% endif %}
+{% else %}<small>Missing {{lang}} copy</small>{% endif %}</div>{% endfor %}</div></div>
+{% else %}<p>No accepted teaching blocks yet.</p>{% endfor %}</section>{% endmacro %}
+{% if view in ['queue','review'] %}
+{% if view=='queue' %}
+<details {{'open' if not tasks}}><summary>Prepare generation task</summary><p>Choose a reviewed topic or an inclusive source range. Repeating a range resumes its existing task.</p>
+<form action="prepare">{{hidden('chapter',cid)}}<div class="grid">
+<label>Topic<select name="section"><option value="">Use item range</option>{% for s in sections %}<option value="{{s.id}}">{{s.name}}</option>{% endfor %}</select></label>
+{% for side in ['first','last'] %}<label>{{side|title}} source item<select name="{{side}}">{% for i in items %}<option value="{{i.id}}" {{'selected' if side=='last' and loop.last}}>#{{i.id}} · p.{{i.num}} · {{(i.corrected or i.original)|truncate(40)}} · {{i.status}}</option>{% endfor %}</select></label>{% endfor %}
+{{pick('focus','Additional brief',['','translation','verification','repair'])}}{{field('provider','Provider label (optional)','','text',false)}}<button>Prepare task</button></div></form></details>{% endif %}
+{% for x in tasks %}<a class="pill {{'active' if x==t}}" href="?cid={{cid}}&task={{x.id}}">#{{x.id}} · {{x.status}}{{' · Source changed' if x.stale}}</a>{% else %}<section>No active tasks. <a href="/queue?cid={{cid}}">Prepare a task</a> after inventory review.</section>{% endfor %}
+{% if t %}<section><div class="between"><h2>Task #{{t.id}} · {{t.status}}</h2><small>{{loads(t.sources)|length}} source items · Draft v{{t.version}}</small></div>
+{% if t.stale %}<p class="error">Source changed. Archive this task and prepare the corrected range. Earlier responses are retained.</p>{% endif %}
+{% if view=='queue' %}
+<form action="prompt">{{hidden('key',t.id)}}<label>Generation prompt<textarea id="prompt" name="prompt" rows="14" {{'readonly' if t.version or t.stale}}>{{t.prompt}}</textarea></label>
+<div class="bar">{% if not t.version and not t.stale %}<button>Save prompt</button><button data-op="submitted">Mark submitted</button>{% endif %}<button type="button" id="copy" class="light">Copy prompt</button></div></form>
+<p>Save changes before downloading. No provider is contacted.</p><div class="bar"><a href="/package/{{t.id}}">Download ZIP</a><a href="/package/{{t.id}}?images=true">ZIP with pages</a><a class="btn" href="/review?cid={{cid}}&task={{t.id}}">Review response</a></div>
+{% else %}
+{% if t.error %}<pre class="error">{{t.error}}</pre><p>Previous accepted content is retained. Correct the rejected response below.</p>{% endif %}
+{% if not t.stale %}<details {{'open' if t.error or not versions}}><summary>Import or edit structured response</summary>
+<form action="accept">{{hidden('key',t.id)}}{{hidden('version',t.version)}}<label>Upload JSON (overrides pasted text)<input name="file" type="file" accept=".json"></label>
+<label>Response JSON<textarea name="response" rows="15">{{t.rejected if t.rejected!=none else versions[0].response if versions else ''}}</textarea></label><button>Validate &amp; save new draft</button></form></details>
+{% if versions and not t.error %}<div class="bar">{% for op,label,done in [('academic','Academic review',t.academic),('translation','Translation review',t.translated)] %}{% if done %}<span class="tag">{{label}} approved</span>{% else %}<form action="{{op}}" data-confirm="Approve this task after checking both source and teaching text?">{{hidden('key',t.id)}}<button>Approve {{label|lower}}</button></form>{% endif %}{% endfor %}<a href="/coverage?cid={{cid}}">Check coverage</a></div>{% endif %}
+{% endif %}
+{% for d in versions %}<a class="pill" href="/history/{{d.id}}">v{{d.version}} · {{d.created}} UTC</a>{% endfor %}
+{% endif %}
+<form action="archive" data-confirm="Remove this task from the chapter and retain its history?">{{hidden('key',t.id)}}<button class="light">Archive task for replacement</button></form>
+</section>{% endif %}
+{% if archived %}<details><summary>Archived tasks</summary>{% for a in archived %}<a href="/archive/{{a.id}}">Task #{{a.id}} · {{a.version}} versions</a> {% endfor %}</details>{% endif %}
+{% if view=='review' %}{{preview()}}{% endif %}
+{% elif view=='coverage' %}
+<section><div class="between"><h2>Structural coverage · {{r.percent}}%</h2><span class="tag">{{'Teacher approved' if r.approved else 'Awaiting teacher' if r.ready else 'Review required'}}</span></div>
+<progress value="{{r.covered}}" max="{{r.eligible or 1}}"></progress><p>{{r.total}} total · {{r.eligible}} eligible · {{r.covered}} mapped · {{r.missing|length}} missing. Mapping does not certify academic quality.</p>
+{% for name,value in [('Extraction flags (including manually resolved)',r.extraction),('Pages awaiting review',r.unreviewed),('Unresolved inventory items',r.unresolved|length),('Repeated mappings · source ID → count',r.duplicates or 'None'),('Out-of-order mappings',r.disorder or 'None'),('Retired source references',r.orphan or 'None'),('Tasks requiring attention',r.stale),('Blocks awaiting academic review',r.academic),('Blocks awaiting translation review',r.translated)] %}<div class="between row">{{name}} <b>{{value}}</b></div>{% endfor %}
+<p>Question and answer pairs may share a source. Check repeated mappings before approving.</p>
+{% for name,list in [('Missing',r.missing),('Unresolved',r.unresolved)] %}{% for x in list %}<a class="row" href="/inventory?page={{x.page}}#item-{{x.id}}">{{name}} · PDF {{x.doc}} · p.{{x.num}} · {{x.kind}} #{{x.id}}<small>{{(x.corrected or x.original)|truncate(95)}}</small></a>{% endfor %}{% endfor %}
+{% for page in pages if not page.reviewed %}<a class="pill" href="/inspector?page={{page.id}}">Review PDF {{page.doc}} p.{{page.num}}</a>{% endfor %}
+{% if r.ready and not r.approved %}<form action="approve">{{hidden('chapter',cid)}}<label><input required type="checkbox" name="confirm"> As teacher I confirm accuracy, coverage, translation and distribution rights.</label><button>Approve chapter</button></form>{% elif not r.approved %}<p>Resolve pending checks and provide both chapter titles for approval.</p>{% endif %}
+<div class="bar"><a href="/review?cid={{cid}}">Review drafts</a><a href="/exports?cid={{cid}}">Go to exports</a></div></section>
+{% else %}
+<section><h2>{{c.en or c.odia}}</h2><p>Android v0.2.0 · {{r.blocks|length}} blocks · {{'Approved for export' if r.approved else 'Private draft only'}}</p>
+<form action="export" class="bar">{{hidden('chapter',cid)}}<label>Export type<select name="mode"><option value="draft">Private testing draft</option>{% if r.approved %}<option value="approved">Teacher approved</option>{% endif %}</select></label><button>Export Android JSON</button><a href="/coverage?cid={{cid}}">Review readiness</a></form></section>
+<section><h2>Export history</h2><small>{{root}}\exports</small>{% for e in exports %}<div class="row"><a href="/download/{{e.id}}">{{e.filename}}</a> · {{e.bytes}} bytes<small>{{e.created}} UTC</small></div>{% else %}<p>No exports yet.</p>{% endfor %}</section>{{preview()}}
+{% endif %}

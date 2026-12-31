@@ -1,0 +1,22 @@
+<div class="stats">{% for label,n,key in stats[:4] %}<a href="/{{key}}" class="stat"><span class="tile">{{icon(key)}}</span><span>{{label}}<b>{{n}}</b></span></a>{% endfor %}</div>
+<div class="columns">
+<div>
+<section><div class="between"><h2>Chapter progress</h2><a href="/chapters">All chapters {{icon('arrow')}}</a></div>
+<div class="split">{% for label,n,key in stats[4:] %}<a href="/{{key}}"><b>{{n}}</b>{{label}}</a>{% endfor %}</div>
+{% for chapter in chapters[:5] %}{% set report=reports[loop.index0] %}
+<div class="lesson"><div><em>{{chapter.subject}} &nbsp; / &nbsp; Class {{chapter.grade}}</em>
+<h3>{{chapter.en or chapter.odia}}</h3><p>{{chapter.curriculum}} · {{chapter.title}}</p></div>
+<svg class="cover" viewBox="0 0 132 95" aria-hidden="true"><g stroke="#35317d" stroke-width="2" stroke-linejoin="round">
+<path fill="#88e4d1" d="M8 63l63-22 52 18v14L57 94 8 76z"/><path fill="white" d="M57 83l66-23v9L57 91z"/><path fill="#6560ed" d="M15 42l64-22 44 17v15L59 75 15 57z"/><path fill="white" d="M59 64l64-23v8L59 72z"/><path fill="#c3c3ff" d="M8 27L72 5l44 17v11L52 56 8 39z"/><path fill="white" d="M52 45l64-23v10L52 54z"/><path fill="#ffa64b" d="M80 34l12-4v22l-6-3-6 8z"/></g></svg></div>
+<div class="between"><strong>Source coverage</strong><b>{{report.percent|round(1)}}%</b></div><progress value="{{report.covered}}" max="{{report.eligible or 1}}"></progress>
+<div class="between"><small>{{report.covered}} of {{report.eligible}} eligible items mapped</small><a href="/review?cid={{chapter.id}}">Open review {{icon('arrow')}}</a></div>
+{% else %}<p>Register your first textbook and add a chapter to start tracking coverage.</p>{% endfor %}
+</section>
+<section><div class="between"><h2>Needs attention</h2><a href="/coverage">Reports {{icon('arrow')}}</a></div>
+{% if loose %}<a class="row" href="/chapters">{{loose|length}} pages without chapters</a>{% endif %}
+{% for r in reports %}{% set chapter=chapters[loop.index0] %}{% if not r.approved %}
+<a class="row" href="/coverage?cid={{chapter.id}}"><span>{{chapter.en or chapter.odia}}</span><small>{{r.missing|length}} missing · {{r.unreviewed}} pages pending · {{r.academic}} blocks awaiting academic review · {{r.translated}} translations pending{% if r.stale %} · {{r.stale}} tasks need attention{% endif %}</small></a>
+{% endif %}{% endfor %}{% if not loose and not reports|rejectattr('approved')|list %}<p>No outstanding chapter issues.</p>{% endif %}</section>
+</div>
+<section><h2>{{icon('clock')}} Recent activity</h2>
+{% for event in events %}<div class="event">{{icon('review' if 'draft' in event.action else 'exports' if 'Export' in event.action else 'inventory')}}<div><strong>{{event.action}}</strong><small>{{event.ref}}</small><time>{{event.created}} UTC</time></div></div>{% else %}<p>Changes will appear here.</p>{% endfor %}</section></div>

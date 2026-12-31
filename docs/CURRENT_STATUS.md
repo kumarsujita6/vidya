@@ -1,4 +1,12 @@
-# v0.2.0 · 2026-12-31
+# Studio v0.3.0 · Android v0.2.0
+
+Studio runs locally on Windows at http://127.0.0.1:8765. See [installation and workflow](../studio/README.md) and [Android compatibility](../studio/ANDROID_CONTRACT.md). The implementation adds a private SQLite workspace, PDF inspection and editable inventory, chapter and topic assignments, manual generation packages, versioned bilingual review, coverage reports and gated JSON export. Android runtime and schema are unchanged.
+
+The original sand_and_salt demonstration has two source pages, 20 mapped inventory items and 20 bilingual blocks including three MCQs. It is an unapproved teaching draft. Manual academic and Odia review are outstanding.
+
+Verification on Windows passed 29 Studio tests, Ruff, JavaScript syntax checking, pip check, both bundled validators, demo validation and 19 Android JVM tests including StudioImportTest. Offline debug assembly and lint passed with 18 version advisories. TestClient raised one httpx deprecation warning. The launcher opened Edge and all ten live routes responded with HTTP 200 after restart. Browser visual inspection was limited by a minimized window. Device import, browser interaction QA and independent academic verification remain pending.
+
+## Android baseline v0.2.0 · 2026-12-31
 
 VIDYA 0.2.0 (`versionCode 2`) debug is built locally on branch `feature/vidya-v0.2.0`. The application keeps the original `io.github.kumarsujita6.vidya` ID, local debug signing key, Room/DataStore offline-first stack, and zero internet permissions.
 

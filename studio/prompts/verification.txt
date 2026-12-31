@@ -1,0 +1,1 @@
+Compare the existing draft against each source item. Correct unsupported claims, omissions and mismatched values. Return the full corrected task in the required format for human verification.

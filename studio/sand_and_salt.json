@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 1,
+  "id": "sand_and_salt",
+  "revision": 1,
+  "title": {
+    "en": "Separation of Sand and Salt",
+    "or": "ବାଲି ଓ ଲୁଣର ପୃଥକୀକରଣ"
+  },
+  "grade": 6,
+  "subject": "Science",
+  "book": "Science demonstrations",
+  "curricula": [
+    "CBSE"
+  ],
+  "blocks": [
+    {
+      "id": "lesson_1",
+      "type": "heading",
+      "content": {
+        "en": {
+          "text": "Separation of Sand and Salt"
+        },
+        "or": {
+          "text": "ବାଲି ଓ ଲୁଣର ପୃଥକୀକରଣ"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 1
+    },
+    {
+      "id": "lesson_2",
+      "type": "paragraph",
+      "content": {
+        "en": {
+          "text": "A sieve may let fine sand and salt pass together."
+        },
+        "or": {
+          "text": "ସୂକ୍ଷ୍ମ ବାଲି ଓ ଲୁଣ ଉଭୟ ଚାଲୁଣିର କଣା ଦେଇ ଚାଲିଯାଇପାରେ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 2
+    },
+    {
+      "id": "lesson_3",
+      "type": "paragraph",
+      "content": {
+        "en": {
+          "text": "Water gives us another way to separate the grains."
+        },
+        "or": {
+          "text": "ପାଣି ବ୍ୟବହାର କରି ଆମେ ଏହି ଦାନାଗୁଡ଼ିକୁ ଅଲଗା କରିପାରିବା।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 3
+    },
+    {
+      "id": "lesson_4",
+      "type": "activity",
+      "content": {
+        "en": {
+          "text": "Activity: recover both materials"
+        },
+        "or": {
+          "text": "କାର୍ଯ୍ୟକଳାପ: ଉଭୟ ପଦାର୍ଥକୁ ଫେରି ପାଇବା"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 4
+    },
+    {
+      "id": "lesson_5",
+      "type": "activity",
+      "content": {
+        "en": {
+          "text": "Stir a pinch each of sand and salt in half a cup of water."
+        },
+        "or": {
+          "text": "ଅଧା କପ୍ ପାଣିରେ ଚିମୁଟାଏ ଲେଖାଏଁ ବାଲି ଓ ଲୁଣ ପକାଇ ଗୋଳାଅ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 5
+    },
+    {
+      "id": "lesson_6",
+      "type": "activity",
+      "content": {
+        "en": {
+          "text": "Pour through filter paper in a funnel into a clean cup."
+        },
+        "or": {
+          "text": "ଏକ କାହାଳୀରେ ଛଣା କାଗଜ ରଖି ମିଶ୍ରଣକୁ ସେଥିରେ ଢାଳ। ତଳେ ସଫା କପ୍ ରଖ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 6
+    },
+    {
+      "id": "lesson_7",
+      "type": "figure_reference",
+      "content": {
+        "en": {
+          "text": "Figure 1. Sand stays on the paper. Salt solution drips through."
+        },
+        "or": {
+          "text": "ଚିତ୍ର ୧। କାଗଜ ଉପରେ ବାଲି ରହିଯାଏ। ଲୁଣ ଦ୍ରବଣ ବୁନ୍ଦା ବୁନ୍ଦା ହୋଇ ତଳକୁ ପଡ଼େ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 7
+    },
+    {
+      "id": "lesson_8",
+      "type": "observation",
+      "content": {
+        "en": {
+          "text": "Observation: grains remain on the filter paper."
+        },
+        "or": {
+          "text": "ପର୍ଯ୍ୟବେକ୍ଷଣ: ଛଣା କାଗଜ ଉପରେ ବାଲି ଦାନା ରହିଯାଏ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 8
+    },
+    {
+      "id": "lesson_9",
+      "type": "heading",
+      "content": {
+        "en": {
+          "text": "Recover the hidden salt"
+        },
+        "or": {
+          "text": "ଦିଶୁ ନଥିବା ଲୁଣକୁ ଫେରି ପାଇବା"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 9
+    },
+    {
+      "id": "lesson_10",
+      "type": "activity",
+      "content": {
+        "en": {
+          "text": "Leave the liquid in a shallow dish and let the paper dry."
+        },
+        "or": {
+          "text": "ତରଳ ଅଂଶକୁ ଏକ ଚେପଟା ପାତ୍ରରେ ରଖ। କାଗଜକୁ ମଧ୍ୟ ଶୁଖିବାକୁ ଦିଅ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 10
+    },
+    {
+      "id": "lesson_11",
+      "type": "conclusion",
+      "content": {
+        "en": {
+          "text": "As water evaporates, salt crystals form in the dish."
+        },
+        "or": {
+          "text": "ପାଣି ବାଷ୍ପ ହୋଇ ଉଡ଼ିଗଲେ ପାତ୍ରରେ ଲୁଣ ସ୍ଫଟିକ ଦେଖାଯାଏ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 11
+    },
+    {
+      "id": "lesson_12",
+      "type": "important_concept",
+      "content": {
+        "en": {
+          "text": "Remember: clear liquid may contain salt. Never taste it."
+        },
+        "or": {
+          "text": "ମନେରଖ: ସ୍ୱଚ୍ଛ ତରଳରେ ମଧ୍ୟ ଲୁଣ ରହିପାରେ। ନମୁନା ଚାଖ ନାହିଁ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 12
+    },
+    {
+      "id": "lesson_13",
+      "type": "table",
+      "content": {
+        "en": {
+          "text": "Separation steps",
+          "rows": [
+            [
+              "Step",
+              "Recovered material"
+            ],
+            [
+              "Filtration",
+              "Sand"
+            ],
+            [
+              "Evaporation",
+              "Salt"
+            ]
+          ]
+        },
+        "or": {
+          "text": "ପୃଥକୀକରଣର ପଦକ୍ଷେପ",
+          "rows": [
+            [
+              "ପଦକ୍ଷେପ",
+              "ମିଳିଥିବା ପଦାର୍ଥ"
+            ],
+            [
+              "ପରିସ୍ରବଣ",
+              "ବାଲି"
+            ],
+            [
+              "ବାଷ୍ପୀଭବନ",
+              "ଲୁଣ"
+            ]
+          ]
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 13
+    },
+    {
+      "id": "lesson_14",
+      "type": "heading",
+      "content": {
+        "en": {
+          "text": "Check your reasoning"
+        },
+        "or": {
+          "text": "ବୁଝିଲ କି ନାହିଁ ଦେଖ"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 14
+    },
+    {
+      "id": "lesson_15",
+      "type": "question",
+      "content": {
+        "en": {
+          "text": "Which material dissolves in water?",
+          "choices": [
+            "Salt",
+            "Sand"
+          ]
+        },
+        "or": {
+          "text": "କେଉଁ ପଦାର୍ଥ ପାଣିରେ ଦ୍ରବୀଭୂତ ହୁଏ?",
+          "choices": [
+            "ଲୁଣ",
+            "ବାଲି"
+          ]
+        }
+      },
+      "correct": 0,
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 15
+    },
+    {
+      "id": "lesson_15_answer",
+      "type": "answer",
+      "content": {
+        "en": {
+          "text": "Salt disperses as dissolved particles. Sand grains remain solid."
+        },
+        "or": {
+          "text": "ଲୁଣ ଦ୍ରବୀଭୂତ ହୋଇ ପାଣିରେ ଖେଳିଯାଏ। ବାଲି ଦାନା କଠିନ ଅବସ୍ଥାରେ ରହେ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 16
+    },
+    {
+      "id": "lesson_17",
+      "type": "question",
+      "content": {
+        "en": {
+          "text": "What passes through the filter?",
+          "choices": [
+            "Only sand",
+            "Salt solution"
+          ]
+        },
+        "or": {
+          "text": "ଛଣା କାଗଜ ଦେଇ କ’ଣ ବାହାରେ?",
+          "choices": [
+            "କେବଳ ବାଲି",
+            "ଲୁଣ ଦ୍ରବଣ"
+          ]
+        }
+      },
+      "correct": 1,
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 17
+    },
+    {
+      "id": "lesson_17_answer",
+      "type": "answer",
+      "content": {
+        "en": {
+          "text": "Water and dissolved salt pass through the pores together."
+        },
+        "or": {
+          "text": "କାଗଜର ସୂକ୍ଷ୍ମ ଛିଦ୍ର ଦେଇ ପାଣି ସହ ଦ୍ରବୀଭୂତ ଲୁଣ ବାହାରିଯାଏ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 18
+    },
+    {
+      "id": "lesson_19",
+      "type": "question",
+      "content": {
+        "en": {
+          "text": "Why use a shallow dish?",
+          "choices": [
+            "Expose more water to air",
+            "Catch sand"
+          ]
+        },
+        "or": {
+          "text": "ଚେପଟା ପାତ୍ର କାହିଁକି ବ୍ୟବହାର କରିବା?",
+          "choices": [
+            "ଅଧିକ ଜଳପୃଷ୍ଠ ବାୟୁ ସଂସ୍ପର୍ଶରେ ଆସିବା ପାଇଁ",
+            "ବାଲି ଧରିବା ପାଇଁ"
+          ]
+        }
+      },
+      "correct": 0,
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 19
+    },
+    {
+      "id": "lesson_19_answer",
+      "type": "answer",
+      "content": {
+        "en": {
+          "text": "Spreading the same volume over a wider area helps evaporation."
+        },
+        "or": {
+          "text": "ସମାନ ପରିମାଣର ପାଣି ଅଧିକ ଜାଗାରେ ବିଛାଇ ହୋଇ ରହିଲେ ବାଷ୍ପୀଭବନ ଶୀଘ୍ର ହୁଏ।"
+        }
+      },
+      "sourceRevision": 2,
+      "translationStatus": "review_required",
+      "order": 20
+    }
+  ]
+}

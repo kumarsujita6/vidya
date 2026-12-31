@@ -1,0 +1,1 @@
+Restore missing teaching in place. Keep unaffected material and IDs unchanged. Return the whole selected task, including repaired passages.

@@ -1,4 +1,7 @@
 # Decisions
+- 010 · Studio uses a separate local SQLite workspace and same-origin loopback dashboard. Choose pdfplumber and PDFium for permissive distribution options. Preserve evidence, editable inventory and versioned responses independently.
+- 011 · Android v0.2.0 remains the compatibility authority. Strip all Studio provenance from exports, measure final UTF-8 bytes and test a reproducible draft with the real Kotlin importer.
+- 012 · Keep provider interaction manual. An item mapping establishes structural traceability only. Require separate academic, translation and explicit teacher decisions for approved bilingual export.
 - 001 · A single Android module with Kotlin packages and manual dependency creation keeps the first build small. Use AGP built-in Kotlin, Compose compiler and KSP for Room.
 - 002 · Ship one original bilingual JSON chapter offline. Both curriculum filters expose the same independent demonstration. Alignment of real editions requires evidence.
 - 003 · Persist stable block IDs and optional pixel offsets. Text changes can alter wrapping. Keep heading order and block identity independent of translated text.

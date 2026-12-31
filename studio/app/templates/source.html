@@ -1,0 +1,41 @@
+{% if not p %}<section><a href="/books">Import a PDF</a> to inspect source evidence.</section>{% else %}
+<section class="between">
+<form method="get"><label>Document<select name="doc" data-jump>{% for d in docs %}<option value="{{d.id}}" {{'selected' if d.id==p.doc}}>{{d.title}} · {{d.name}}</option>{% endfor %}</select></label></form>
+<div class="bar">
+{% if p.num>1 %}<a href="?page={{pages[p.num-2].id}}">Previous</a>{% endif %}
+<form method="get"><label>Jump to page<select name="page" data-jump>{% for x in pages %}<option value="{{x.id}}" {{'selected' if p.id==x.id}}>{{x.num}} / {{pages|length}}</option>{% endfor %}</select></label></form>
+{% if p.num<pages|length %}<a href="?page={{pages[p.num].id}}">Next</a>{% endif %}</div>
+<a class="btn" href="/{{'inventory' if view=='inspector' else 'inspector'}}?page={{p.id}}">{{'Edit inventory' if view=='inspector' else 'Review page'}}</a></section>
+<div class="thumbs">{% for x in pages %}<a href="?page={{x.id}}" class="{{'active' if p.id==x.id}}">{% if x.image %}<img loading="lazy" src="/image/{{x.id}}?thumb=true" alt="">{% endif %}{{x.num}}</a>{% endfor %}</div>
+<div class="panels">
+<section class="sticky"><div class="between"><strong>PDF {{p.num}} · Index {{p.num-1}}</strong><label>Zoom<input type="range" id="zoom" value="100" min="65" max="260"></label></div>
+{% if p.image %}<div class="viewer"><div id="sheet"><img src="/image/{{p.id}}" alt="Original page {{p.num}}"><div id="region" hidden></div></div></div>{% endif %}
+<form action="extract">{{hidden('key',p.id)}}<button class="light">{{'Retry extraction' if p.image else 'Extract page'}}</button></form>
+<small>Retry keeps existing inventory and reopens review.</small></section>
+<div>
+<section><div class="between"><b>{{p.state}}</b><span class="tag">{{'Reviewed' if p.reviewed else 'Review pending'}}</span></div>
+<p>{{p.chapter or 'Unassigned'}} · Printed {{p.printed or '—'}} · Chapter page {{p.relative or '—'}}</p>
+{% if not p.chapter %}<a href="/chapters">Assign to a chapter</a>{% endif %}
+{% if view=='inspector' and p.image %}
+<details open><summary>Original extraction</summary><pre>{{p.raw or 'No text detected'}}</pre></details>
+<details><summary>Layout, fonts &amp; image evidence</summary><pre>{{p.evidence}}</pre></details>
+<form action="page">{{hidden('key',p.id)}}<div class="grid">{{field('printed','Printed number',p.printed,'text',false)}}{{field('relative','Chapter page',p.relative,'number',false)}}</div>
+<label>Corrected page transcription<textarea name="corrected" rows="9">{{p.corrected if p.corrected!=none else p.raw}}</textarea></label>
+<p>Correct individual inventory items separately for generation. Extraction confidence is an estimate.</p>
+<label><input type="checkbox" name="reviewed" {{'checked' if p.reviewed}}> I checked all {{items|length}} items against this page</label><button>Save page review</button></form>
+{% endif %}</section>
+{% if view=='inventory' and p.image %}
+<details><summary>Add missing item</summary><form action="add">{{hidden('key',p.id)}}<textarea required name="text" aria-label="Missing text"></textarea><button>Add item</button></form></details>
+{% for i in items %}
+<details id="item-{{i.id}}" data-box="{{i.box or ''}}" class="source"><summary><span class="tag">{{i.status}}</span> {{i.seq}} · {{i.kind}} · #{{i.id}}<small>{{(i.corrected or i.original)|truncate(95)}}</small></summary>
+<p>Machine estimate · {{i.confidence}} · {{i.font or 'No font'}} · Rev {{i.revision}}</p><pre>{{i.original}}</pre>
+<form action="edit">{{hidden('key',p.id)}}{{hidden('item',i.id)}}{{hidden('revision',i.revision)}}
+<div class="grid">{{pick('kind','Type',kinds,i.kind)}}{{pick('status','Review',states,i.status)}}
+<label>Topic<select name="section"><option value="">No section</option>{% for s in sections %}<option value="{{s.id}}" {{'selected' if i.section==s.id}}>{{s.name}}</option>{% endfor %}</select></label>
+{{field('linked','Linked source ID',i.linked,'number',false)}}</div>
+<label>Corrected text<textarea name="text" rows="4">{{i.corrected or i.original}}</textarea></label>
+{{field('notes','Editorial notes or exclusion reason',i.notes,'text',false)}}
+<div class="bar"><button>Save item</button>{% if not loop.first %}<button class="light" data-op="up">Move up</button>{% endif %}{% if not loop.last %}<button class="light" data-op="down">Move down</button><button class="light" data-op="merge">Merge next</button>{% endif %}</div>
+<div class="bar">{{field('cut','Split after character','','number',false)}}<button class="light" data-op="split">Split item</button></div></form></details>
+{% else %}<section>Transcribe this page using Add missing item. OCR is not installed by Studio.</section>{% endfor %}
+{% endif %}</div></div>{% endif %}

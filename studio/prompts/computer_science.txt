@@ -1,0 +1,1 @@
+Trace algorithms with sample inputs. Explain each step and boundary case.

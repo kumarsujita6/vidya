@@ -1,5 +1,9 @@
 # Task queue
 
+- Completed · Codex · Studio v0.3.0 on feature/vidya-studio-v0.3.0. Source and tests live in studio/ with one Android JVM fixture test. No runtime version changes.
+- Next · Antigravity · Exercise the full Windows browser workflow on a separate test workspace. Check light and dark layouts, keyboard traversal, multi-column and scanned Odia pages, cross-page activities, failed extraction recovery, glossary corrections and bookmarks after Android revision upgrades. Use only authorized originals. Verify device import after installation permission.
+- Later · Studio · Add isolated OCR and layout workers, richer region editing and independent reviewer identities. Preserve the manual workflow and explicit submission controls.
+
 - Completed · Codex · Phase 1 (v0.1.0) foundation, sample, storage, CI configuration and local debug verification.
 - Completed · Antigravity · v0.2.0 on branch `feature/vidya-v0.2.0`: multi-chapter catalogue & loader, Room v2 migration, second original bilingual demo chapter (`factors_multiples.json`), bundled OFL fonts, 30 original vector drawables, full UI/UX redesign (Onboarding, Home, Library, Reader, Tables, Teach Mode, Practice, Saved, Settings), SAF JSON chapter importer, 18 passing JVM tests, prepared `VidyaSmokeTest.kt`, and local debug APK build. See `docs/CURRENT_STATUS.md`.
 - Device QA · On approved API 26 and 36 devices run `connectedDebugAndroidTest` (`VidyaSmokeTest.kt`) and manually verify cold start in airplane mode, v0.1.0→v0.2.0 upgrade migration preserving preferences/bookmarks/progress, resume near last block, font scaling, keep-awake cleanup in Teach Mode, TalkBack, rotation, 2/3/5-column tables, SAF import flow, and Odia conjuncts (`ଓଡ଼ିଆ`, `ମିଶ୍ରଣ`, `ସ୍ଫଟିକ`, `ଗୁଣନୀୟକ`, `ଗୁଣିତକ`). Record evidence in docs.
