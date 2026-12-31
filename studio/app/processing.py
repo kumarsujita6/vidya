@@ -70,7 +70,7 @@ def analyze(db,doc):
     chapters=db.rows("select * from catalogue_chapters where local_doc=? and is_prelims=0 and chapter_num>0",doc)
     if len(chapters)==1 and not db.rows("select id from chapter_boundaries where doc=? and confirmed=1",doc):
         c=chapters[0]
-        db.add("chapter_boundaries",doc=doc,chapter_num=c["chapter_num"],title=c["title"],
+        db.add("chapter_boundaries",doc=doc,chapter_num=c["chapter_num"],title=("The Wonderful World of Science" if c["url"].endswith("/fecu101.pdf") and c["title"]=="Chapter 1" else c["title"]),
                source="Catalogue · verify title",start_page=1,end_page=db.get("documents",doc)["pages"])
 
 

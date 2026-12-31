@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from .database import dump
 
-RECONSTRUCTION_VERSION = 2
+RECONSTRUCTION_VERSION = 3
 
 FIGURE_STATUSES = (
     "Figure detected",
@@ -138,6 +138,12 @@ def is_math_suspect(text: str, has_sub_super: bool = False) -> bool:
 def classify_text(text: str, font_size: float, is_bold: bool = False, has_math: bool = False) -> str:
     stripped = text.strip()
     lower = stripped.lower()
+    if re.match(r"^(?:let us (?:explore|investigate|try)|activity\s*\d)",lower):
+        return "activity"
+    if re.match(r"^(?:exercise|practice)\s*\d+[.:)]",lower):
+        return "exercise question"
+    if lower.startswith(("fun fact", "more to know", "think about")):
+        return "information box"
     if CAPTION_RE.match(stripped):
         return "figure caption"
     if re.match(r"^(?:activity|experiment)\b", lower):
@@ -921,6 +927,8 @@ def summarize_regions_for_storage(regions: list[dict[str, Any]], blocks: list[Re
                 "column": b.column_idx,
                 "math": b.has_math,
                 "label": b.activity_label,
+                "unresolved": b.confidence in ("Low","Uncertain"),
+                "decorative": b.text.strip().isdigit() and (b.box[1]>88 or b.box[3]<12),
             }
         )
     for fig in figures:

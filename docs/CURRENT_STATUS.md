@@ -1,3 +1,9 @@
+# Studio 0.4.0 · C verified
+
+11 focused tests passed plus rotation and processing rerun. Live pre-v3 backup studio-pre-v3-20261231T192003Z.sqlite3. Doc 2 processed 6 remaining pages, original 2 retained. 8/8 text, no OCR or failures, all await review. One chapter label and two proposed side-margin groups (4 + 3). Original geometry and extracted text retained.
+
+Next · D · subscription CLI discovery and AI workspace
+
 # Studio 0.4.0 · B verified
 
 Temporary backup copy migrated to schema 3. Real document 2 resumed pages 3–8 with 8 processed, 0 failures, 8 awaiting review. Integrity OK. Four focused tests passed. No live changes yet.

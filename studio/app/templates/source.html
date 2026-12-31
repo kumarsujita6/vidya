@@ -32,6 +32,7 @@
 </div>
 </div>
 {% if p.image %}
+<div class="bar">{% for key,label in [('text','Text regions'),('order','Reading order'),('figure','Figures'),('table','Tables'),('math','Mathematics'),('decorative','Decorative candidates'),('unresolved','Unresolved')] %}<label><input type="checkbox" data-layer="{{key}}" {{'checked' if key!='order'}}> {{label}}</label>{% endfor %}</div>
 <div class="viewer" id="viewer">
 <div id="sheet">
 <img src="/image/{{p.id}}" alt="Original page {{p.num}}">
@@ -68,6 +69,7 @@
 
 <details><summary>Layout regions ({{regions|length}}) &amp; fonts evidence</summary><pre>{{p.evidence}}</pre></details>
 
+{% if oriented %}<details open><summary>Rotated evidence</summary>{% for line in oriented %}<p>{{line.angle}}° · {{line.category}} · {{line.reconstructed}}</p><small>Original geometric order · {{line.original}}</small>{% endfor %}</details>{% endif %}
 {% if hf_candidates %}
 <details open><summary>Proposed headers / footers ({{hf_candidates|length}})</summary>
 {% for hf in hf_candidates %}
@@ -83,7 +85,7 @@
 <details><summary>Proposed chapter boundaries ({{boundaries|length}})</summary>
 {% for bnd in boundaries %}
 <div class="row"><strong>{{bnd.role|replace('_',' ')|title}}</strong> · {{bnd.title}} (pp. {{bnd.start_page}}–{{bnd.end_page}}) · {{bnd.source}} ({{bnd.confidence}})
-{% if not bnd.confirmed %}<form action="boundary_confirm" class="bar">{{hidden('key',bnd.id)}}{{hidden('page',p.id)}}{{hidden('first',bnd.start_page)}}{{hidden('last',bnd.end_page)}}{{hidden('number',bnd.chapter_num)}}{{hidden('title',bnd.title)}}<button class="light">Confirm &amp; assign</button></form>{% else %}<span class="tag">Confirmed</span>{% endif %}</div>
+{% if not bnd.confirmed %}<form action="boundary_confirm" class="bar">{{hidden('key',bnd.id)}}{{hidden('page',p.id)}}{{hidden('first',bnd.start_page)}}{{hidden('last',bnd.end_page)}}{{hidden('number',bnd.chapter_num)}}{{field('title','Verify chapter title',bnd.title)}}<button class="light">Confirm &amp; assign</button></form>{% else %}<span class="tag">Confirmed</span>{% endif %}</div>
 {% endfor %}</details>
 {% endif %}
 

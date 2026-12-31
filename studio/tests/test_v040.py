@@ -73,3 +73,35 @@ def test_upgrade_copy(tmp_path):
         assert backup.execute("pragma integrity_check").fetchone()[0]=="ok"
     with upgraded.transaction() as db:
         assert db.rows("select id from events where action='Preserved'")
+
+def test_orientation(tmp_path):
+    import pdfplumber
+    from reportlab.pdfgen.canvas import Canvas
+    from app.orientation import runs
+    from app import inventory,pdf_service
+    from app.database import Store
+    path=tmp_path/"rotate.pdf"
+    c=Canvas(str(path),pagesize=(500,700))
+    for _ in range(2):
+        c.drawString(50,600,"Normal reading text")
+        for x,y,a,text in [(28,70,90,"Grade Science"),(300,300,180,"Axis"),(370,550,270,"Label")]:
+            c.saveState()
+            c.translate(x,y)
+            c.rotate(a)
+            c.drawString(0,0,text)
+            c.restoreState()
+        c.showPage()
+    c.save()
+    with pdfplumber.open(path) as pdf:
+        rows=list(runs(pdf.pages[0]))
+        assert {r["reconstructed"] for r in rows}=={"Grade Science","Axis","Label"}
+        assert rows[0]["original"]!=rows[0]["reconstructed"]
+    s=Store(tmp_path)
+    with s.transaction(True) as db:
+        inventory.book(db,dict(title="Original",curriculum="CBSE",grade=6,subject="Science",language="en"))
+        pdf_service.register(db,1,path.name,path.read_bytes())
+        for key in (1,2):
+            pdf_service.extract_intelligent(db,key)
+        pdf_service.analyze_document(db,1)
+        assert db.rows("select id from header_footer_candidates where position='side margin'")
+        assert not db.rows("select id from inventory where status='Excluded'")

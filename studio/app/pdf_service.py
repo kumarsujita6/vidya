@@ -8,6 +8,7 @@ from uuid import uuid4
 import pdfplumber
 import pypdfium2 as pdfium
 
+from . import orientation
 from . import layout, ocr
 from .database import dump, require
 
@@ -179,10 +180,16 @@ def extract(db, key, dpi=130, intelligent=False):
     try:
         with pdfplumber.open(path, pages=[p["num"]]) as pdf:
             pl_page = pdf.pages[0]
-            raw_lines, math_flags, raw_state = layout.extract_raw_lines(pl_page)
+            rotated=orientation.capture(db,key,pl_page) if intelligent else []
+            body=pl_page.filter(lambda obj: obj["object_type"]!="char" or orientation.angle(obj)==0) if rotated else pl_page
+            raw_lines, math_flags, raw_state = layout.extract_raw_lines(body)
             if intelligent:
                 raw = "\n".join(ln.text for ln in raw_lines)
                 state = raw_state
+                if rotated:
+                    raw += "\n"+"\n".join(row["reconstructed"] for row in rotated)
+                    if any(row["angle"]<0 for row in rotated):
+                        state="MANUAL REVIEW REQUIRED"
                 structured_tables, table_line_ids = layout.extract_structured_tables(pl_page, raw_lines)
                 raster_figs = layout.extract_raster_figures(pl_page)
                 vector_figs = layout.detect_vector_figure_regions(
@@ -210,6 +217,9 @@ def extract(db, key, dpi=130, intelligent=False):
                 # Keep reconstructed reading order intact; append structured tables & figures
                 # sorted by vertical position without re-interleaving multi-column text lines.
                 extras = []
+                for row in rotated:
+                    extras.append(dict(kind="other",original=row["reconstructed"],box=row["box"],
+                                       font=row["category"],extraction_method="orientation",confidence="Uncertain"))
                 for tbl in structured_tables:
                     extras.append(
                         {
@@ -227,7 +237,7 @@ def extract(db, key, dpi=130, intelligent=False):
                     extras.append(
                         {
                             "kind": "figure",
-                            "original": "[Embedded image]",
+                            "original": "["+orientation.figure_hint(fig["bbox"],p["num"])+"]",
                             "box": dump(fig["bbox"]),
                             "font": f"{fig['w_pt']}×{fig['h_pt']} pt",
                             "raw_line_ids": "[]",
@@ -261,6 +271,9 @@ def extract(db, key, dpi=130, intelligent=False):
                     raster_figs + [{"bbox": vb, "source_kind": "vector"} for vb in vector_figs],
                     structured_tables,
                 )
+                for row in rotated:
+                    overlays.append(dict(kind="orientation",box=json.loads(row["box"]),unresolved=True,
+                                         decorative=row["category"]=="vertical margin"))
             else:
                 raw, state, blocks = inspect_page(pl_page)
                 layout_mode = "legacy"
@@ -427,6 +440,7 @@ def analyze_document(db, doc_id):
         except Exception:  # noqa: BLE001
             outline = []
     headers = layout.detect_headers_and_footers(db, doc_id)
+    orientation.backfill(db,doc_id,path)
     cont = layout.detect_cross_page_continuations(db, doc_id)
     boundaries = layout.detect_chapter_boundaries(db, doc_id, outline_entries=outline)
     db.event(

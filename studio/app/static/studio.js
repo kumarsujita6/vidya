@@ -73,7 +73,11 @@ function renderOverlays() {
   host.innerHTML = '';
   let items = [];
   try { items = JSON.parse(host.dataset.regions || '[]'); } catch { return; }
+  const show=k=>document.querySelector('[data-layer="'+k+'"]')?.checked ?? true;
+  let previous=-10;
   for (const ov of items) {
+    const layer=ov.decorative?'decorative':ov.math?'math':['figure','table'].includes(ov.kind)?ov.kind:'text';
+    if (!show(layer) || (ov.unresolved && !show('unresolved'))) continue;
     if (!ov.box || ov.box.length !== 4) continue;
     const [x, y, r, b] = ov.box;
     const div = document.createElement('div');
@@ -84,7 +88,8 @@ function renderOverlays() {
     else if (ov.math) { cls += ' ov-math'; tag += ' ∑'; }
     div.className = cls;
     Object.assign(div.style, {left:x+'%', top:y+'%', width:Math.max(0.5,r-x)+'%', height:Math.max(0.5,b-y)+'%'});
-    if (tag) {
+    if (tag && show('order') && Math.abs(y-previous)>4) {
+      previous=y;
       const sp = document.createElement('span');
       sp.textContent = tag;
       div.appendChild(sp);
@@ -93,6 +98,7 @@ function renderOverlays() {
   }
 }
 renderOverlays();
+for (const el of document.querySelectorAll('[data-layer]')) el.onchange=renderOverlays;
 if ($('#toggleOverlays')) {
   $('#toggleOverlays').onchange = e => {
     if ($('#overlays')) $('#overlays').hidden = !e.target.checked;

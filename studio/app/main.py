@@ -208,6 +208,7 @@ def context(db, view, cid, page, task, doc, params=None):
             regions=db.rows("select * from layout_regions where page=? order by reading_order", page),
             figures=db.rows("select * from figures where page=? order by id", page),
             tables_struct=db.rows("select * from tables_structured where page=? order by id", page),
+            oriented=db.rows("select * from oriented_lines where page=?",page),
             hf_candidates=db.rows("select * from header_footer_candidates where doc=? order by id", p["doc"]),
             boundaries=db.rows("select * from chapter_boundaries where doc=? order by start_page", p["doc"]),
             containers=db.rows("select * from containers where doc=? order by start_page, id", p["doc"]),
@@ -326,7 +327,8 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
         if decision == "exclude":
             for iid in json.loads(cand["item_ids"]):
                 rows = db.rows("select * from inventory where id=?", iid)
-                if rows and rows[0]["status"] != "Excluded":
+                if rows and rows[0]["status"]=="Pending" and not rows[0]["reviewed"]:
+                    db.invalidate(rows[0]["chapter"],[iid])
                     db.event("Excluded recurring hdr/ftr", iid, rows[0])
                     db.update_row(
                         "items",
