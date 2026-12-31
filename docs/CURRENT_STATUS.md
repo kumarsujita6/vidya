@@ -1,3 +1,9 @@
+# Studio 0.4.0 · A verified
+
+Five focused tests and Node GET/progress checks passed. SQLite backup workspace/database/backups/studio-v040-start-20261231T191359Z.sqlite3 verified before changes.
+
+Next · B · resumable whole-document processing
+
 # Studio v0.3.1 · Android v0.2.0
 
 Studio runs locally on Windows at http://127.0.0.1:8765. See [installation and workflow](../studio/README.md) and [Android compatibility](../studio/ANDROID_CONTRACT.md). Android runtime, schema, and version (`0.2.0`, `versionCode 2`) are unchanged in this milestone.

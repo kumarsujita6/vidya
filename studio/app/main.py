@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
+from . import STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
 from .providers import CatalogueService, SourceRegistry
@@ -41,7 +41,7 @@ TEMPLATES.env.globals.update(
     dump=dump,
 )
 LIMIT = 120 * 1024 * 1024
-STUDIO_VERSION = "0.3.1"
+
 
 _registry = SourceRegistry()
 _catalogue = CatalogueService(_registry)

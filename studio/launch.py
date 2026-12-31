@@ -8,7 +8,16 @@ import webbrowser
 
 import uvicorn
 
+from app import STUDIO_VERSION
 from app.main import create_app
+
+
+def compatible(info):
+    if not isinstance(info, dict) or "studio" not in info:
+        return False
+    if info["studio"] != STUDIO_VERSION:
+        raise SystemExit(f"Another Studio version ({info['studio']}) is running. Close its console with Ctrl+C before starting {STUDIO_VERSION}, or select another port with -Port.")
+    return True
 
 
 def main(port, browser):
@@ -19,7 +28,7 @@ def main(port, browser):
     def ready():
         try:
             with client.open(url + "/health", timeout=0.5) as response:
-                return json.loads(response.read(100)) == {"studio": "0.3.0"}
+                return compatible(json.loads(response.read(8192)))
         except (OSError, ValueError):
             return False
 

@@ -34,7 +34,8 @@ async function post(op, data) {
 for (const select of document.querySelectorAll('[data-jump]')) select.onchange = () => select.form.submit();
 document.addEventListener('submit', async e => {
   const form = e.target;
-  if (!form.hasAttribute('action') || form.id === 'bulkForm') return;
+  if (form.method === 'get' && form.hasAttribute('method')) return;
+  if (!/^[a-z_]+$/.test(form.getAttribute('action') || '') || form.id === 'bulkForm') return;
   e.preventDefault();
   const op = e.submitter?.dataset.op || form.getAttribute('action');
   if (form.dataset.confirm && !confirm(form.dataset.confirm)) return;
@@ -208,3 +209,37 @@ if ($('#work') && sessionStorage.getItem('processing') === location.pathname + l
   sessionStorage.removeItem('processing');
   processPages($('#work').dataset).catch(err => warn(err.message));
 }
+
+function transferLabel(job, last, now) {
+  const bytes = job.bytes_downloaded, total = job.total_bytes;
+  const speed = last && now > last.time ? (bytes-last.bytes)*1000/(now-last.time) : 0;
+  let text = bytes + (total ? ' / '+total+' bytes · '+(100*bytes/total).toFixed(1)+'%' : ' bytes');
+  if (speed>0) text += ' · '+(speed/1024).toFixed(1)+' KiB/s'+(total?' · ~'+Math.ceil((total-bytes)/speed)+' s remaining':'');
+  return text+' · Retries '+job.retries+(job.error?' · '+job.error:'');
+}
+const samples = new Map();
+async function refreshDownloads(left=900) {
+  if (!left) return warn('Live updates paused after 30 minutes. Refresh to continue.');
+  try {
+    const res = await fetch('/download-jobs');
+    if (!res.ok) throw Error();
+    let active = false;
+    for (const job of await res.json()) {
+      const el = document.querySelector('[data-download="'+job.id+'"]');
+      if (!el) continue;
+      if (job.state !== el.dataset.state) return location.reload();
+      if (!['Queued','Running'].includes(job.state)) continue;
+      active = true;
+      const now = performance.now();
+      el.querySelector('[data-transfer]').textContent=transferLabel(job,samples.get(job.id),now);
+      samples.set(job.id,{time:now,bytes:job.bytes_downloaded});
+      if (job.total_bytes) {
+        const bar = el.querySelector('progress') || el.firstElementChild.appendChild(document.createElement('progress'));
+        bar.max=job.total_bytes;
+        bar.value=job.bytes_downloaded;
+      }
+    }
+    if (active) setTimeout(()=>refreshDownloads(left-1),2000);
+  } catch { warn('Download status unavailable. Refresh to reconnect.'); }
+}
+if (document.querySelector('[data-download][data-state="Running"],[data-download][data-state="Queued"]')) refreshDownloads();

@@ -114,10 +114,11 @@
 <div class="between"><h2>Download Queue</h2><span class="tag">{{dl_jobs|length}} recent jobs</span></div>
 <p>Jobs run with conservative rate limits, bounded concurrency, checksum verification and partial-file resume where supported.</p>
 {% for j in dl_jobs %}
-<div class="between row">
+<div class="between row" data-download="{{j.id}}" data-state="{{j.state}}">
 <div>
 <strong>#{{j.id}} · {{j.label}}</strong> · {{j.book_title or 'Unlinked'}}
 <small>{{j.url}}{% if j.total_bytes %} · {{(j.bytes_downloaded/1024/1024)|round(2)}} / {{(j.total_bytes/1024/1024)|round(2)}} MiB{% elif j.bytes_downloaded %} · {{(j.bytes_downloaded/1024)|round(1)}} KiB{% endif %}{% if j.retries %} · Retries {{j.retries}}{% endif %}</small>
+<small data-transfer>{{j.bytes_downloaded}} bytes · Retries {{j.retries}}{% if j.total_bytes %} · {{(100*j.bytes_downloaded/j.total_bytes)|round(1)}}%{% endif %}</small>
 {% if j.error %}<small style="color:var(--warn)">{{j.error}}</small>{% endif %}
 {% if j.total_bytes %}<progress value="{{j.bytes_downloaded}}" max="{{j.total_bytes}}"></progress>{% endif %}
 </div>
