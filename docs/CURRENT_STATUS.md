@@ -1,3 +1,9 @@
+# Studio 0.4.0 · B verified
+
+Temporary backup copy migrated to schema 3. Real document 2 resumed pages 3–8 with 8 processed, 0 failures, 8 awaiting review. Integrity OK. Four focused tests passed. No live changes yet.
+
+Next · C · orientation and layout evidence, run live remaining pages only after testing
+
 # Studio 0.4.0 · A verified
 
 Five focused tests and Node GET/progress checks passed. SQLite backup workspace/database/backups/studio-v040-start-20261231T191359Z.sqlite3 verified before changes.

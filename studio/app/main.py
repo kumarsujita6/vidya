@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
+from . import processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
 from .providers import CatalogueService, SourceRegistry
@@ -48,9 +48,16 @@ _catalogue = CatalogueService(_registry)
 _downloads = downloader.DownloadService(_registry)
 
 
+def download_then_process(store,job_id):
+    _downloads.run_job(store,job_id)
+    job=processing.after_download(store,job_id)
+    if job:
+        processing.worker.submit(processing.run,store,job)
+
+
 def _start_download_async(store: Store, job_id: int) -> None:
     t = threading.Thread(
-        target=_downloads.run_job,
+        target=download_then_process,
         args=(store, job_id),
         daemon=True,
         name=f"vidya-dl-{job_id}",
@@ -123,6 +130,7 @@ def context(db, view, cid, page, task, doc, params=None):
             ],
         )
     if view == "acquire":
+        result["auto"]=processing.preference(db,"automatic")=="1"
         f_provider = params.get("provider", "")
         f_curr = params.get("curriculum", "")
         f_grade = int(params.get("grade") or 0) if str(params.get("grade", "")).isdigit() else 0
@@ -189,6 +197,8 @@ def context(db, view, cid, page, task, doc, params=None):
         unresolved = [r["id"] for r in page_items if r["status"] in ("Pending", "Uncertain")]
         result.update(
             p=p,
+            processing=processing.status(db,p["doc"]),
+            source_book=db.get("books",db.get("documents",p["doc"])["book"]),
             pages=pages,
             document=db.get("documents", p["doc"]),
             items=page_items,
@@ -289,6 +299,14 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
         db.event("Updated alignment", key, db.get("books", key))
         db.update_row("books", key, linked=link, alignment=f["alignment"])
         return "/books"
+    if op=="automatic":
+        db.execute("insert or replace into preferences values ('automatic',?)",("1" if f.get("enabled") else "0",))
+        return "/acquire"
+    if op=="process":
+        job=processing.control(db,key,f["mode"],int(f.get("dpi") or 130))
+        if job:
+            processing.worker.submit(processing.run,store,job)
+        return f"/inspector?doc={key}"
     if op == "upload":
         doc = pdf_service.register(db, int(f["book"]), filename, data)
         return f"/books?process={doc}"
@@ -421,6 +439,8 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
                 chapter_num=None if ch["is_prelims"] else ch["chapter_num"],
                 allowed_hosts=_registry.allowed_hosts(),
             )
+            if key and not ch["is_prelims"] and processing.preference(db,"automatic")=="1":
+                db.execute("insert or ignore into auto_process values (?)",(jid,))
             queued_ids.append(jid)
         if store is not None:
             for jid in queued_ids:
@@ -439,6 +459,8 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
             chapter_num=ch_num,
             allowed_hosts=_registry.allowed_hosts(),
         )
+        if ch_num and processing.preference(db,"automatic")=="1":
+            db.execute("insert or ignore into auto_process values (?)",(jid,))
         if store is not None:
             _start_download_async(store, jid)
         return "/acquire?tab=queue"
@@ -582,6 +604,7 @@ def create_app(root=WORK):
     with store.transaction(True) as db:
         downloader.recover_interrupted_downloads(db)
         jobs.recover_interrupted_jobs(db)
+        db.execute("update processing_jobs set state='Paused' where state='Queued' and task_type='layout_analysis'")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
     app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")
@@ -611,6 +634,11 @@ def create_app(root=WORK):
             }
         )
         return res
+
+    @app.get("/processing/{doc}")
+    def process_status(doc:int):
+        with store.transaction() as db:
+            return processing.status(db,doc)
 
     @app.get("/health")
     def health():

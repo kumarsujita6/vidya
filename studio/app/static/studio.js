@@ -243,3 +243,14 @@ async function refreshDownloads(left=900) {
   } catch { warn('Download status unavailable. Refresh to reconnect.'); }
 }
 if (document.querySelector('[data-download][data-state="Running"],[data-download][data-state="Queued"]')) refreshDownloads();
+
+async function refreshProcess(el,left=1800) {
+  if (!left) return warn('Refresh for further progress updates.');
+  const s=await (await fetch('/processing/'+el.dataset.doc)).json();
+  if (!['Queued','Running'].includes(s.state)) return location.reload();
+  el.textContent=s.state+' · page '+(s.current||'—')+' · '+s.processed+'/'+s.total+' ('+s.percent+'%) · '+s.pending+' pending · '+s.failed+' failed · '+s.ocr+' OCR · '+s.review+' to review · '+s.elapsed+' s';
+  $('#processBar').value=s.percent;
+  setTimeout(()=>refreshProcess(el,left-1),2000);
+}
+const processPanel=$('#processingStatus');
+if (processPanel && ['Queued','Running'].includes(processPanel.dataset.state)) refreshProcess(processPanel);

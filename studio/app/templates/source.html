@@ -11,6 +11,13 @@
 <a class="btn" href="/{{'inventory' if view=='inspector' else 'inspector'}}?page={{p.id}}">{{'Edit inventory' if view=='inspector' else 'Review page'}}</a>
 </div>
 </section>
+{% if view=='inspector' %}
+<section><h2>{{source_book.title}} · Class {{source_book.grade}} · {{source_book.subject}} · {{source_book.language}}</h2>
+<div id="processingStatus" data-doc="{{p.doc}}" data-state="{{processing.state}}" role="status">{{processing.state}} · {{processing.processed}} / {{processing.total}} pages · {{processing.percent}}% · {{processing.pending}} pending · {{processing.failed}} failed · {{processing.ocr}} OCR · {{processing.review}} to review · {{processing.elapsed or 0}} s {{processing.error}}</div>
+<progress id="processBar" max="100" value="{{processing.percent}}"></progress>
+{% for err in processing.errors %}<p class="error">Page {{err.num}} · {{err.error}}</p>{% endfor %}
+<div class="bar">{% for mode,label in ([('pause','Pause processing'),('cancel','Cancel')] if processing.state in ['Queued','Running'] else [('resume','Resume processing'),('cancel','Cancel')] if processing.state=='Paused' else [('all','Process entire document'),('remaining','Process remaining pages'),('failed','Retry failed pages'),('analyse','Reanalyse document')]) %}
+<form action="process" {% if mode=='all' %}data-confirm="Process {{processing.total}} pages? Completed and reviewed pages are preserved."{% endif %}>{{hidden('key',p.doc)}}{{hidden('mode',mode)}}<button class="{{'light' if not loop.first}}">{{label}}</button></form>{% endfor %}</div></section>{% endif %}
 <div class="thumbs">{% for x in pages %}<a href="?page={{x.id}}" class="{{'active' if p.id==x.id}}">{% if x.image %}<img loading="lazy" src="/image/{{x.id}}?thumb=true" alt="">{% endif %}{{x.num}}</a>{% endfor %}</div>
 
 <div class="panels inspector-panels">

@@ -8,6 +8,7 @@
 <section>
 <div class="between">
 <div><h2>Official Textbook Catalogue</h2>
+<form action="automatic" class="bar"><label><input type="checkbox" name="enabled" {{'checked' if auto}}> Automatically process single chapters after download</label><button class="light">Save preference</button></form>
 <p>Verified providers: {% for pr in providers %}<strong>{{pr.name}}</strong> (<a href="{{pr.url}}" rel="noreferrer" target="_blank">{{pr.url}}</a>){% endfor %}</p></div>
 <form action="catalogue_refresh" class="bar">{{hidden('provider','ncert')}}{{hidden('force','1')}}<button>Refresh NCERT catalogue</button></form>
 </div>
@@ -36,7 +37,7 @@
 <h2>{{cb_book.title}}</h2>
 <p>{{cb_book.publisher}} · {{cb_book.edition}} · {{cb_book.rights_note}}</p></div>
 <div class="bar">
-<form action="catalogue_queue">{{hidden('cb',cb_book.id)}}<button>Queue entire book</button></form>
+<form action="catalogue_queue" data-confirm="Download {{cb_chapters|length}} PDFs? Page counts will be known after registration. Confirm processing in Inspector.">{{hidden('cb',cb_book.id)}}<button>Queue entire book</button></form>
 <a class="pill" href="/acquire?tab=catalogue">Close chapters</a>
 </div>
 </div>
@@ -65,7 +66,7 @@
 <small>Local: {{b.ch_local}} / {{b.ch_total}} · Verified: {{b.ch_verified}}{% if b.last_checked %} · Checked {{b.last_checked}}{% endif %}</small>
 <div class="bar" style="margin-top:10px">
 <a class="btn" href="/acquire?tab=catalogue&cb={{b.id}}&medium={{filters.medium}}&grade={{filters.grade}}">Select chapters</a>
-<form action="catalogue_queue">{{hidden('cb',b.id)}}<button class="light">Queue all</button></form>
+<form action="catalogue_queue" data-confirm="Download the whole book? Confirm processing after page counts are known.">{{hidden('cb',b.id)}}<button class="light">Queue all</button></form>
 </div>
 </section>
 {% endfor %}

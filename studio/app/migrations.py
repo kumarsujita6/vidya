@@ -4,7 +4,7 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DOCUMENT_NEW_COLS = [
     ("source_url", "text default ''"),
@@ -142,6 +142,8 @@ def backup_sqlite(db_path: Path, reason: str = "manual") -> Path:
     try:
         with dst:
             src.backup(dst)
+            if dst.execute("pragma integrity_check").fetchone()[0] != "ok":
+                raise RuntimeError("Backup integrity check failed")
     finally:
         dst.close()
         src.close()
@@ -184,6 +186,10 @@ def migrate_database(db_path: Path, base_schema_sql: str) -> tuple[int, int, Pat
             populated = _has_user_tables(probe)
         finally:
             probe.close()
+        if old_version > SCHEMA_VERSION:
+            raise RuntimeError("Use a newer Studio version for this workspace")
+        if old_version == SCHEMA_VERSION:
+            return old_version, SCHEMA_VERSION, None
         if populated and old_version < SCHEMA_VERSION:
             backup_path = backup_sqlite(db_path, reason=f"pre-v{SCHEMA_VERSION}")
 
@@ -197,6 +203,12 @@ def migrate_database(db_path: Path, base_schema_sql: str) -> tuple[int, int, Pat
             _add_columns(conn, "pages", PAGE_NEW_COLS)
             _add_columns(conn, "items", ITEM_NEW_COLS)
             conn.executescript(NEW_TABLES_SQL)
+            conn.executescript("""
+              create table if not exists preferences(name text primary key, value text);
+              create table if not exists page_failures(page integer primary key references pages, error text);
+              create table if not exists auto_process(job integer primary key references acquisition_jobs);
+              create table if not exists oriented_lines(page integer references pages, angle integer, box text, original text, reconstructed text, category text, unique(page,box,original));
+            """)
             # Rebuild inventory view so it exposes newly added item columns cleanly.
             conn.execute("drop view if exists inventory")
             conn.execute(
