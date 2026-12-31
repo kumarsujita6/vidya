@@ -1,6 +1,5 @@
 <resources>
-    <string name="app_name">VIDYA</string>
-    <color name="ink">#312E81</color>
+    <color name="ink">#27246A</color>
     <style name="Launch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ink</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/book</item>

@@ -21,3 +21,6 @@ room = { module = "androidx.room:room-runtime", version.ref = "room" }
 compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 splash = "androidx.core:core-splashscreen:1.2.0"
 junit = "junit:junit:4.13.2"
+test-ext = "androidx.test.ext:junit:1.2.1"
+test-runner = "androidx.test:runner:1.6.2"
+compose-ui-test = "androidx.compose.ui:ui-test-junit4:1.9.2"

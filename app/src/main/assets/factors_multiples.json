@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "id": "factors_multiples",
+  "revision": 1,
+  "title": {
+    "en": "Understanding Factors and Multiples",
+    "or": "ଗୁଣନୀୟକ ଓ ଗୁଣିତକର ଧାରଣା"
+  },
+  "grade": 6,
+  "subject": "Mathematics",
+  "book": "Mathematics demonstrations",
+  "curricula": [
+    "CBSE",
+    "Odisha"
+  ],
+  "blocks": [
+    {
+      "id": "rows_heading",
+      "type": "heading",
+      "order": 1,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Sharing objects in equal rows"
+        },
+        "or": {
+          "text": "ସମାନ ଧାଡ଼ିରେ ବସ୍ତୁ ସଜାଇବା"
+        }
+      }
+    },
+    {
+      "id": "chairs_intro",
+      "type": "paragraph",
+      "order": 2,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Suppose your class has 12 chairs to arrange for a small play. You can place all 12 in 1 long row, make 2 equal rows of 6 chairs, or arrange 3 equal rows of 4 chairs. Every arrangement uses all 12 chairs with none left over. Trying 5 rows fails because 2 chairs remain extra."
+        },
+        "or": {
+          "text": "ମନେକର ଏକ ଛୋଟ ନାଟକ ପାଇଁ ଶ୍ରେଣୀରେ ୧୨ଟି ଚୌକି ସଜାଇବାର ଅଛି। ତୁମେ ୧୨ଟିଯାକ ଚୌକିକୁ ୧ଟି ଲମ୍ବା ଧାଡ଼ିରେ, ୬ଟି ଲେଖାଏଁ ୨ଟି ସମାନ ଧାଡ଼ିରେ, କିମ୍ବା ୪ଟି ଲେଖାଏଁ ୩ଟି ସମାନ ଧାଡ଼ିରେ ରଖିପାରିବ। ପ୍ରତ୍ୟେକ ଥର କୌଣସି ଚୌକି ବଳେ ନାହିଁ। କିନ୍ତୁ ୫ଟି ଧାଡ଼ି କରିବାକୁ ଚେଷ୍ଟା କଲେ ୨ଟି ଚୌକି ବଳିପଡ଼େ।"
+        }
+      }
+    },
+    {
+      "id": "factor_def",
+      "type": "definition",
+      "order": 3,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "A factor of a natural number is a number that divides it exactly, leaving zero remainder."
+        },
+        "or": {
+          "text": "ଯେଉଁ ସଂଖ୍ୟା ଦ୍ୱାରା କୌଣସି ସ୍ୱାଭାବିକ ସଂଖ୍ୟାକୁ ଭାଗ କଲେ ଭାଗଶେଷ ଶୂନ ହୁଏ, ସେହି ସଂଖ୍ୟାଟିକୁ ଏହାର ଏକ ଗୁଣନୀୟକ କୁହାଯାଏ।"
+        }
+      }
+    },
+    {
+      "id": "factor_pair_expr",
+      "type": "expression",
+      "order": 4,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "shared": "12 = 1 × 12  |  12 = 2 × 6  |  12 = 3 × 4\n12 ÷ 3 = 4  (remainder 0)",
+      "content": {
+        "en": {
+          "text": "The factor pairs of 12 give all six factors: 1, 2, 3, 4, 6 and 12."
+        },
+        "or": {
+          "text": "୧୨ ର ଗୁଣନୀୟକ ଯୋଡ଼ାଗୁଡ଼ିକରୁ ଏହାର ସବୁ ଛଅଟି ଗୁଣନୀୟକ ମିଳେ: ୧, ୨, ୩, ୪, ୬ ଓ ୧୨।"
+        }
+      }
+    },
+    {
+      "id": "multiple_heading",
+      "type": "heading",
+      "order": 5,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Growing through multiples"
+        },
+        "or": {
+          "text": "ଗୁଣିତକ ମାଧ୍ୟମରେ ଆଗକୁ ବଢ଼ିବା"
+        }
+      }
+    },
+    {
+      "id": "multiple_def",
+      "type": "definition",
+      "order": 6,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "A multiple of a number is obtained by multiplying that number by 1, 2, 3, 4 and so on."
+        },
+        "or": {
+          "text": "କୌଣସି ସଂଖ୍ୟାକୁ ୧, ୨, ୩, ୪ ଇତ୍ୟାଦି ସହିତ ଗୁଣନ କଲେ ଯେଉଁ ସଂଖ୍ୟାଗୁଡ଼ିକ ମିଳେ, ସେଗୁଡ଼ିକୁ ସେହି ସଂଖ୍ୟାର ଗୁଣିତକ କୁହାଯାଏ।"
+        }
+      }
+    },
+    {
+      "id": "multiple_ex",
+      "type": "example",
+      "order": 7,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Skip-counting by 4 gives 4, 8, 12, 16, 20 and continues without end. Each number in this list is a multiple of 4, because 4 divides it exactly."
+        },
+        "or": {
+          "text": "୪ ଲେଖାଏଁ ବଢ଼ାଇ ଗଣିଲେ ୪, ୮, ୧୨, ୧୬, ୨୦ ଆଦି ମିଳେ ଏବଂ ଏହା ଅନନ୍ତ ପର୍ଯ୍ୟନ୍ତ ଚାଲେ। ଏହି ତାଲିକାର ପ୍ରତ୍ୟେକ ସଂଖ୍ୟା ୪ ର ଏକ ଗୁଣିତକ, କାରଣ ୪ ଦ୍ୱାରା ସେଗୁଡ଼ିକ ନିଃଶେଷରେ ବିଭାଜ୍ୟ।"
+        }
+      }
+    },
+    {
+      "id": "two_col_compare",
+      "type": "table",
+      "order": 8,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Factors and multiples side by side",
+          "rows": [
+            [
+              "Factor",
+              "Multiple"
+            ],
+            [
+              "Divides the number exactly",
+              "Formed by multiplying the number"
+            ],
+            [
+              "Always less than or equal to the number",
+              "Always greater than or equal to the number"
+            ],
+            [
+              "Finite in count",
+              "Infinite in count"
+            ]
+          ]
+        },
+        "or": {
+          "text": "ଗୁଣନୀୟକ ଓ ଗୁଣିତକର ତୁଳନା",
+          "rows": [
+            [
+              "ଗୁଣନୀୟକ",
+              "ଗୁଣିତକ"
+            ],
+            [
+              "ସଂଖ୍ୟାକୁ ନିଃଶେଷରେ ଭାଗ କରେ",
+              "ସଂଖ୍ୟାକୁ ଗୁଣନ କଲେ ମିଳେ"
+            ],
+            [
+              "ସଂଖ୍ୟାଠାରୁ ସାନ ବା ସମାନ",
+              "ସଂଖ୍ୟାଠାରୁ ବଡ଼ ବା ସମାନ"
+            ],
+            [
+              "ସଂଖ୍ୟା ସୀମିତ",
+              "ସଂଖ୍ୟା ଅସୀମ"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "key_facts",
+      "type": "important_concept",
+      "order": 9,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "The number 1 is a factor of every natural number. Every number is both a factor and a multiple of itself. A number with exactly two distinct factors (1 and itself) is called a prime number, while a number with more than two factors is composite."
+        },
+        "or": {
+          "text": "୧ ହେଉଛି ପ୍ରତ୍ୟେକ ସ୍ୱାଭାବିକ ସଂଖ୍ୟାର ଏକ ଗୁଣନୀୟକ। ପ୍ରତ୍ୟେକ ସଂଖ୍ୟା ନିଜର ଏକ ଗୁଣନୀୟକ ଏବଂ ନିଜର ଏକ ଗୁଣିତକ ମଧ୍ୟ। ଯେଉଁ ସଂଖ୍ୟାର ଠିକ୍ ଦୁଇଟି ଭିନ୍ନ ଗୁଣନୀୟକ (୧ ଓ ନିଜେ) ଥାଏ ତାହା ମୌଳିକ ସଂଖ୍ୟା, ଏବଂ ଦୁଇରୁ ଅଧିକ ଗୁଣନୀୟକ ଥିବା ସଂଖ୍ୟା ଯୌଗିକ ସଂଖ୍ୟା।"
+        }
+      }
+    },
+    {
+      "id": "five_col_table",
+      "type": "table",
+      "order": 10,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Compare factor patterns across numbers",
+          "rows": [
+            [
+              "Number",
+              "All factors",
+              "Count",
+              "First 3 multiples",
+              "Type"
+            ],
+            [
+              "6",
+              "1, 2, 3, 6",
+              "4",
+              "6, 12, 18",
+              "Composite"
+            ],
+            [
+              "7",
+              "1, 7",
+              "2",
+              "7, 14, 21",
+              "Prime"
+            ],
+            [
+              "12",
+              "1, 2, 3, 4, 6, 12",
+              "6",
+              "12, 24, 36",
+              "Composite"
+            ],
+            [
+              "15",
+              "1, 3, 5, 15",
+              "4",
+              "15, 30, 45",
+              "Composite"
+            ]
+          ]
+        },
+        "or": {
+          "text": "ବିଭିନ୍ନ ସଂଖ୍ୟାର ଗୁଣନୀୟକ ଓ ଗୁଣିତକ ସାରଣୀ",
+          "rows": [
+            [
+              "ସଂଖ୍ୟା",
+              "ସବୁ ଗୁଣନୀୟକ",
+              "ମୋଟ",
+              "ପ୍ରଥମ ୩ ଗୁଣିତକ",
+              "ପ୍ରକାର"
+            ],
+            [
+              "୬",
+              "୧, ୨, ୩, ୬",
+              "୪",
+              "୬, ୧୨, ୧୮",
+              "ଯୌଗିକ"
+            ],
+            [
+              "୭",
+              "୧, ୭",
+              "୨",
+              "୭, ୧୪, ୨୧",
+              "ମୌଳିକ"
+            ],
+            [
+              "୧୨",
+              "୧, ୨, ୩, ୪, ୬, ୧୨",
+              "୬",
+              "୧୨, ୨୪, ୩୬",
+              "ଯୌଗିକ"
+            ],
+            [
+              "୧୫",
+              "୧, ୩, ୫, ୧୫",
+              "୪",
+              "୧୫, ୩୦, ୪୫",
+              "ଯୌଗିକ"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "swap_mistake",
+      "type": "common_mistake",
+      "order": 11,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Students often call 12 a factor of 4. Check the direction carefully: 4 divides 12, so 4 is a factor of 12 and 12 is a multiple of 4."
+        },
+        "or": {
+          "text": "ଅନେକ ସମୟରେ ଛାତ୍ରଛାତ୍ରୀ ୧୨ କୁ ୪ ର ଗୁଣନୀୟକ ବୋଲି କହିଥାନ୍ତି। ସାବଧାନତାର ସହ ଦେଖ: ୪ ଦ୍ୱାରା ୧୨ ବିଭାଜ୍ୟ, ତେଣୁ ୪ ହେଉଛି ୧୨ ର ଗୁଣନୀୟକ ଏବଂ ୧୨ ହେଉଛି ୪ ର ଗୁଣିତକ।"
+        }
+      }
+    },
+    {
+      "id": "activity_heading",
+      "type": "heading",
+      "order": 12,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Try building rectangles"
+        },
+        "or": {
+          "text": "ଆୟତକ୍ଷେତ୍ର ତିଆରି କରି ପରଖ"
+        }
+      }
+    },
+    {
+      "id": "pebble_activity",
+      "type": "activity",
+      "order": 13,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Take 10 small seeds or paper counters on a flat desk. Try arranging all 10 into neat rectangles with equal rows. Record the number of rows and columns for every complete rectangle you make, then repeat the test with 11 counters."
+        },
+        "or": {
+          "text": "ଟେବୁଲ ଉପରେ ୧୦ଟି ଛୋଟ ମଞ୍ଜି ବା କାଗଜ ଗୋଟି ନିଅ। ସବୁ ୧୦ଟିକୁ ସମାନ ଧାଡ଼ିରେ ଆୟତକ୍ଷେତ୍ର ଆକାରରେ ସଜାଅ। ପ୍ରତ୍ୟେକ ସମ୍ପୂର୍ଣ୍ଣ ଆୟତକ୍ଷେତ୍ରର ଧାଡ଼ି ଓ ସ୍ତମ୍ଭ ସଂଖ୍ୟା ଲେଖିରଖ। ଏହାପରେ ୧୧ଟି ଗୋଟି ନେଇ ପୁଣି ପରୀକ୍ଷା କର।"
+        }
+      }
+    },
+    {
+      "id": "pebble_obs",
+      "type": "observation",
+      "order": 14,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Ten counters form two distinct rectangle shapes: 1 × 10 and 2 × 5. Eleven counters form only one long line: 1 × 11."
+        },
+        "or": {
+          "text": "୧୦ଟି ଗୋଟିରେ ଦୁଇ ପ୍ରକାର ଆୟତକ୍ଷେତ୍ର ତିଆରି ହୁଏ: ୧ × ୧୦ ଏବଂ ୨ × ୫। ୧୧ଟି ଗୋଟିରେ କେବଳ ଗୋଟିଏ ଲମ୍ବା ଧାଡ଼ି ହୁଏ: ୧ × ୧୧।"
+        }
+      }
+    },
+    {
+      "id": "pebble_conc",
+      "type": "conclusion",
+      "order": 15,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Each rectangle dimension is a factor. Therefore 10 has four factors (1, 2, 5, 10) and is composite, whereas 11 has only two factors (1, 11) and is prime."
+        },
+        "or": {
+          "text": "ପ୍ରତ୍ୟେକ ଆୟତକ୍ଷେତ୍ରର ଧାଡ଼ି ଓ ସ୍ତମ୍ଭ ସଂଖ୍ୟା ହେଉଛି ଗୋଟିଏ ଗୁଣନୀୟକ। ତେଣୁ ୧୦ ର ଚାରୋଟି ଗୁଣନୀୟକ (୧, ୨, ୫, ୧୦) ଅଛି ଓ ଏହା ଯୌଗିକ, କିନ୍ତୁ ୧୧ ର କେବଳ ଦୁଇଟି ଗୁଣନୀୟକ (୧, ୧୧) ଥିବାରୁ ଏହା ମୌଳିକ।"
+        }
+      }
+    },
+    {
+      "id": "math_tip",
+      "type": "teacher_tip",
+      "order": 16,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Ask learners why 2 × 5 and 5 × 2 represent the same rectangle rotated. This builds intuition for stopping factor searches once pairs repeat."
+        },
+        "or": {
+          "text": "ଛାତ୍ରଛାତ୍ରୀଙ୍କୁ ପଚାରନ୍ତୁ ଯେ ୨ × ୫ ଏବଂ ୫ × ୨ କାହିଁକି ଗୋଟିଏ ଆୟତକ୍ଷେତ୍ରର ଘୂର୍ଣ୍ଣିତ ରୂପ। ଏହାଦ୍ୱାରା ଯୋଡ଼ା ପୁନରାବୃତ୍ତି ହେଲେ ଖୋଜିବା ବନ୍ଦ କରିବାର ସହଜ ଧାରଣା ତିଆରି ହେବ।"
+        }
+      }
+    },
+    {
+      "id": "math_recap",
+      "type": "revision_point",
+      "order": 17,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Always check factor pairs in order starting from 1. Remember that factors stop at the number itself, while multiples keep growing."
+        },
+        "or": {
+          "text": "ସବୁବେଳେ ୧ ରୁ ଆରମ୍ଭ କରି କ୍ରମାନ୍ୱୟରେ ଗୁଣନୀୟକ ଯୋଡ଼ା ଖୋଜ। ମନେରଖ, ଗୁଣନୀୟକ ସଂଖ୍ୟା ନିଜ ପାଖରେ ଶେଷ ହୁଏ, କିନ୍ତୁ ଗୁଣିତକ ବଢ଼ିଚାଲେ।"
+        }
+      }
+    },
+    {
+      "id": "q_factor_18",
+      "type": "question",
+      "order": 18,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "Which number is a factor of 18?",
+          "choices": [
+            "4",
+            "6",
+            "7"
+          ]
+        },
+        "or": {
+          "text": "କେଉଁ ସଂଖ୍ୟାଟି ୧୮ ର ଏକ ଗୁଣନୀୟକ?",
+          "choices": [
+            "୪",
+            "୬",
+            "୭"
+          ]
+        }
+      },
+      "correct": 1
+    },
+    {
+      "id": "q_factor_18_ans",
+      "type": "answer",
+      "order": 19,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "6. Because 18 = 6 × 3, dividing 18 by 6 leaves remainder 0."
+        },
+        "or": {
+          "text": "୬। କାରଣ ୧୮ = ୬ × ୩, ତେଣୁ ୧୮ କୁ ୬ ଦ୍ୱାରା ଭାଗ କଲେ ଭାଗଶେଷ ୦ ହୁଏ।"
+        }
+      }
+    },
+    {
+      "id": "q_mult_5",
+      "type": "question",
+      "order": 20,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "What is the fourth multiple of 5?",
+          "choices": [
+            "20",
+            "15",
+            "25"
+          ]
+        },
+        "or": {
+          "text": "୫ ର ଚତୁର୍ଥ ଗୁଣିତକ କେତେ?",
+          "choices": [
+            "୨୦",
+            "୧୫",
+            "୨୫"
+          ]
+        }
+      },
+      "correct": 0
+    },
+    {
+      "id": "q_mult_5_ans",
+      "type": "answer",
+      "order": 21,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "20. The first four multiples of 5 are 5, 10, 15 and 20 (5 × 4 = 20)."
+        },
+        "or": {
+          "text": "୨୦। ୫ ର ପ୍ରଥମ ଚାରୋଟି ଗୁଣିତକ ହେଉଛି ୫, ୧୦, ୧୫ ଓ ୨୦ (୫ × ୪ = ୨୦)।"
+        }
+      }
+    },
+    {
+      "id": "q_prime_7",
+      "type": "question",
+      "order": 22,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "How many factors does the prime number 7 have?",
+          "choices": [
+            "1",
+            "7",
+            "2"
+          ]
+        },
+        "or": {
+          "text": "ମୌଳିକ ସଂଖ୍ୟା ୭ ର କେତୋଟି ଗୁଣନୀୟକ ଅଛି?",
+          "choices": [
+            "୧",
+            "୭",
+            "୨"
+          ]
+        }
+      },
+      "correct": 2
+    },
+    {
+      "id": "q_prime_7_ans",
+      "type": "answer",
+      "order": 23,
+      "sourceRevision": 1,
+      "translationStatus": "review_required",
+      "content": {
+        "en": {
+          "text": "2. Every prime number has exactly two distinct factors: 1 and the number itself."
+        },
+        "or": {
+          "text": "୨। ପ୍ରତ୍ୟେକ ମୌଳିକ ସଂଖ୍ୟାର ଠିକ୍ ଦୁଇଟି ଭିନ୍ନ ଗୁଣନୀୟକ ଥାଏ: ୧ ଏବଂ ସଂଖ୍ୟାଟି ନିଜେ।"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "chapters": [
+    {
+      "id": "mixtures",
+      "revision": 1,
+      "asset": "mixtures.json",
+      "title": {
+        "en": "Introduction to Mixtures",
+        "or": "ମିଶ୍ରଣର ପରିଚୟ"
+      },
+      "summary": {
+        "en": "Explore homogeneous and heterogeneous mixtures, dissolving salt, and simple evaporation.",
+        "or": "ସମାଙ୍ଗ ଓ ଅସମାଙ୍ଗ ମିଶ୍ରଣ, ଲୁଣ ଦ୍ରବଣ ଏବଂ ବାଷ୍ପୀଭବନ ପଦ୍ଧତି ବିଷୟରେ ଜାଣନ୍ତୁ।"
+      },
+      "grade": 6,
+      "subject": "Science",
+      "subjectId": "science",
+      "book": "Science demonstrations",
+      "bookId": "science_demos",
+      "edition": "demo-v1",
+      "chapterNumber": 1,
+      "curricula": [
+        "CBSE",
+        "Odisha"
+      ],
+      "languages": [
+        "en",
+        "or"
+      ],
+      "blockCount": 22,
+      "questionCount": 3,
+      "isDemo": true
+    },
+    {
+      "id": "factors_multiples",
+      "revision": 1,
+      "asset": "factors_multiples.json",
+      "title": {
+        "en": "Understanding Factors and Multiples",
+        "or": "ଗୁଣନୀୟକ ଓ ଗୁଣିତକର ଧାରଣା"
+      },
+      "summary": {
+        "en": "Build equal rows to discover factors, skip-count multiples, and compare prime and composite numbers.",
+        "or": "ସମାନ ଧାଡ଼ି ସଜାଇ ଗୁଣନୀୟକ, ଗୁଣିତକ ଏବଂ ମୌଳିକ ଓ ଯୌଗିକ ସଂଖ୍ୟା ବିଷୟରେ ବୁଝନ୍ତୁ।"
+      },
+      "grade": 6,
+      "subject": "Mathematics",
+      "subjectId": "mathematics",
+      "book": "Mathematics demonstrations",
+      "bookId": "mathematics_demos",
+      "edition": "demo-v1",
+      "chapterNumber": 1,
+      "curricula": [
+        "CBSE",
+        "Odisha"
+      ],
+      "languages": [
+        "en",
+        "or"
+      ],
+      "blockCount": 23,
+      "questionCount": 3,
+      "isDemo": true
+    }
+  ]
+}

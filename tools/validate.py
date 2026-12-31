@@ -5,7 +5,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = ROOT / "app/src/main/assets/mixtures.json"
+ASSETS = ROOT / "app/src/main/assets"
+CATALOG = ASSETS / "catalog.json"
+SAMPLE = ASSETS / "mixtures.json"
 
 
 def check(ok, message):
@@ -61,11 +63,39 @@ def validate(chapter):
                 check(rows and len({len(row) for row in rows}) == 1, f"invalid table: {key}")
 
 
-if __name__ == "__main__":
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else SAMPLE
-    try:
-        data = json.loads(path.read_text(encoding="utf8"))
+def validate_catalog():
+    catalog = json.loads(CATALOG.read_text(encoding="utf8"))
+    check(type(catalog.get("schemaVersion")) is int and catalog["schemaVersion"] == 1, "catalog schemaVersion")
+    entries = catalog.get("chapters", [])
+    check(isinstance(entries, list) and entries, "catalog chapters empty")
+    seen_ids = set()
+    for entry in entries:
+        cid = entry["id"]
+        check(cid not in seen_ids, f"duplicate catalog id: {cid}")
+        seen_ids.add(cid)
+        chapter_path = ASSETS / entry["asset"]
+        data = json.loads(chapter_path.read_text(encoding="utf8"))
         validate(data)
-    except (ValueError, OSError) as error:
+        check(data["id"] == cid, f"catalog id mismatch: {cid}")
+        check(data["revision"] == entry["revision"], f"catalog revision mismatch: {cid}")
+        check(len(data["blocks"]) == entry["blockCount"], f"catalog blockCount mismatch: {cid}")
+        q_count = sum(1 for b in data["blocks"] if b["type"] == "question")
+        check(q_count == entry["questionCount"], f"catalog questionCount mismatch: {cid}")
+        print(f"{data['id']}: {len(data['blocks'])} blocks, {q_count} questions, en + or, structural checks passed")
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) > 1:
+            path = Path(sys.argv[1])
+            data = json.loads(path.read_text(encoding="utf8"))
+            validate(data)
+            print(f"{data['id']}: {len(data['blocks'])} blocks, en + or, structural checks passed")
+        elif CATALOG.exists():
+            validate_catalog()
+        else:
+            data = json.loads(SAMPLE.read_text(encoding="utf8"))
+            validate(data)
+            print(f"{data['id']}: {len(data['blocks'])} blocks, en + or, structural checks passed")
+    except (ValueError, OSError, KeyError) as error:
         sys.exit(f"Invalid chapter: {error}")
-    print(f"{data['id']}: {len(data['blocks'])} blocks, en + or, structural checks passed")

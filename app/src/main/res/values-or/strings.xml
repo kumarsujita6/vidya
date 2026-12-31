@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">VIDYA</string>
+    <string name="tagline">ଗଭୀର ଭାବେ ଶିଖନ୍ତୁ।\nଆତ୍ମବିଶ୍ୱାସର ସହ ପଢ଼ାନ୍ତୁ।</string>
+
+    <string name="nav_home">ମୂଳପୃଷ୍ଠା</string>
+    <string name="nav_library">ପାଠାଗାର</string>
+    <string name="nav_practice">ଅଭ୍ୟାସ</string>
+    <string name="nav_saved">ସଂରକ୍ଷିତ</string>
+    <string name="nav_settings">ସେଟିଂସ୍</string>
+
+    <string name="action_back">ପଛକୁ</string>
+    <string name="action_continue">ଆଗକୁ</string>
+    <string name="action_skip">ଛାଡ଼ନ୍ତୁ</string>
+    <string name="action_get_started">ଆରମ୍ଭ କରନ୍ତୁ</string>
+    <string name="action_open_vidya">VIDYA ଖୋଲନ୍ତୁ</string>
+</resources>
