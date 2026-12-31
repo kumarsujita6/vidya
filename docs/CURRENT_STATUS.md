@@ -1,3 +1,9 @@
+# Studio 0.4.0 · E verified
+
+Planner, discovery and upgrade tests passed. Setup defaults to Teacher Master, 5 tasks and 1 format retry. Schema 4 additive tables tested in temporary workspace.
+
+Next · F · explicit generation queue, structured results and usage
+
 # Studio 0.4.0 · D verified
 
 Discovery route test passed. Installed Codex CLI 0.180.0 signed in with ChatGPT. agy 1.6.7 status succeeded, manual only. No live generation attempted.

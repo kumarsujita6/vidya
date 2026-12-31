@@ -115,3 +115,17 @@ def test_discovery(tmp_path,monkeypatch):
     client=TestClient(create_app(tmp_path),base_url="http://127.0.0.1:8765")
     assert "Manual only" in client.get("/ai").text
     generation.discover.cache_clear()
+
+def test_plan(tmp_path):
+    import demo
+    from app.database import Store
+    from app import planner
+    s=Store(tmp_path)
+    demo.run(s)
+    with s.transaction(True) as db:
+        assert len(planner.prepare(db,demo.CID,"1"))==1
+        with pytest.raises(ValueError):
+            planner.prepare(db,demo.CID,"1,1")
+        assert planner.plan(db,demo.CID).startswith("1,")
+        assert all(planner.template(db,m) for m in planner.MODES)
+        assert planner.settings(db)["limit"]=="5"

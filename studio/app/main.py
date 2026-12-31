@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import generation, processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
+from . import planner, generation, processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
 from .providers import CatalogueService, SourceRegistry
@@ -131,7 +131,7 @@ def context(db, view, cid, page, task, doc, params=None):
             ],
         )
     if view=="ai":
-        result.update(generation_providers=generation.providers())
+        result.update(generation_providers=generation.providers(),**planner.context(db,cid))
     if view == "acquire":
         result["auto"]=processing.preference(db,"automatic")=="1"
         f_provider = params.get("provider", "")
@@ -303,6 +303,15 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
         db.event("Updated alignment", key, db.get("books", key))
         db.update_row("books", key, linked=link, alignment=f["alignment"])
         return "/books"
+    if op in ("ai_setup","ai_prompt","ai_plan"):
+        if op=="ai_setup":
+            planner.save(db,f)
+        elif op=="ai_prompt":
+            require(f["mode"] in planner.MODES and f["body"].strip(),"Provide a valid teaching prompt.")
+            db.add("prompt_versions",mode=f["mode"],body=f["body"])
+        else:
+            planner.prepare(db,cid,f["starts"])
+        return f"/ai?cid={cid}"
     if op=="automatic":
         db.execute("insert or replace into preferences values ('automatic',?)",("1" if f.get("enabled") else "0",))
         return "/acquire"

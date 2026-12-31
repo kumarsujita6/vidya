@@ -2,3 +2,13 @@
 {% for x in generation_providers %}<div class="between row"><div><strong>{{x.name}}</strong> {{x.version}}{% if x.authenticated %} · Signed in{% endif %}</div><span class="tag">{{x.status}}</span></div>{% endfor %}
 <p>CLI generation can transmit selected sources to an external service. Manual tasks stay local until you share them. Antigravity lacks a verified tool-free mode here.</p></section>
 {% if not c %}<section><a href="/chapters">Create a chapter</a> and review the source inventory first.</section>{% endif %}
+
+<section><h2>Generation setup</h2><form class="grid" action="ai_setup">{{hidden('chapter',cid)}}{{pick('mode','Mode',modes,prefs.mode)}}{{pick('language','Teaching language',['en','or','both'],prefs.language)}}{{pick('images','Visual evidence',['none','crops','pages'],prefs.images)}}
+{{field('budget','Estimated input token limit',prefs.budget,'number')}}{{field('output','Requested output tokens',prefs.output,'number')}}{{field('limit','Tasks per session',prefs.limit,'number')}}{{field('repairs','Format retries',prefs.repairs,'number')}}<button>Save setup</button></form><small>One active generation at a time. Estimates are based on UTF-8 size. Output length is a prompt request.</small></section>
+<details><summary>Prompt management · {{prefs.mode}} · {{brief_id}}</summary><form action="ai_prompt">{{hidden('chapter',cid)}}{{hidden('mode',prefs.mode)}}<textarea name="body" rows="13" aria-label="Teaching instructions">{{brief}}</textarea><button>Save new version</button></form>{% for v in prompt_history %}<details><summary>Revision {{v.id}} · {{v.created}}</summary><pre>{{v.body}}</pre></details>{% endfor %}</details>
+{% if c %}
+<section><h2>Section planner</h2><p>{{sources|length}} eligible items · {{active_tasks|length}} active sections</p>
+<details><summary>View source sequence</summary>{% for i in sources %}<a class="row" href="/inventory?page={{i.page}}#item-{{i.id}}">#{{i.id}} · {{i.kind}} · p. {{i.num}} · {{i.status}}<small>{{(i.corrected or i.original)|truncate(100)}}</small></a>{% endfor %}</details>
+<form action="ai_plan">{{hidden('chapter',cid)}}{{field('starts','First source ID of each section, separated by commas',starts)}}<button>Prepare reviewed sections</button></form>
+<p>Check boundaries for continued activities. Existing ranges are reused. Archive overlapping tasks in <a href="/queue?cid={{cid}}">Generation Queue</a> before changing their boundaries.</p></section>
+{% endif %}

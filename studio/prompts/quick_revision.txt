@@ -1,0 +1,1 @@
+Produce a separately labelled revision aid with recall prompts, definitions, units and pitfalls for each supplied concept. Do not claim it replaces full teaching.

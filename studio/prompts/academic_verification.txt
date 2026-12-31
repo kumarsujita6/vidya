@@ -1,0 +1,1 @@
+Independently check each mapped explanation, number, unit, solution, activity and diagram against evidence. Report discrepancies and unresolved IDs as review findings. Do not grant approval.

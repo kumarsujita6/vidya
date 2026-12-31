@@ -4,7 +4,7 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 DOCUMENT_NEW_COLS = [
     ("source_url", "text default ''"),
@@ -204,6 +204,9 @@ def migrate_database(db_path: Path, base_schema_sql: str) -> tuple[int, int, Pat
             _add_columns(conn, "items", ITEM_NEW_COLS)
             conn.executescript(NEW_TABLES_SQL)
             conn.executescript("""
+              create table if not exists prompt_versions(id integer primary key,mode text,body text,created text default current_timestamp);
+              create table if not exists ai_units(id integer primary key,task integer references tasks, mode text, version text, language text, prompt text, checksum text unique, assets text, selection text, base integer, state text default 'Prepared', provider text default 'Manual', error text default '', raw text, usage text, result_version integer, batch text, created text default current_timestamp);
+              create table if not exists ai_history(id integer primary key,unit integer references ai_units,state text,detail text,created text default current_timestamp);
               create table if not exists preferences(name text primary key, value text);
               create table if not exists page_failures(page integer primary key references pages, error text);
               create table if not exists auto_process(job integer primary key references acquisition_jobs);
