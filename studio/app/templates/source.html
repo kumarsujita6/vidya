@@ -1,41 +1,140 @@
-{% if not p %}<section><a href="/books">Import a PDF</a> to inspect source evidence.</section>{% else %}
-<section class="between">
+{% if not p %}<section><a href="/books">Import a PDF</a> or use <a href="/acquire">Textbook Acquisition</a> to inspect source evidence.</section>{% else %}
+<section class="between inspector-toolbar">
 <form method="get"><label>Document<select name="doc" data-jump>{% for d in docs %}<option value="{{d.id}}" {{'selected' if d.id==p.doc}}>{{d.title}} · {{d.name}}</option>{% endfor %}</select></label></form>
 <div class="bar">
-{% if p.num>1 %}<a href="?page={{pages[p.num-2].id}}">Previous</a>{% endif %}
-<form method="get"><label>Jump to page<select name="page" data-jump>{% for x in pages %}<option value="{{x.id}}" {{'selected' if p.id==x.id}}>{{x.num}} / {{pages|length}}</option>{% endfor %}</select></label></form>
-{% if p.num<pages|length %}<a href="?page={{pages[p.num].id}}">Next</a>{% endif %}</div>
-<a class="btn" href="/{{'inventory' if view=='inspector' else 'inspector'}}?page={{p.id}}">{{'Edit inventory' if view=='inspector' else 'Review page'}}</a></section>
+{% if p.num>1 %}<a class="pill" id="prevPage" href="?page={{pages[p.num-2].id}}">← Prev</a>{% endif %}
+<form method="get"><label>Page<select name="page" data-jump>{% for x in pages %}<option value="{{x.id}}" {{'selected' if p.id==x.id}}>{{x.num}} / {{pages|length}}</option>{% endfor %}</select></label></form>
+{% if p.num<pages|length %}<a class="pill" id="nextPage" href="?page={{pages[p.num].id}}">Next →</a>{% endif %}
+</div>
+<div class="bar">
+{% if view=='inventory' and unresolved_ids %}<button type="button" class="light" id="prevUnresolved" title="Previous unresolved (Alt+Up)">↑ Issue</button><button type="button" class="light" id="nextUnresolved" title="Next unresolved (Alt+Down)">↓ Issue ({{unresolved_ids|length}})</button>{% endif %}
+<a class="btn" href="/{{'inventory' if view=='inspector' else 'inspector'}}?page={{p.id}}">{{'Edit inventory' if view=='inspector' else 'Review page'}}</a>
+</div>
+</section>
 <div class="thumbs">{% for x in pages %}<a href="?page={{x.id}}" class="{{'active' if p.id==x.id}}">{% if x.image %}<img loading="lazy" src="/image/{{x.id}}?thumb=true" alt="">{% endif %}{{x.num}}</a>{% endfor %}</div>
-<div class="panels">
-<section class="sticky"><div class="between"><strong>PDF {{p.num}} · Index {{p.num-1}}</strong><label>Zoom<input type="range" id="zoom" value="100" min="65" max="260"></label></div>
-{% if p.image %}<div class="viewer"><div id="sheet"><img src="/image/{{p.id}}" alt="Original page {{p.num}}"><div id="region" hidden></div></div></div>{% endif %}
-<form action="extract">{{hidden('key',p.id)}}<button class="light">{{'Retry extraction' if p.image else 'Extract page'}}</button></form>
-<small>Retry keeps existing inventory and reopens review.</small></section>
+
+<div class="panels inspector-panels">
+<section class="sticky">
+<div class="between" style="margin-bottom:8px">
+<strong>PDF {{p.num}} · Index {{p.num-1}}{% if p.layout_mode %} · {{p.layout_mode.replace('_',' ')}}{% endif %}</strong>
+<div class="bar" style="gap:6px">
+<button type="button" class="light btn-sm" id="fitWidth">Fit W</button>
+<button type="button" class="light btn-sm" id="fitPage">Fit P</button>
+<label style="margin:0;font-size:11px">Zoom<input type="range" id="zoom" value="100" min="50" max="260"></label>
+<label style="margin:0;font-size:11px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="toggleOverlays" checked>Overlays</label>
+</div>
+</div>
+{% if p.image %}
+<div class="viewer" id="viewer">
+<div id="sheet">
+<img src="/image/{{p.id}}" alt="Original page {{p.num}}">
+<div id="overlays" data-regions="{{p.regions_json|e}}"></div>
+<div id="region" hidden></div>
+</div>
+</div>
+{% endif %}
+<div class="bar" style="margin-top:10px">
+<form action="extract">{{hidden('key',p.id)}}<button class="light">{{'Retry classic' if p.image else 'Extract (classic)'}}</button></form>
+<form action="extract_smart">{{hidden('key',p.id)}}<button>{{'Re-extract layout' if p.image else 'Extract (layout-aware)'}}</button></form>
+<form action="analyze_doc">{{hidden('key',p.doc)}}<button class="light">Analyze document</button></form>
+</div>
+<small>Layout-aware extraction reconstructs wrapped paragraphs, multi-column order, tables, figures and math flags while keeping raw lines immutable.</small>
+</section>
+
 <div>
-<section><div class="between"><b>{{p.state}}</b><span class="tag">{{'Reviewed' if p.reviewed else 'Review pending'}}</span></div>
-<p>{{p.chapter or 'Unassigned'}} · Printed {{p.printed or '—'}} · Chapter page {{p.relative or '—'}}</p>
+<section>
+<div class="between"><b>{{p.state}}</b><span class="tag">{{'Reviewed' if p.reviewed else 'Review pending'}}</span></div>
+<p>{{p.chapter or 'Unassigned'}} · Printed {{p.printed or '—'}} · Chapter page {{p.relative or '—'}} · {{p.chapter_role or 'chapter'}}</p>
+{% if document and document.modified_flag %}<p class="error">Official source changed upstream — review local edition before publishing.</p>{% endif %}
 {% if not p.chapter %}<a href="/chapters">Assign to a chapter</a>{% endif %}
+
 {% if view=='inspector' and p.image %}
-<details open><summary>Original extraction</summary><pre>{{p.raw or 'No text detected'}}</pre></details>
-<details><summary>Layout, fonts &amp; image evidence</summary><pre>{{p.evidence}}</pre></details>
+<details open><summary>Original extraction (raw lines: {{raw_lines|length}})</summary><pre>{{p.raw or 'No text detected'}}</pre></details>
+{% if ocr_status and ocr_status.installed %}
+<details {{'open' if p.ocr_text or p.state=='OCR REQUIRED'}}><summary>Local OCR · {{p.ocr_engine or 'Ready'}} {% if p.ocr_confidence %}({{p.ocr_confidence}}){% endif %}</summary>
+<form action="ocr_run" class="bar">{{hidden('key',p.id)}}<label>Language<select name="lang">{% for lc in ocr_status.languages %}<option {{'selected' if lc=='eng'}}>{{lc}}</option>{% endfor %}</select></label><button class="light">Run local OCR</button></form>
+{% if p.ocr_text %}<small>Stored separately from original extraction. Always verify manually.</small><pre>{{p.ocr_text}}</pre>{% endif %}
+</details>
+{% else %}
+<details><summary>Local OCR (not installed)</summary><small>{{ocr_status.instructions if ocr_status else 'Install Tesseract OCR optionally to transcribe scanned pages offline.'}}</small></details>
+{% endif %}
+
+<details><summary>Layout regions ({{regions|length}}) &amp; fonts evidence</summary><pre>{{p.evidence}}</pre></details>
+
+{% if hf_candidates %}
+<details open><summary>Proposed headers / footers ({{hf_candidates|length}})</summary>
+{% for hf in hf_candidates %}
+<div class="between row"><div><strong>{{hf.position|title}}:</strong> {{hf.pattern}}<small>Repeated on {{hf.page_count}} pages · {{hf.status}}</small></div>
+{% if hf.status=='Proposed' %}<div class="bar">
+<form action="hf_resolve">{{hidden('key',hf.id)}}{{hidden('page',p.id)}}{{hidden('decision','exclude')}}<button class="light">Exclude all</button></form>
+<form action="hf_resolve">{{hidden('key',hf.id)}}{{hidden('page',p.id)}}{{hidden('decision','dismiss')}}<button class="light">Keep</button></form>
+</div>{% endif %}</div>
+{% endfor %}</details>
+{% endif %}
+
+{% if boundaries %}
+<details><summary>Proposed chapter boundaries ({{boundaries|length}})</summary>
+{% for bnd in boundaries %}
+<div class="row"><strong>{{bnd.role|replace('_',' ')|title}}</strong> · {{bnd.title}} (pp. {{bnd.start_page}}–{{bnd.end_page}}) · {{bnd.source}} ({{bnd.confidence}})
+{% if not bnd.confirmed %}<form action="boundary_confirm" class="bar">{{hidden('key',bnd.id)}}{{hidden('page',p.id)}}{{hidden('first',bnd.start_page)}}{{hidden('last',bnd.end_page)}}{{hidden('number',bnd.chapter_num)}}{{hidden('title',bnd.title)}}<button class="light">Confirm &amp; assign</button></form>{% else %}<span class="tag">Confirmed</span>{% endif %}</div>
+{% endfor %}</details>
+{% endif %}
+
+{% if figures %}
+<details open><summary>Figures &amp; diagrams ({{figures|length}})</summary>
+{% for fig in figures %}
+<div class="row">
+{% if fig.image_file %}<img src="/figure/{{fig.id}}" alt="Figure crop" style="max-width:100%;max-height:220px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px">{% endif %}
+<form action="figure_update" class="grid">{{hidden('key',fig.id)}}{{field('figure_number','Fig #',fig.figure_number,'text',false)}}{{field('caption','Caption',fig.caption,'text',false)}}
+{{pick('verification_status','Status',figure_statuses,fig.verification_status)}}
+{{pick('rights_status','Rights',['restricted_source','permission_verified','original_asset'],fig.rights_status)}}
+<button class="light">Update figure</button></form>
+<small>{{fig.source_kind}} · {{fig.width}}×{{fig.height}} px · Rights kept separate from text export</small>
+</div>
+{% endfor %}</details>
+{% endif %}
+
+<details><summary>Manual figure / region crop</summary>
+<form action="crop_figure" class="grid">{{hidden('key',p.id)}}{{field('x0','Left %','10','number')}}{{field('top','Top %','20','number')}}{{field('x1','Right %','90','number')}}{{field('bottom','Bottom %','60','number')}}{{field('figure_number','Fig #','','text',false)}}{{field('caption','Caption','','text',false)}}<button class="light">Crop diagram</button></form>
+</details>
+
+{% if tables_struct %}
+<details open><summary>Structured tables ({{tables_struct|length}})</summary>
+{% for tb in tables_struct %}
+<div class="row">
+{% if tb.image_file %}<img src="/table-image/{{tb.id}}" alt="Table region" style="max-width:100%;max-height:180px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px">{% endif %}
+<small>{{tb.row_count}} rows × {{tb.col_count}} cols{% if tb.uncertain_merges %} · <strong>Uncertain merged cells — inspect carefully</strong>{% endif %}</small>
+<form action="table_update">{{hidden('key',tb.id)}}<textarea name="rows_json" rows="6">{{tb.rows_json}}</textarea><button class="light">Save table rows</button></form>
+</div>
+{% endfor %}</details>
+{% endif %}
+
 <form action="page">{{hidden('key',p.id)}}<div class="grid">{{field('printed','Printed number',p.printed,'text',false)}}{{field('relative','Chapter page',p.relative,'number',false)}}</div>
-<label>Corrected page transcription<textarea name="corrected" rows="9">{{p.corrected if p.corrected!=none else p.raw}}</textarea></label>
+<label>Corrected page transcription<textarea name="corrected" rows="8">{{p.corrected if p.corrected!=none else p.raw}}</textarea></label>
 <p>Correct individual inventory items separately for generation. Extraction confidence is an estimate.</p>
 <label><input type="checkbox" name="reviewed" {{'checked' if p.reviewed}}> I checked all {{items|length}} items against this page</label><button>Save page review</button></form>
-{% endif %}</section>
+{% endif %}
+</section>
+
 {% if view=='inventory' and p.image %}
 <details><summary>Add missing item</summary><form action="add">{{hidden('key',p.id)}}<textarea required name="text" aria-label="Missing text"></textarea><button>Add item</button></form></details>
 {% for i in items %}
-<details id="item-{{i.id}}" data-box="{{i.box or ''}}" class="source"><summary><span class="tag">{{i.status}}</span> {{i.seq}} · {{i.kind}} · #{{i.id}}<small>{{(i.corrected or i.original)|truncate(95)}}</small></summary>
-<p>Machine estimate · {{i.confidence}} · {{i.font or 'No font'}} · Rev {{i.revision}}</p><pre>{{i.original}}</pre>
+<details id="item-{{i.id}}" data-box="{{i.box or ''}}" data-status="{{i.status}}" class="source"><summary><span class="tag">{{i.status}}</span> {{i.seq}} · {{i.kind}} · #{{i.id}}{% if i.header_footer_flag %} · <em>hdr/ftr</em>{% endif %}{% if i.container_id %} · <em>box #{{i.container_id}}</em>{% endif %}<small>{{(i.corrected or i.original)|truncate(95)}}</small></summary>
+<p>Method: {{i.extraction_method or 'pdfplumber'}} · {{i.confidence}} · {{i.font or 'No font'}} · Rev {{i.revision}}{% if i.page_refs and i.page_refs!='[]' %} · Pages {{i.page_refs}}{% endif %}</p>
+<pre>{{i.original}}</pre>
+{% if i.raw_line_ids and i.raw_line_ids!='[]' %}<small>Source raw line IDs: {{i.raw_line_ids}} (<a href="/raw-lines/{{p.id}}" target="_blank">view JSON</a>)</small>{% endif %}
 <form action="edit">{{hidden('key',p.id)}}{{hidden('item',i.id)}}{{hidden('revision',i.revision)}}
 <div class="grid">{{pick('kind','Type',kinds,i.kind)}}{{pick('status','Review',states,i.status)}}
 <label>Topic<select name="section"><option value="">No section</option>{% for s in sections %}<option value="{{s.id}}" {{'selected' if i.section==s.id}}>{{s.name}}</option>{% endfor %}</select></label>
 {{field('linked','Linked source ID',i.linked,'number',false)}}</div>
 <label>Corrected text<textarea name="text" rows="4">{{i.corrected or i.original}}</textarea></label>
 {{field('notes','Editorial notes or exclusion reason',i.notes,'text',false)}}
-<div class="bar"><button>Save item</button>{% if not loop.first %}<button class="light" data-op="up">Move up</button>{% endif %}{% if not loop.last %}<button class="light" data-op="down">Move down</button><button class="light" data-op="merge">Merge next</button>{% endif %}</div>
-<div class="bar">{{field('cut','Split after character','','number',false)}}<button class="light" data-op="split">Split item</button></div></form></details>
-{% else %}<section>Transcribe this page using Add missing item. OCR is not installed by Studio.</section>{% endfor %}
-{% endif %}</div></div>{% endif %}
+<div class="bar"><button>Save item</button>{% if not loop.first %}<button class="light" data-op="up">Move up</button>{% endif %}{% if not loop.last %}<button class="light" data-op="down">Move down</button><button class="light" data-op="merge">Join next</button>{% endif %}</div>
+<div class="bar">{{field('cut','Split after character','','number',false)}}<button class="light" data-op="split">Split paragraph</button></div></form>
+{% if i.kind=='equation' or i.latex %}
+<form action="item_latex" class="bar">{{hidden('key',i.id)}}{{field('latex','Optional LaTeX / MathML (Studio only, not exported in v1 JSON)',i.latex,'text',false)}}<button class="light">Save equation</button></form>
+{% endif %}
+</details>
+{% else %}<section>No items extracted yet. Use <strong>Extract (layout-aware)</strong> or <strong>Add missing item</strong>.</section>{% endfor %}
+{% endif %}
+</div></div>{% endif %}

@@ -7,3 +7,13 @@ One application module with manual construction in LibraryModel. MainActivity ho
 - feature/Design.kt centralizes styling. Screens.kt and Practice.kt implement the destinations. Reader.kt uses stable LazyColumn keys and records settled viewport positions. Normal text, callouts, answers and tables share localized copies. Shared expressions render as plain text. Figure references and unknown formats carry explicit fallback messages.
 
 For more chapters, load a compact catalog first, pass chapter and block IDs to destinations, scope queries per chapter and decode only the selected chapter. Keep edition mappings separate from translations. Introduce additional modules only when dependency boundaries or build costs justify them.
+
+# Studio architecture (v0.3.1)
+Studio is a separate local Python/FastAPI single-user workspace (`studio/app/`) backed by private SQLite (`PRAGMA user_version = 2`) with consistent online backups (`migrations.py`). It keeps zero AI runtime calls and preserves strict Android v0.2.0 export compatibility (`studio/ANDROID_CONTRACT.md`).
+
+- `providers.py` defines `TextbookProvider`, `SourceRegistry`, `EditionResolver`, `CatalogueService`, and live official `NcertProvider` discovery (OS TLS verification, 24h SQLite cache).
+- `downloader.py` implements `DownloadService` with HTTPS/host allowlist, hop-by-hop redirect & SSRF validation, rate limiting, concurrency cap, HTTP `Range` pause/resume, PDF/HTML checks, SHA-256 deduplication, atomic completion, and restart recovery.
+- `bulk_import.py` and `jobs.py` handle natural numeric multi-PDF/folder imports and persistent recoverable `processing_jobs`.
+- `layout.py` and `pdf_service.py` separate immutable `raw_lines` from reconstructed paragraphs, split wide multi-column gutters for column-major reading order, detect repeated headers/footers, cross-page activity containers, raster/vector figures (cropped to `page_images/figures/`), structured tables (`tables_structured`), math/superscript regions (Studio-only `latex`), and chapter boundaries.
+- `ocr.py` detects optional local Tesseract (`eng`/`ori`) offline and stores OCR text separately from PDF extraction.
+- `pipeline.py` retains traceability checks, approvals, gated v1 JSON export, and honest 6-stage `quality_dashboard` metrics.

@@ -2,10 +2,10 @@
 <details id="register" {{'open' if not books}}><summary>Register textbook</summary>
 <form action="book" class="grid">{{field('title','Textbook title')}}{{pick('curriculum','Curriculum',['CBSE','Odisha'])}}{{pick('grade','Class',range(6,11))}}{{pick('subject','Subject',subjects)}}{{pick('language','Language · English / Odia',['en','or'])}}
 {% for k,n in [('year','Academic year'),('edition','Edition'),('publisher','Publisher'),('reference','Source reference'),('url','Official URL'),('licence','Source licence'),('notes','Notes')] %}{{field(k,n,'','url' if k=='url' else 'text',false)}}{% endfor %}<button>Register textbook</button></form></details>
-{% if books %}<section><h2>Import PDF</h2><form action="upload" class="grid">{{bookpick()}}<label>Book or chapter · up to 120 MiB<input required type="file" name="file" accept=".pdf"></label><button>Import &amp; extract</button></form><p id="processing" role="status"></p></section>{% endif %}
+{% if books %}<section><div class="between"><h2>Import PDF</h2><a class="pill" href="/acquire?tab=bulk">Bulk folder import</a></div><form action="upload" class="grid">{{bookpick()}}<label>Book or chapter · up to 120 MiB<input required type="file" name="file" accept=".pdf"></label><button>Import &amp; extract</button></form><p id="processing" role="status"></p></section>{% endif %}
 {% for b in books %}<section><em>{{b.curriculum}} · Class {{b.grade}} · {{b.subject}} · {{b.language}}</em><h2>{{b.title}}</h2>
 <p>{{b.edition}} {{b.publisher}} {{b.year}} · {{b.reference}} {{b.url}} · {{b.licence or 'Licence unrecorded'}} {{b.notes}}</p>
-{% for d in docs if d.book==b.id %}<div class="row"><a href="/inspector?doc={{d.id}}">{{d.name}}</a> {{d.done}} / {{d.pages}} extracted {% if d.pending %}<a class="btn resume" href="/books?process={{d.id}}">Resume</a>{% endif %}<small>SHA-256 · {{d.digest}}</small></div>{% endfor %}
+{% for d in docs if d.book==b.id %}<div class="row"><a href="/inspector?doc={{d.id}}">{{d.name}}</a> {{d.done}} / {{d.pages}} extracted {% if d.modified_flag %}<span class="tag" style="color:var(--warn)">Source modified</span>{% endif %}{% if d.pending %}<a class="btn resume" href="/books?process={{d.id}}">Resume</a>{% endif %}<small>SHA-256 · {{d.digest}}{% if d.source_url %} · {{d.source_url}}{% endif %}</small></div>{% endfor %}
 <details><summary>{{b.alignment}} · Link editions</summary><form class="grid" action="align">{{hidden('key',b.id)}}<label>Related book<select name="linked"><option value="">None</option>{% for x in books if x.id!=b.id %}<option value="{{x.id}}" {{'selected' if x.id==b.linked}}>{{x.title}} · {{x.language}} · {{x.edition}}</option>{% endfor %}</select></label>{{pick('alignment','Alignment',alignments,b.alignment)}}<button>Save link</button></form></details></section>{% endfor %}
 {% for d in docs if request.query_params.get('process')==d.id|string %}<div id="work" data-pages="{{d.pages}}" data-doc="{{d.id}}" data-first="{{d.first}}" data-pending="{{d.pending or 0}}"></div>{% endfor %}
 {% elif view=='chapters' %}
@@ -18,7 +18,29 @@
 {% for page in pages %}<a class="pill" href="/inventory?page={{page.id}}">PDF {{page.doc}} · p.{{page.num}}</a>{% endfor %}</section>
 <section><h2>Topics</h2><form class="bar" action="section">{{hidden('chapter',cid)}}{{field('name','Section name')}}<button>Add section</button></form>{% for s in sections %}<p>{{s.name}}</p>{% endfor %}<p>Group source items in <a href="/inventory{{'?page='~pages[0].id if pages}}">Content Inventory</a>.</p></section>{% endif %}{% endif %}
 {% else %}
-<section><h2>Local preferences</h2><p>Private workspace · {{root}}</p><div class="bar"><label>Preview DPI · next extraction<input type="number" id="dpi" min="72" max="240"></label><button type="button" id="saveDpi">Save resolution</button><a href="/audit">Audit log JSON</a></div><p>OCR and automated providers are future integrations. All processing is local.</p></section>
+<section><h2>Local preferences &amp; database</h2><p>Private workspace · {{root}} · Schema v{{schema_version}}</p>
+<div class="bar"><label>Preview DPI · next extraction<input type="number" id="dpi" min="72" max="240"></label><button type="button" id="saveDpi">Save resolution</button>
+<form action="backup_db"><button class="light">Create SQLite backup</button></form>
+<a href="/audit">Audit log JSON</a></div>
+{% if backups %}<details style="margin-top:12px"><summary>Database backups ({{backups|length}})</summary>{% for bk in backups %}<div class="row"><strong>{{bk.name}}</strong> · {{(bk.size/1024)|round(1)}} KiB</div>{% endfor %}</details>{% endif %}
+</section>
+
+<section>
+<div class="between"><h2>Local OCR status</h2><span class="tag">{{'Installed' if ocr_status and ocr_status.installed else 'Not installed'}}</span></div>
+{% if ocr_status %}
+<p><strong>Executable:</strong> {{ocr_status.executable or 'Not found on PATH or standard Windows location'}}{% if ocr_status.version %} ({{ocr_status.version}}){% endif %}</p>
+<p><strong>Available languages:</strong> {{ocr_status.languages|join(', ') if ocr_status.languages else 'None'}}</p>
+<p><strong>Missing recommended packs:</strong> {{ocr_status.missing_languages|join(', ') if ocr_status.missing_languages else 'None'}}</p>
+<small>{{ocr_status.instructions}}</small>
+{% endif %}
+</section>
+
+{% if proc_jobs %}
+<section><h2>Processing job history</h2>
+{% for pj in proc_jobs %}<div class="between row"><div><strong>#{{pj.id}} · {{pj.task_type}}</strong> · {{pj.label}}<small>{{pj.progress}}/{{pj.total}}{% if pj.error %} · {{pj.error}}{% endif %}</small></div><span class="tag">{{pj.state}}</span></div>{% endfor %}
+</section>
+{% endif %}
+
 <section><h2>Terminology glossary</h2>{% for term in [{}]+terms %}<details {{'open' if not term}}><summary>{{term.en or 'Add term'}} {{term.odia}} {{term.status}}</summary>
 <form class="grid" action="term">{{hidden('key',term.id or '')}}{{field('en','English',term.en)}}{{field('odia','Odia',term.odia)}}{{field('meaning','Meaning',term.meaning)}}{{pick('subject','Subject',subjects,term.subject)}}{{pick('grade','Class',range(6,11),term.grade)}}{{field('reference','Source reference',term.reference)}}{{pick('status','Status',['Unverified','Verified'],term.status)}}<button>Save term</button></form></details>{% endfor %}</section>
 {% endif %}

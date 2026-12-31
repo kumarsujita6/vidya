@@ -10,8 +10,33 @@
 <path fill="#88e4d1" d="M8 63l63-22 52 18v14L57 94 8 76z"/><path fill="white" d="M57 83l66-23v9L57 91z"/><path fill="#6560ed" d="M15 42l64-22 44 17v15L59 75 15 57z"/><path fill="white" d="M59 64l64-23v8L59 72z"/><path fill="#c3c3ff" d="M8 27L72 5l44 17v11L52 56 8 39z"/><path fill="white" d="M52 45l64-23v10L52 54z"/><path fill="#ffa64b" d="M80 34l12-4v22l-6-3-6 8z"/></g></svg></div>
 <div class="between"><strong>Source coverage</strong><b>{{report.percent|round(1)}}%</b></div><progress value="{{report.covered}}" max="{{report.eligible or 1}}"></progress>
 <div class="between"><small>{{report.covered}} of {{report.eligible}} eligible items mapped</small><a href="/review?cid={{chapter.id}}">Open review {{icon('arrow')}}</a></div>
-{% else %}<p>Register your first textbook and add a chapter to start tracking coverage.</p>{% endfor %}
+{% else %}<p>Register your first textbook or use Textbook Acquisition to begin.</p>{% endfor %}
 </section>
+
+{% if quality %}
+<section>
+<div class="between"><h2>Source quality dashboard</h2><span class="tag">Separate gates</span></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:10px 0">
+<div><small>Total pages</small><b>{{quality.total_pages}}</b></div>
+<div><small>Extracted pages</small><b>{{quality.extracted_pages}}</b></div>
+<div><small>Need OCR</small><b>{{quality.ocr_pages}}</b></div>
+<div><small>Need manual check</small><b>{{quality.manual_pages}}</b></div>
+<div><small>Raw lines</small><b>{{quality.raw_lines}}</b></div>
+<div><small>Paragraphs</small><b>{{quality.paragraphs}}</b></div>
+<div><small>Activities</small><b>{{quality.activities}}</b></div>
+<div><small>Examples</small><b>{{quality.examples}}</b></div>
+<div><small>Figures</small><b>{{quality.figures}}</b></div>
+<div><small>Tables</small><b>{{quality.tables}}</b></div>
+<div><small>Equations</small><b>{{quality.equations}}</b></div>
+<div><small>Unassigned items</small><b>{{quality.unassigned_items}}</b></div>
+<div><small>Layout issues</small><b>{{quality.unresolved_layout}}</b></div>
+</div>
+{% for s_label, s_val in [('Extraction completeness', quality.stages.extraction), ('Inventory verification', quality.stages.inventory), ('Academic generation', quality.stages.generation), ('Academic review', quality.stages.academic_review), ('Translation review', quality.stages.translation_review), ('Android rendering readiness', quality.stages.android_rendering)] %}
+<div class="between row"><span>{{s_label}}</span><strong>{{s_val}}</strong></div>
+{% endfor %}
+</section>
+{% endif %}
+
 <section><div class="between"><h2>Needs attention</h2><a href="/coverage">Reports {{icon('arrow')}}</a></div>
 {% if loose %}<a class="row" href="/chapters">{{loose|length}} pages without chapters</a>{% endif %}
 {% for r in reports %}{% set chapter=chapters[loop.index0] %}{% if not r.approved %}

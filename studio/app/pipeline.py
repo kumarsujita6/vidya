@@ -380,3 +380,59 @@ def export(db, cid, mode):
     )
     db.event("Exported " + mode, filename)
     return key
+
+
+def quality_dashboard(db):
+    """Separate honest preparation metrics across extraction, inventory, generation, review, and Android readiness."""
+    total_pages = db.one("select count(*) n from pages")["n"]
+    extracted_pages = db.one("select count(*) n from pages where image is not null")["n"]
+    ocr_pages = db.one("select count(*) n from pages where state='OCR REQUIRED'")["n"]
+    manual_pages = db.one("select count(*) n from pages where state='MANUAL REVIEW REQUIRED'")["n"]
+    raw_lines_count = db.one("select count(*) n from raw_lines")["n"]
+    paragraphs = db.one("select count(*) n from inventory where kind='paragraph'")["n"]
+    activities = db.one("select count(*) n from inventory where kind in ('activity','experiment')")["n"]
+    examples = db.one("select count(*) n from inventory where kind in ('example','numerical example')")["n"]
+    figures_count = db.one("select count(*) n from figures")["n"]
+    if not figures_count:
+        figures_count = db.one("select count(*) n from inventory where kind='figure'")["n"]
+    tables_count = db.one("select count(*) n from tables_structured")["n"]
+    if not tables_count:
+        tables_count = db.one("select count(*) n from inventory where kind='table'")["n"]
+    equations = db.one("select count(*) n from inventory where kind='equation'")["n"]
+    unassigned_items = db.one("select count(*) n from inventory where chapter is null")["n"]
+    unresolved_layout = db.one(
+        "select count(*) n from header_footer_candidates where status='Proposed'"
+    )["n"] + db.one("select count(*) n from figures where verification_status='Figure detected'")["n"]
+    reviewed_items = db.one("select count(*) n from inventory where status='Reviewed'")["n"]
+    total_items = db.one("select count(*) n from inventory")["n"]
+    active_chapters = db.rows("select id from chapters")
+    chapter_reports = [report(db, ch["id"]) for ch in active_chapters]
+    total_blocks = sum(len(r["blocks"]) for r in chapter_reports)
+    academic_pending = sum(r["academic"] for r in chapter_reports)
+    translation_pending = sum(r["translated"] for r in chapter_reports)
+    android_ready_figs = db.one(
+        "select count(*) n from figures where verification_status='Asset prepared'"
+    )["n"]
+    return {
+        "total_pages": total_pages,
+        "extracted_pages": extracted_pages,
+        "ocr_pages": ocr_pages,
+        "manual_pages": manual_pages,
+        "raw_lines": raw_lines_count,
+        "paragraphs": paragraphs,
+        "activities": activities,
+        "examples": examples,
+        "figures": figures_count,
+        "tables": tables_count,
+        "equations": equations,
+        "unassigned_items": unassigned_items,
+        "unresolved_layout": unresolved_layout,
+        "stages": {
+            "extraction": f"{extracted_pages} / {total_pages} pages",
+            "inventory": f"{reviewed_items} / {total_items} items reviewed",
+            "generation": f"{total_blocks} blocks across {len(active_chapters)} chapters",
+            "academic_review": f"{academic_pending} blocks pending" if total_blocks else "No drafts yet",
+            "translation_review": f"{translation_pending} blocks pending" if total_blocks else "No drafts yet",
+            "android_rendering": f"{android_ready_figs} / {figures_count} figures prepared" if figures_count else "Text-ready (no figures)",
+        },
+    }

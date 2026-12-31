@@ -3,6 +3,8 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from .migrations import SCHEMA_VERSION, backup_sqlite, migrate_database
+
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "workspace"
 
@@ -19,11 +21,31 @@ def require(condition, message):
 class Store:
     def __init__(self, root=WORK):
         self.root = Path(root)
-        for folder in ("database", "sources", "page_images", "exports", "logs"):
+        for folder in (
+            "database",
+            "database/backups",
+            "sources",
+            "sources/partial",
+            "page_images",
+            "page_images/figures",
+            "page_images/tables",
+            "exports",
+            "logs",
+        ):
             (self.root / folder).mkdir(parents=True, exist_ok=True)
         self.path = self.root / "database/studio.sqlite3"
-        with self.transaction() as db:
-            db.executescript((ROOT / "app/schema.sql").read_text(encoding="utf8"))
+        base_sql = (ROOT / "app/schema.sql").read_text(encoding="utf8")
+        old_ver, new_ver, backup = migrate_database(self.path, base_sql)
+        self.schema_version = new_ver
+        self.previous_schema_version = old_ver
+        self.last_backup = backup
+
+    def backup(self, reason="manual"):
+        return backup_sqlite(self.path, reason=reason)
+
+    @property
+    def current_schema_version(self):
+        return SCHEMA_VERSION
 
     @contextmanager
     def transaction(self, write=False):

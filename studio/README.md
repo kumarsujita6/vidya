@@ -1,49 +1,61 @@
-# VIDYA Studio 0.3.0
+# VIDYA Studio 0.3.1
 
-A single-user Windows workspace for preparing teaching chapters from authorized PDFs. Studio runs locally and does not need an AI account. The Android reader stays at 0.2.0.
+A single-user Windows workspace for acquiring authorized textbook PDFs, inspecting layout-aware source extractions, reconstructing paragraphs, and preparing versioned teaching chapters for Android. Studio runs locally on [127.0.0.1:8765](http://127.0.0.1:8765) and requires no AI account. The Android reader remains at **0.2.0**.
 
 ## Start on Windows
 
-Install Python 3.12 on PATH. From the repository root in PowerShell run the setup once, then the launcher.
+Install Python 3.12 on PATH. From the repository root in PowerShell run setup once, then launch daily with `start_studio.bat`:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\studio\setup_studio.ps1"
 .\studio\start_studio.bat
 ```
 
-The setup command uses a process-only execution policy and installs the tested packages in studio/.venv. Daily use is a double-click on **start_studio.bat**. The launcher checks imports, binds only to [127.0.0.1:8765](http://127.0.0.1:8765), waits for readiness and opens the browser. A second launch reuses that port. Close the server console with Ctrl+C when finished. To change ports, stop the original and use `start_studio.bat -Port 8877`. Avoid running multiple copies against one workspace.
+To use an alternate port after stopping any running instance: `.\studio\start_studio.bat -Port 8877`. Close the console with Ctrl+C when done. Never run multiple Studio processes against the same `workspace/` directory.
 
-The service accepts local Host headers and same-origin dashboard writes with a custom request header. It has no user authentication. Other processes on the computer can access the service. Use a private OS account and trusted, licensed PDFs. No external scripts, analytics exporters, provider connections or source directory browsing are configured.
+## What's new in 0.3.1
 
-## Original demonstration
+- **Textbook Acquisition (`/acquire`)**:
+  - **Official NCERT catalogue** discovery (`https://ncert.nic.in/textbook.php`, Classes 6–10, English/Odia/Hindi mediums) using the OS TLS certificate store, active-entry parsing (ignoring commented-out books), and a 24-hour SQLite cache with manual refresh.
+  - **Resumable HTTPS downloader**: host allowlist, hop-by-hop redirect validation, loopback/private-IP SSRF blocking, conservative rate limiting, bounded concurrency (2), HTTP `Range` pause/resume, cancel/retry, HTML error-page detection, `%PDF-` + PDFium validation, SHA-256 deduplication, atomic completion, and upstream change flagging.
+  - **Bulk local PDF import**: multi-file or folder selection with natural numeric chapter sorting (`1, 2, ... 9, 10, 11`), editable chapter numbers/titles, duplicate checks, and optional auto-chapter creation.
+- **Layout-aware PDF processing**:
+  - Immutable raw line capture (`raw_lines`) preserved independently from reconstructed items (`raw_line_ids`).
+  - Multi-column reading order (splits wide gutters between left/right columns, avoids line-by-line interleaving).
+  - Deterministic paragraph reconstruction (never merges headings, separate questions, table cells, figure captions, or distinct list items) + conservative cross-page continuation flagging.
+  - Repeated header/footer detection across pages (proposed exclusions only — never auto-deleted).
+  - Cross-page activity/information box containers (`containers`), figure raster & vector region cropping (`page_images/figures/`), caption linking, separate figure rights & verification statuses, structured 2/3/5-column & multi-line cell table extraction (`tables_structured`), equation/superscript flagging + Studio-only LaTeX field (excluded from Android v1 JSON), and chapter boundary proposals (PDF outline + headings).
+- **Optional local OCR (`ocr.py`)**: detects local Tesseract (`eng`/`ori`) offline without installing system software; stores OCR output separately from original extraction.
+- **Improved PDF Inspector & Quality Dashboard**: collapsible sidebar, sticky toolbar, Fit W / Fit P / zoom, reading-order/figure/table/math overlays, keyboard navigation (`[`/`]` pages, `Alt+Up`/`Alt+Down` unresolved items), manual figure cropping, structured table editor, and separate Dashboard metrics across extraction, inventory, generation, academic review, translation review, and Android rendering readiness.
+- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 2`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
 
-From studio run `.\.venv\Scripts\python.exe demo.py` once to populate the workspace. The deterministic fixture uses ReportLab to draw an original lesson and diagram. It follows the processing services, applies fixture inventory corrections, builds a manual task and imports an original bilingual answer. Repeating it resumes the existing demonstration. Inventory checks in this example are simulated. No official textbook alignment, translation sign-off or academic approval is implied.
+## Original demonstration & synthetic test fixtures
 
-- Original document in workspace/sand-and-salt.pdf
-- Response in Review Centre → Task → Import or edit structured response
-- Private draft in workspace/exports/sand_and_salt-r1-draft.json
-- Identical repository test fixture in sand_and_salt.json. The original Studio demo and generator may be redistributed with this project's Apache-2.0 test fixtures. No third-party textbook rights are granted.
+- `.\.venv\Scripts\python.exe demo.py` reproduces the original 2-page `sand_and_salt` fixture (`studio/sand_and_salt.json`, byte-for-byte compatible with Android v0.2.0).
+- `studio/fixtures.py` generates original synthetic PDFs A–I (single column, two columns, cross-page activity, 2/3/5-col multi-line tables, raster+vector diagrams with caption, scanned page, Odia Unicode, repeated headers/footers, and math expressions). ReportLab embeds Odia codepoints without HarfBuzz conjunct shaping; visually shaped Odia PDF verification requires HarfBuzz/browser-printed inputs.
 
-## Editorial workflow
+## Verification
 
-1. **Textbooks** — register the board, class, language, edition, source and rights. Link corresponding editions manually. A link records a judgement without combining their contents. Attach a complete PDF or separate chapter PDFs in source order. SHA-256 identifies duplicates. Each file is stored byte-for-byte. The request limit is 120 MiB including form overhead and the page limit is 3,000.
-2. Keep the import tab open during extraction. Closing it pauses after in-flight work. **Resume** processes pending pages. Each page has its own transaction. Set preview DPI under Settings (72–240, longest side capped at 4,600 pixels). Retry in PDF Inspector preserves edited items and prior evidence.
-3. **Chapters** — create a unique ID, titles and number. Assign inclusive one-based PDF page ranges. Moving a boundary transfers page membership without copying items. Within a chapter the source order is document import order, PDF page, then corrected sequence. A page belongs to at most one chapter. Add topic sections and select them in inventory. Use the same section for a passage continuing across pages.
-4. **PDF Inspector** — compare the original image, zero-based index, printed page and chapter-relative number. Correct the page transcript as a reference. Text extraction and geometric table and image candidates are heuristic. Verify reading order, legacy fonts, scanned pages, diagrams and Odia conjuncts manually. The OCR flag is retained even after manual verification.
-5. **Content Inventory** — expand an item to see its highlighted coordinates where available. Correct the item text used for generation separately from the whole-page transcription. Save edits before moving, splitting at a character offset or merging with the next item on that page. Merged records remain as evidence. Add omitted diagrams or paragraphs, assign topics, and link caption or question by numeric source ID. Exclusions require reasons. Check all items and sign off each assigned page in PDF Inspector. For an intentionally blank page add an explanatory item and exclude it with a reason.
-6. **Settings** — maintain subject/class glossary entries and their verification status. **Generation Queue** — select a reviewed topic or contiguous range. Edit and save the prompt. Copy it or download a ZIP containing generation_prompt.txt, source_items.json and task_manifest.json. Optional page images include **entire pages**. Check permissions and privacy before manually sharing anything with an approved provider. Mark submitted manually. Existing ranges resume their original task. Editable templates live in prompts/.
-7. **Review Centre** — paste or upload UTF-8 JSON matching the prompt. Use the displayed numeric taskId, chapterId and ordered sourceIds. Extra fields and malformed blocks are rejected. Correct the rejected text and resubmit. Previous accepted drafts are preserved. Compare languages side by side, edit the structured JSON and save versions. Revisions retain existing IDs. Archive a task for replacement of just that range. Review the source again after edits. Task-level academic and translation approvals are separate. A source change invalidates dependent work.
-8. **Coverage Reports** — coverage equals distinct mapped eligible IDs divided by active eligible IDs. Empty inventory gives 0%. Reasoned exclusions and retired merged rows are outside the denominator. Inspect repeated mappings (a question and its answer can share a source), missing items, stale references and order. Missing links open the page and item. Check academic completeness and rights separately. Only the teacher should confirm final approval.
-9. **Exports** — export a private draft for testing or a bilingual approved version after all gates pass. Revision numbers increment for both. Copy the JSON to your device. In Android VIDYA choose Library → Import, select the file with the document picker and confirm its preview. Higher revisions can replace earlier local imports. Keep the original Studio backup. See [compatibility](ANDROID_CONTRACT.md).
+From `studio/`:
 
-## Storage, recovery and verification
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\ruff.exe check app demo.py fixtures.py tests
+```
 
-Stop Studio and back up **all of workspace/** together to a private location. Restore the entire folder with Studio stopped. Close other running copies first. The SQLite file database/studio.sqlite3 holds inventory, review history, corrections, drafts, source snapshots, processing checkpoints and export metadata. Original PDFs live under sources/, renders under page_images/ and results under exports/. Preserve old renders for audit. Settings → Audit log provides the latest 100 events as JSON. Use /audit?before=ID for older events. Theme and preview resolution are browser-local. Downloaded copies outside the workspace need separate protection.
+From the repository root:
 
-From studio run `.\.venv\Scripts\python.exe -m pytest -q`. From the repository root run `python tools/validate.py studio/sand_and_salt.json` and `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug`. Tests use isolated temporary workspaces. No private PDFs are required.
+```powershell
+node --check studio\app\static\studio.js
+python tools/validate.py studio/sand_and_salt.json
+```
 
-## Dependencies and limits
+If Windows reports a permission error on an existing `%TEMP%\pytest-of-*` folder, pass `--basetemp=<writable-dir> -o cache_dir=<writable-dir>`.
 
-FastAPI and Pydantic use MIT terms. Jinja2, Uvicorn, Starlette and ReportLab use BSD-family terms. [pdfplumber](https://github.com/jsvine/pdfplumber) uses MIT and extracts text, coordinates, font hints and candidate tables. [pypdfium2](https://pypi.org/project/pypdfium2/) offers Apache-2.0 or BSD-3-Clause terms. Its PDFium binaries include separate BSD-style and third-party notices. Pillow has its own permissive license. No dependency binaries are vendored here. If distributing a bundled runtime, retain the applicable licenses and notices for each wheel, PDFium and its third-party components. The FastAPI dependency tree includes telemetry API interfaces. Studio configures no exporter or remote telemetry.
+## Storage & backups
 
-Line-based candidates need human reconciliation for multi-column pages, vector drawings and complex scripts. Large or malformed files can be slow or fail in native decoders. This local tool has no sandbox for hostile documents. Browser-driven extraction is sequential. The current unit of reassignment is a page. The chapter preview approximates the reading structure without reproducing Android typography. No textbook downloader, OCR engine or autonomous agent runs here. Future authorized acquisition can feed pdf_service.register. OCR and TaskAdapter protocols leave room for reviewed local OCR, Codex CLI, Antigravity CLI or manual ChatGPT and Gemini adapters. Keep all submissions explicit and preserve checkpoints.
+All user data stays private under `studio/workspace/` (excluded from Git): `database/studio.sqlite3`, `database/backups/`, `sources/`, `sources/partial/`, `page_images/`, `page_images/figures/`, `page_images/tables/`, `exports/`, and `logs/`. Stop Studio before copying or restoring the full workspace directory.
+
+## Dependencies & limits
+
+Uses the existing `studio/.venv` packages (FastAPI, Pydantic, Jinja2, Uvicorn, Starlette, ReportLab, pdfplumber, pypdfium2, Pillow, httpx, pytest, Ruff). No extra runtime dependencies or AI calls were added. Tesseract OCR is optional and never downloaded automatically. Rights verification remains mandatory before publishing any third-party textbook content or illustrations. See [ANDROID_CONTRACT.md](ANDROID_CONTRACT.md).

@@ -1,0 +1,151 @@
+<div class="bar" style="margin-bottom:18px">
+{% for tk,tl in [('catalogue','Official catalogue'),('url','Add source URL'),('bulk','Import PDF folder'),('queue','Download queue'),('history','History & verification')] %}
+<a class="pill {{'active' if tab==tk}}" href="/acquire?tab={{tk}}">{{tl}}</a>
+{% endfor %}
+</div>
+
+{% if tab=='catalogue' %}
+<section>
+<div class="between">
+<div><h2>Official Textbook Catalogue</h2>
+<p>Verified providers: {% for pr in providers %}<strong>{{pr.name}}</strong> (<a href="{{pr.url}}" rel="noreferrer" target="_blank">{{pr.url}}</a>){% endfor %}</p></div>
+<form action="catalogue_refresh" class="bar">{{hidden('provider','ncert')}}{{hidden('force','1')}}<button>Refresh NCERT catalogue</button></form>
+</div>
+{% for cr in cache_rows %}
+<small>Cache · {{cr.provider|upper}} · {{cr.book_count}} active Class 6–10 books · Last checked {{cr.fetched_at}} · {{cr.status}}</small>
+{% else %}
+<small>No cached catalogue yet. Click <strong>Refresh NCERT catalogue</strong> to discover active official editions (uses cached data for 24 hours).</small>
+{% endfor %}
+
+<form method="get" action="/acquire" class="grid" style="margin-top:14px">
+{{hidden('tab','catalogue')}}
+<label>Source<select name="provider"><option value="">All</option>{% for pr in providers %}<option value="{{pr.key}}" {{'selected' if filters.provider==pr.key}}>{{pr.name}}</option>{% endfor %}</select></label>
+<label>Curriculum<select name="curriculum"><option value="">All</option><option {{'selected' if filters.curriculum=='CBSE'}}>CBSE</option><option {{'selected' if filters.curriculum=='Odisha'}}>Odisha</option></select></label>
+<label>Class<select name="grade"><option value="0">All</option>{% for g in range(6,11) %}<option value="{{g}}" {{'selected' if filters.grade==g}}>Class {{g}}</option>{% endfor %}</select></label>
+<label>Subject<select name="subject"><option value="">All</option>{% for s in subjects %}<option {{'selected' if filters.subject==s}}>{{s}}</option>{% endfor %}</select></label>
+<label>Medium<select name="medium"><option {{'selected' if filters.medium=='English'}}>English</option><option {{'selected' if filters.medium=='Odia'}}>Odia</option><option {{'selected' if filters.medium=='Hindi'}}>Hindi</option><option value="All" {{'selected' if filters.medium=='All'}}>All</option></select></label>
+{{field('edition','Edition',filters.edition,'text',false)}}
+<button>Filter</button>
+</form>
+</section>
+
+{% if cb_book %}
+<section>
+<div class="between">
+<div><em>{{cb_book.curriculum}} · Class {{cb_book.grade}} · {{cb_book.subject}} · {{cb_book.medium}} · {{cb_book.book_code}}</em>
+<h2>{{cb_book.title}}</h2>
+<p>{{cb_book.publisher}} · {{cb_book.edition}} · {{cb_book.rights_note}}</p></div>
+<div class="bar">
+<form action="catalogue_queue">{{hidden('cb',cb_book.id)}}<button>Queue entire book</button></form>
+<a class="pill" href="/acquire?tab=catalogue">Close chapters</a>
+</div>
+</div>
+{% for ch in cb_chapters %}
+<div class="between row">
+<div><strong>{% if ch.is_prelims %}Prelims{% else %}Chapter {{ch.chapter_num}}{% endif %}</strong> · {{ch.title}}
+<small>{{ch.url}}{% if ch.content_length %} · {{(ch.content_length/1024/1024)|round(2)}} MiB{% endif %}{% if ch.last_checked %} · Checked {{ch.last_checked}}{% endif %}</small></div>
+<div class="bar">
+<span class="tag">{{ch.status}}</span>
+<form action="catalogue_verify">{{hidden('key',ch.id)}}<button class="light">Verify URL</button></form>
+{% if ch.local_doc %}<a class="pill" href="/inspector?doc={{ch.local_doc}}">Inspect local</a>
+{% else %}<form action="catalogue_queue">{{hidden('cb',cb_book.id)}}{{hidden('key',ch.id)}}<button>Download</button></form>{% endif %}
+</div>
+</div>
+{% endfor %}
+</section>
+{% endif %}
+
+{% if cat_books %}
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))">
+{% for b in cat_books %}
+<section style="margin:0">
+<div class="between"><em>Class {{b.grade}} · {{b.subject}} · {{b.medium}}</em><span class="tag">{{b.verification_status}}</span></div>
+<h3>{{b.title}}</h3>
+<p>{{b.publisher}} · Code <strong>{{b.book_code}}</strong> · {{b.ch_total}} chapters</p>
+<small>Local: {{b.ch_local}} / {{b.ch_total}} · Verified: {{b.ch_verified}}{% if b.last_checked %} · Checked {{b.last_checked}}{% endif %}</small>
+<div class="bar" style="margin-top:10px">
+<a class="btn" href="/acquire?tab=catalogue&cb={{b.id}}&medium={{filters.medium}}&grade={{filters.grade}}">Select chapters</a>
+<form action="catalogue_queue">{{hidden('cb',b.id)}}<button class="light">Queue all</button></form>
+</div>
+</section>
+{% endfor %}
+</div>
+{% else %}
+<section><p>No matching cached books. Refresh the official NCERT catalogue above, change filters, or import a local PDF/URL directly.</p></section>
+{% endif %}
+
+{% elif tab=='url' %}
+<section>
+<h2>Add Official Source URL</h2>
+<p>Only HTTPS PDFs from approved official hosts are accepted. Redirects are validated hop-by-hop and private/local network addresses are blocked.</p>
+<small>Approved hosts: {{allowed_hosts|join(', ')}}</small>
+{% if not books %}<p>Register a <a href="/books#register">textbook</a> first to attach downloaded chapters.</p>{% else %}
+<form action="url_acquire" class="grid">
+{{bookpick()}}
+{{field('url','Official HTTPS PDF URL','','url',true)}}
+{{field('label','Local filename (optional)','','text',false)}}
+{{field('chapter_num','Chapter number (optional)','','number',false)}}
+<button>Verify &amp; queue download</button>
+</form>
+{% endif %}
+</section>
+
+{% elif tab=='bulk' %}
+<section>
+<h2>Bulk Local PDF Import</h2>
+<p>Select multiple chapter PDFs or an entire folder of chapters you already downloaded legally. Filenames are sorted numerically (1, 2, ... 9, 10, 11) before registration.</p>
+{% if not books %}<p>Register a <a href="/books#register">textbook</a> first.</p>{% else %}
+<form action="bulk_upload" id="bulkForm">
+<div class="grid">
+{{bookpick()}}
+<label>Select multiple PDFs<input type="file" name="files" id="bulkFiles" accept=".pdf" multiple></label>
+<label>Or select folder<input type="file" id="bulkFolder" webkitdirectory directory multiple></label>
+</div>
+<label><input type="checkbox" name="create_chapters" value="1"> Auto-create chapters and assign page ranges</label>
+<div id="bulkPreview"></div>
+<input type="hidden" name="meta_json" id="bulkMeta" value="{}">
+<button type="submit" id="bulkSubmit">Import selected PDFs</button>
+</form>
+{% endif %}
+</section>
+
+{% elif tab=='queue' %}
+<section>
+<div class="between"><h2>Download Queue</h2><span class="tag">{{dl_jobs|length}} recent jobs</span></div>
+<p>Jobs run with conservative rate limits, bounded concurrency, checksum verification and partial-file resume where supported.</p>
+{% for j in dl_jobs %}
+<div class="between row">
+<div>
+<strong>#{{j.id}} · {{j.label}}</strong> · {{j.book_title or 'Unlinked'}}
+<small>{{j.url}}{% if j.total_bytes %} · {{(j.bytes_downloaded/1024/1024)|round(2)}} / {{(j.total_bytes/1024/1024)|round(2)}} MiB{% elif j.bytes_downloaded %} · {{(j.bytes_downloaded/1024)|round(1)}} KiB{% endif %}{% if j.retries %} · Retries {{j.retries}}{% endif %}</small>
+{% if j.error %}<small style="color:var(--warn)">{{j.error}}</small>{% endif %}
+{% if j.total_bytes %}<progress value="{{j.bytes_downloaded}}" max="{{j.total_bytes}}"></progress>{% endif %}
+</div>
+<div class="bar">
+<span class="tag">{{j.state}}</span>
+{% if j.state=='Running' %}
+<form action="job_pause">{{hidden('key',j.id)}}<button class="light">Pause</button></form>
+<form action="job_cancel">{{hidden('key',j.id)}}<button class="light">Cancel</button></form>
+{% elif j.state in ('Paused','Failed','Cancelled') %}
+<form action="job_retry">{{hidden('key',j.id)}}<button>Resume / Retry</button></form>
+{% elif j.doc_id %}<a class="btn light" href="/inspector?doc={{j.doc_id}}">Inspect PDF</a>{% endif %}
+</div>
+</div>
+{% else %}<p>No acquisition jobs queued yet.</p>{% endfor %}
+</section>
+
+{% else %}
+<section>
+<h2>Download History</h2>
+{% for h in dl_history %}
+<div class="row"><strong>{{h.label}}</strong> · {{(h.total_bytes/1024/1024)|round(2)}} MiB · Completed {{h.completed_at}}
+<small>SHA-256 · {{h.sha256}}</small></div>
+{% else %}<p>No completed downloads yet.</p>{% endfor %}
+</section>
+<section>
+<h2>Source Verification Log</h2>
+{% for v in verified_sources %}
+<div class="between row"><div><strong>{{v.title}}</strong><small>{{v.url}}</small></div><span class="tag">{{v.status}}</span></div>
+{% else %}<p>No chapter URLs verified yet.</p>{% endfor %}
+</section>
+{% endif %}

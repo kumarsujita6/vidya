@@ -1,0 +1,223 @@
+"""Consistent SQLite backups and versioned schema migrations for VIDYA Studio."""
+
+import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
+
+SCHEMA_VERSION = 2
+
+DOCUMENT_NEW_COLS = [
+    ("source_url", "text default ''"),
+    ("source_provider", "text default ''"),
+    ("book_code", "text default ''"),
+    ("chapter_num", "integer"),
+    ("extraction_version", "integer default 2"),
+    ("source_checksum", "text default ''"),
+    ("modified_flag", "integer default 0"),
+]
+
+PAGE_NEW_COLS = [
+    ("layout_mode", "text default ''"),
+    ("ocr_text", "text default ''"),
+    ("ocr_engine", "text default ''"),
+    ("ocr_lang", "text default ''"),
+    ("ocr_confidence", "text default ''"),
+    ("chapter_role", "text default 'chapter'"),
+    ("raw_lines_json", "text default '[]'"),
+    ("regions_json", "text default '[]'"),
+    ("reconstruction_version", "integer default 0"),
+]
+
+ITEM_NEW_COLS = [
+    ("raw_line_ids", "text default '[]'"),
+    ("page_refs", "text default '[]'"),
+    ("extraction_method", "text default 'pdfplumber'"),
+    ("reconstruction_version", "integer default 0"),
+    ("latex", "text default ''"),
+    ("container_id", "integer"),
+    ("header_footer_flag", "integer default 0"),
+]
+
+NEW_TABLES_SQL = """
+create table if not exists catalogue_cache(
+ id integer primary key, provider text unique, fetched_at text, source_url text,
+ raw_sha256 text, book_count integer default 0, status text default 'Cached', notes text default ''
+);
+create table if not exists catalogue_books(
+ id integer primary key, provider text, book_code text, curriculum text, grade integer,
+ subject text, medium text default 'English', language text default 'en', title text,
+ publisher text default 'NCERT', academic_year text default '', edition text default '',
+ chapter_count integer default 0, official_url text default '', zip_url text default '',
+ source_ref text default '', last_checked text default '', verification_status text default 'Discovered',
+ rights_note text default '', unique(provider, book_code, edition)
+);
+create table if not exists catalogue_chapters(
+ id integer primary key, catalogue_book integer references catalogue_books,
+ chapter_num integer, title text, url text, is_prelims integer default 0,
+ last_checked text default '', content_length integer default 0, etag text default '',
+ sha256 text default '', status text default 'Discovered', local_doc integer references documents,
+ unique(catalogue_book, chapter_num, is_prelims)
+);
+create table if not exists acquisition_jobs(
+ id integer primary key, job_type text default 'pdf_download', state text default 'Queued',
+ url text, target_book integer references books, catalogue_chapter integer references catalogue_chapters,
+ chapter_num integer, label text default '', temp_path text default '',
+ bytes_downloaded integer default 0, total_bytes integer default 0,
+ sha256 text default '', etag text default '', retries integer default 0,
+ error text default '', checkpoint text default '{}',
+ started_at text default '', updated_at text default '', completed_at text default '',
+ doc_id integer references documents, created text default current_timestamp
+);
+create table if not exists raw_lines(
+ id integer primary key, page integer references pages, line_index integer, text text,
+ x0 real, top real, x1 real, bottom real, font_name text default '', font_size real default 0,
+ is_bold integer default 0, column_idx integer default 0,
+ extraction_method text default 'pdfplumber', extraction_version integer default 2,
+ created text default current_timestamp
+);
+create index if not exists raw_lines_page on raw_lines(page, line_index);
+create table if not exists layout_regions(
+ id integer primary key, page integer references pages, region_type text,
+ x0 real, top real, x1 real, bottom real, reading_order integer default 0,
+ confidence text default 'Estimated', meta text default '{}',
+ extraction_version integer default 2
+);
+create index if not exists layout_regions_page on layout_regions(page, reading_order);
+create table if not exists figures(
+ id integer primary key, page integer references pages, item_id integer references items,
+ figure_number text default '', caption text default '', caption_item integer references items,
+ activity_item integer references items, x0 real default 0, top real default 0,
+ x1 real default 0, bottom real default 0, image_file text default '',
+ width integer default 0, height integer default 0, source_kind text default 'raster',
+ rights_status text default 'restricted_source', verification_status text default 'Figure detected',
+ related_item integer references items, notes text default ''
+);
+create table if not exists tables_structured(
+ id integer primary key, page integer references pages, item_id integer references items,
+ rows_json text default '[]', col_count integer default 0, row_count integer default 0,
+ has_header integer default 1, uncertain_merges integer default 0,
+ bbox text default '[]', image_file text default '', notes text default ''
+);
+create table if not exists containers(
+ id integer primary key, chapter text references chapters, doc integer references documents,
+ kind text, label text default '', title text default '', start_page integer, end_page integer,
+ status text default 'Pending'
+);
+create table if not exists chapter_boundaries(
+ id integer primary key, doc integer references documents, chapter_num integer,
+ title text, role text default 'chapter', start_page integer, end_page integer,
+ source text default 'heuristic', confidence text default 'Estimated',
+ confirmed integer default 0
+);
+create table if not exists header_footer_candidates(
+ id integer primary key, doc integer references documents, pattern text,
+ position text default 'header', page_count integer default 0,
+ item_ids text default '[]', status text default 'Proposed'
+);
+create table if not exists processing_jobs(
+ id integer primary key, task_type text, state text default 'Queued',
+ progress integer default 0, total integer default 0, retries integer default 0,
+ error text default '', checkpoint text default '{}',
+ book_id integer references books, doc_id integer references documents,
+ chapter_id text references chapters, label text default '',
+ started_at text default '', completed_at text default '',
+ created text default current_timestamp
+);
+"""
+
+
+def backup_sqlite(db_path: Path, reason: str = "manual") -> Path:
+    """Create a consistent SQLite backup using SQLite's online backup API."""
+    backup_dir = db_path.parent / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    safe_reason = "".join(c if c.isalnum() or c in "-_" else "_" for c in reason)[:32]
+    target = backup_dir / f"studio-{safe_reason}-{stamp}.sqlite3"
+    suffix = 1
+    while target.exists():
+        target = backup_dir / f"studio-{safe_reason}-{stamp}-{suffix}.sqlite3"
+        suffix += 1
+    src = sqlite3.connect(db_path, timeout=30)
+    dst = sqlite3.connect(target, timeout=30)
+    try:
+        with dst:
+            src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+    return target
+
+
+def _existing_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(f"pragma table_info({table})").fetchall()}
+
+
+def _has_user_tables(conn: sqlite3.Connection) -> bool:
+    rows = conn.execute(
+        "select name from sqlite_master where type='table' and name not like 'sqlite_%'"
+    ).fetchall()
+    return bool(rows)
+
+
+def _add_columns(conn: sqlite3.Connection, table: str, specs: list[tuple[str, str]]) -> None:
+    cols = _existing_columns(conn, table)
+    for name, ddl in specs:
+        if name not in cols:
+            conn.execute(f"alter table {table} add column {name} {ddl}")
+
+
+def migrate_database(db_path: Path, base_schema_sql: str) -> tuple[int, int, Path | None]:
+    """Ensure base schema and run versioned migrations with automatic pre-migration backup.
+
+    Returns (old_version, new_version, backup_path_or_none).
+    """
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    backup_path: Path | None = None
+
+    # Inspect current schema version before altering an existing populated database.
+    existed = db_path.exists() and db_path.stat().st_size > 0
+    old_version = 0
+    if existed:
+        probe = sqlite3.connect(db_path, timeout=30)
+        try:
+            old_version = int(probe.execute("pragma user_version").fetchone()[0])
+            populated = _has_user_tables(probe)
+        finally:
+            probe.close()
+        if populated and old_version < SCHEMA_VERSION:
+            backup_path = backup_sqlite(db_path, reason=f"pre-v{SCHEMA_VERSION}")
+
+    conn = sqlite3.connect(db_path, timeout=30)
+    try:
+        conn.execute("pragma foreign_keys=off")
+        with conn:
+            conn.executescript(base_schema_sql)
+            # v1 -> v2 additive migrations (safe to re-run idempotently).
+            _add_columns(conn, "documents", DOCUMENT_NEW_COLS)
+            _add_columns(conn, "pages", PAGE_NEW_COLS)
+            _add_columns(conn, "items", ITEM_NEW_COLS)
+            conn.executescript(NEW_TABLES_SQL)
+            # Rebuild inventory view so it exposes newly added item columns cleanly.
+            conn.execute("drop view if exists inventory")
+            conn.execute(
+                """create view inventory as
+                   select i.*, p.doc, p.num, p.printed, p.relative, p.chapter, p.reviewed, d.book
+                   from items i
+                   join pages p on p.id = i.page
+                   join documents d on d.id = p.doc
+                   where i.merged is null"""
+            )
+            conn.execute(f"pragma user_version = {SCHEMA_VERSION}")
+            if backup_path is not None:
+                conn.execute(
+                    "insert into events(action, ref, evidence) values (?, ?, ?)",
+                    (
+                        f"Migrated schema v{old_version} -> v{SCHEMA_VERSION}",
+                        str(SCHEMA_VERSION),
+                        f'{{"backup": "{backup_path.name}"}}',
+                    ),
+                )
+        conn.execute("pragma foreign_keys=on")
+    finally:
+        conn.close()
+    return old_version, SCHEMA_VERSION, backup_path

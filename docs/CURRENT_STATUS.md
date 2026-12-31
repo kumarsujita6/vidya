@@ -1,28 +1,26 @@
-# Studio v0.3.0 · Android v0.2.0
+# Studio v0.3.1 · Android v0.2.0
 
-Studio runs locally on Windows at http://127.0.0.1:8765. See [installation and workflow](../studio/README.md) and [Android compatibility](../studio/ANDROID_CONTRACT.md). The implementation adds a private SQLite workspace, PDF inspection and editable inventory, chapter and topic assignments, manual generation packages, versioned bilingual review, coverage reports and gated JSON export. Android runtime and schema are unchanged.
+Studio runs locally on Windows at http://127.0.0.1:8765. See [installation and workflow](../studio/README.md) and [Android compatibility](../studio/ANDROID_CONTRACT.md). Android runtime, schema, and version (`0.2.0`, `versionCode 2`) are unchanged in this milestone.
 
-The original sand_and_salt demonstration has two source pages, 20 mapped inventory items and 20 bilingual blocks including three MCQs. It is an unapproved teaching draft. Manual academic and Odia review are outstanding.
+## Studio v0.3.1 · 2027-01-01 (branch `feature/vidya-studio-v0.3.1`)
 
-Verification on Windows passed 29 Studio tests, Ruff, JavaScript syntax checking, pip check, both bundled validators, demo validation and 19 Android JVM tests including StudioImportTest. Offline debug assembly and lint passed with 18 version advisories. TestClient raised one httpx deprecation warning. The launcher opened Edge and all ten live routes responded with HTTP 200 after restart. Browser visual inspection was limited by a minimized window. Device import, browser interaction QA and independent academic verification remain pending.
+Completed
+- **Safe database migration v0 → v2** (`studio/app/migrations.py`): online SQLite backup (`studio/workspace/database/backups/studio-pre-v2-20261231T184404Z.sqlite3` manual + automatic pre-migration `studio-pre-v2-20261231T184909Z.sqlite3`), tested on a temporary copy before migrating live workspace. All existing rows preserved (`books:1, chapters:1, documents:1, pages:2, items:20, tasks:1, drafts:1, exports:1, events:54`).
+- **Textbook Acquisition & Official NCERT Discovery** (`providers.py`, `/acquire`): live read-only discovery against `https://ncert.nic.in/textbook.php` using OS TLS store (`ssl.create_default_context()`, full cert verification, never `verify=False`). Discovered **555 active Class 6–10 books** (55 English-medium incl. `Gujrati` typo now filtered, 21 Odia-medium incl. `forcu1` Science Curiosity & `forgp1` Math Ganita Prakash). Verified chapter URL `https://ncert.nic.in/textbook/pdf/fecu101.pdf` (`2,844,408` bytes, HTTP 200 `application/pdf`). 24-hour SQLite catalogue cache with manual refresh.
+- **Resumable HTTPS Download Engine** (`downloader.py`): strict HTTPS + approved-host allowlist + hop-by-hop redirect validation + private/loopback IP SSRF blocking, rate limiting, concurrency cap (2), HTTP `Range` pause/resume, cancel/retry, HTML error-page detection, `%PDF-` + PDFium validation, SHA-256 deduplication, atomic completion, upstream change flagging, and restart recovery.
+- **Bulk Local PDF Import & Job Queue** (`bulk_import.py`, `jobs.py`): multi-file / folder import with natural numeric ordering (`1, 2, ... 9, 10, 11`), duplicate checks, preview editing, and persistent `processing_jobs` with restart recovery.
+- **Layout-Aware PDF Processing** (`layout.py`, `pdf_service.py`): immutable `raw_lines` layer, wide-gutter splitting & two-column reading order, deterministic paragraph reconstruction with hard guards, cross-page continuation & activity containers, repeated header/footer proposed exclusions, raster & vector figure cropping + caption linking + rights tracking, structured 2/3/5-column & multi-line cell table extraction, equation/superscript flagging + Studio-only LaTeX field (excluded from Android v1 JSON), and chapter boundary detection. Classic `demo.py` compatibility preserved (`sand_and_salt.json` byte-for-byte identical).
+- **Optional Local OCR** (`ocr.py`): detects local Tesseract (`eng`/`ori`) offline; currently **not installed** on this Windows host, so manual transcription stays active with clear setup guidance.
+- **Improved UI**: new `/acquire` section (5 tabs), upgraded PDF Inspector (collapsible sidebar, sticky toolbar, Fit W/P/zoom, reading-order/figure/table/math overlays, keyboard navigation, manual figure crop, table editor, LaTeX input), Settings OCR/backup/jobs panels, and honest 6-stage Source Quality Dashboard on `/`.
+
+Verification on Windows
+- **51/51 pytest tests passed** (29 baseline `test_studio.py` + 22 new `test_v031.py` covering Fixtures A–I, catalogue, caching, SSRF, HTTP Range resume, timeouts, HTML rejection, duplicates, bulk numeric sorting, migrations, backups, restart recovery, and routes). One upstream Starlette `httpx` deprecation warning.
+- **Ruff**: all checks passed (0 errors).
+- **JS syntax**: `node --check studio/app/static/studio.js` passed (0 errors).
+- **Android contract**: `python tools/validate.py studio/sand_and_salt.json` passed (`20 blocks, en + or`).
+- **Live routes**: all 11 routes returned HTTP 200 on the migrated workspace.
+- Pending: interactive browser visual QA of the new overlays/bulk folder picker, optional Tesseract OCR testing when installed, real-world downloaded NCERT chapter extraction QA, and independent academic/Odia review.
 
 ## Android baseline v0.2.0 · 2026-12-31
 
-VIDYA 0.2.0 (`versionCode 2`) debug is built locally on branch `feature/vidya-v0.2.0`. The application keeps the original `io.github.kumarsujita6.vidya` ID, local debug signing key, Room/DataStore offline-first stack, and zero internet permissions.
-
-Completed in v0.2.0
-- Multi-chapter architecture: `catalog.json`, `ChapterMetadata`, `BookMetadata`, `ChapterCatalogue`, `ContentSource`, `ChapterLoader`, `ContentRepository` (`LocalContentRepository` with bounded 4-chapter LRU cache), chapter-scoped routes `read/{chapterId}/{blockId}`, and SAF JSON local chapter importer with validation, size cap (2 MB), revision conflict protection, preview dialog, and atomic app-private storage.
-- Second original bilingual demonstration: Class 6 Mathematics `factors_multiples.json` (23 blocks, 3 MCQs, 2-column and 5-column tables, `translationStatus: "review_required"`). `mixtures.json` preserved unchanged.
-- Room schema v2 (`MIGRATION_1_2`, exported `app/schemas/.../2.json`): preserves `Bookmark`, `Position`, and `Attempt`, adds `Bookmark.isTeacherOnly`, `Attempt.timestamp`, and `ImportedChapter`. No destructive fallback. DataStore `Options` uses `ignoreUnknownKeys = true` for backward compatibility with v0.1.0 preferences.
-- Design system & offline typography: warmer reading canvas, indigo/teal identity, 4–32 dp spacing scale, 30 original vector drawables (replacing emoji/heart clutter), bundled SIL OFL 1.1 variable fonts (`Plus Jakarta Sans`, `Noto Sans Oriya`, `Noto Serif Oriya`; see `docs/FONT_LICENSES.md`), zero Odia tracking, `Trim.None` line height protection, and reduced-motion support.
-- Experience redesign: balanced 3-step Onboarding with multi-class teacher selection, Home with persisted Continue card and subject grid, Library with `Curriculum -> Class -> Subject -> Book -> Chapter` hierarchy and bilingual catalogue search, continuous Reader with no generic `Heading`/`Paragraph` labels, contextual long-press/tap bookmarking with Undo snackbars, Teach Mode bar with keep-awake restoration and notes toggle, paragraph-level translation peek, wide side-by-side bilingual layout, responsive Tables (fit/scroll/cards/expand), bottom sheets for Contents and Appearance (live preview), paired Question/Answer inline reveals, Practice redesign with attempt history, grouped Saved view, and grouped Settings with live GitHub link.
-
-Windows verification with JDK 17 and Android SDK 36
-- `python tools/validate.py` passed for both `mixtures` (22 blocks, 3 questions) and `factors_multiples` (23 blocks, 3 questions).
-- `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug compileDebugAndroidTestKotlin --no-daemon` passed.
-- 18 JVM tests passed (`ChapterTest`: 6, `CatalogAndReaderTest`: 12). `VidyaSmokeTest.kt` compiled cleanly for `androidTest`.
-- Lint passed with 0 errors and 18 warnings (version advisories).
-- `app/build/outputs/apk/debug/app-debug.apk` is 13,283,304 bytes. `apksigner` verified using the existing Android Debug certificate. `aapt` confirmed `io.github.kumarsujita6.vidya`, `versionCode 2`, `versionName 0.2.0`, minSdk 26, targetSdk 36, and no internet permission.
-- No ADB devices connected; no installation, device UI checks, or remote instrumentation execution performed.
-
-Use `docs/TASK_QUEUE.md` for the next handoff. Do not publish or push without review.
+VIDYA 0.2.0 (`versionCode 2`, `io.github.kumarsujita6.vidya`) debug APK (`13,283,304` bytes) built locally on `feature/vidya-v0.2.0` (`dcc99fa`). Unchanged by Studio v0.3.1. See [task queue](TASK_QUEUE.md) for pending device QA.

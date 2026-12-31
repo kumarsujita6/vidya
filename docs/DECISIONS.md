@@ -2,6 +2,10 @@
 - 010 · Studio uses a separate local SQLite workspace and same-origin loopback dashboard. Choose pdfplumber and PDFium for permissive distribution options. Preserve evidence, editable inventory and versioned responses independently.
 - 011 · Android v0.2.0 remains the compatibility authority. Strip all Studio provenance from exports, measure final UTF-8 bytes and test a reproducible draft with the real Kotlin importer.
 - 012 · Keep provider interaction manual. An item mapping establishes structural traceability only. Require separate academic, translation and explicit teacher decisions for approved bilingual export.
+- 013 · Use Python's `ssl.create_default_context()` (OS trust store with full TLS verification) for official `.nic.in` HTTPS requests because `certifi` alone can lack the NIC intermediate chain on Windows. Never disable TLS verification.
+- 014 · Keep `raw_lines` immutable and preserve classic `extract(..., intelligent=False)` compatibility for the deterministic `sand_and_salt` fixture, while routing new uploads and re-extractions through layout-aware reconstruction (`layout.py`).
+- 015 · Split `pdfplumber` text lines at wide horizontal word gaps (`max(24pt, 4.2% page width, 2.5×font size)`) and preserve column-major order before merging paragraphs so two-column textbook pages never interleave left/right lines.
+- 016 · Store Studio-only metadata (`latex`, `figures.rights_status`, `raw_line_ids`, `header_footer_candidates`, `containers`) exclusively in SQLite and strip all non-contract fields from Android v1 JSON exports.
 - 001 · A single Android module with Kotlin packages and manual dependency creation keeps the first build small. Use AGP built-in Kotlin, Compose compiler and KSP for Room.
 - 002 · Ship one original bilingual JSON chapter offline. Both curriculum filters expose the same independent demonstration. Alignment of real editions requires evidence.
 - 003 · Persist stable block IDs and optional pixel offsets. Text changes can alter wrapping. Keep heading order and block identity independent of translated text.
