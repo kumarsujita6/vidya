@@ -13,7 +13,7 @@
 <small>Educational Content Workspace</small>
 <nav>{% for key,name in nav.items() %}
 {% if loop.index in [1,6,10,13] %}<em>{{ {1:'Workspace',6:'Preparation',10:'Verification',13:'System'}[loop.index] }}</em>{% endif %}
-<a href="/{{key}}{{'?cid='~cid if cid and key in ['review','coverage','exports','queue','ai','chapters'] else ''}}" {{'aria-current=page' if view==key}}>{{icon(key)}}{{name}}{% if key=='attention' and open_exc_total %}<span class="nav-badge">{{open_exc_total}}</span>{% endif %}</a>
+<a href="/{{key}}{{'?cid='~cid if cid and key in ['review','coverage','exports','queue','ai','chapters'] else ''}}" {{'aria-current=page' if view==key}}>{{icon(key)}}{{name}}{% if key=='attention' and open_exc_total %} <span class="nav-badge" aria-label="{{open_exc_total}} open exception{{'s' if open_exc_total != 1 else ''}}">{{open_exc_total}}</span>{% endif %}</a>
 {% endfor %}</nav>
 <footer><i></i> Local workspace <span>v{{version}}</span></footer></aside>
 <main><header><div class="bar"><button class="light" id="toggleSidebar" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">{{icon('sidebar')}}</button>{{icon(view)}} Workspace <span>/</span> <strong>{{nav[view]}}</strong></div><div class="bar"><form action="ui_mode">{{hidden('mode','ADVANCED' if ui_mode=='SIMPLE' else 'SIMPLE')}}{{hidden('back','/' if view=='home' else '/'~view)}}<button class="light btn-sm" title="Switch Simple/Advanced mode">{{ui_mode|title}} Mode</button></form><span class="tag">{{global_mode}}</span><span class="tag"><i></i> Local workspace</span><button class="light" id="theme" title="Toggle light and dark theme" aria-label="Toggle theme">{{icon('moon')}}</button></div></header>

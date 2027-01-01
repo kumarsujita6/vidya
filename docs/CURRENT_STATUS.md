@@ -1,3 +1,12 @@
+# Studio 0.4.4.1 - Unicode, encoding, and badge hotfix
+
+Branch `hotfix/vidya-studio-v0.4.4.1` from `2df5452` (`feature/vidya-textbook-master-v0.4.4`). Android remains 0.2.0 and untouched.
+
+- Root cause: `studio/app/templates/results.html` (created with a UTF-8 BOM in `af4eed9`) was decoded as Windows-1252/Latin-1 and re-saved as UTF-8 in commit `5a2ad03`, baking literal `ï»¿`, 19× `Â·`, and 4× `â€”` into the template source. Also found Windows Python defaults to `cp1252` when `PYTHONUTF8` is unset, `.nav-badge` inherited `overflow-wrap:anywhere` without `white-space:nowrap`/`flex:none` (wrapping `17` vertically on narrow screens, plus low dark-mode contrast), and `GET /package/{key}` in `studio/app/main.py` passed `"application/zip"` positionally into `headers` (HTTP 500).
+- Repair: restored `results.html` to clean UTF-8 without BOM (`·`, `—`), bumped `STUDIO_VERSION` to `0.4.4.1`, enabled UTF-8 mode in `start_studio.ps1` (`PYTHONUTF8=1` and `-X utf8`), added explicit `encoding="utf-8"` in `reader_browser.py`, fixed `media_type="application/zip"` on `/package/{key}`, updated `base.html` and `studio.css` (non-wrapping `.nav-badge`, dark-mode contrast, `flex:0 0 auto` mobile nav items, `'Nirmala UI'` fallback font for Odia), and added `studio/tests/test_unicode_encoding.py`.
+- Verification: `studio/workspace/database/studio.sqlite3` confirmed UTF-8 (`integrity_check = ok`, 0 mojibake hits; untouched) and `sand_and_salt-r1-draft.json` clean without BOM. `156/156` pytest passed (152 existing + 4 new; 1 upstream Starlette warning), Ruff clean, `node --check app/static/studio.js`, `node tests/browser.cjs`, `tests/reader_browser.py`, `python tools/validate.py`, and headless Edge QA across 15 desktop / 6 tablet / 6 mobile routes, dark/light themes, 5 download endpoints, Odia conjuncts (`ବିଜ୍ଞାନ`, `ଶିକ୍ଷା`, `ପୃଥିବୀ`, `ପର୍ଯ୍ୟବେକ୍ଷଣ`, `ଜ୍ଞାନ`, `କ୍ଷେତ୍ରଫଳ`), and math symbols (`× ÷ ± √ π θ α β Δ ° ≤ ≥ ≠ → ² ³`) all passed. No OAuth, live generation, or Android edits.
+- Next action: Restart any running Studio server so `v0.4.4.1` templates/assets load, then reload Generated Content. Do not push or merge until owner review.
+
 # Studio 0.4.4 - Textbook Master
 
 Branch `feature/vidya-textbook-master-v0.4.4` from af4eed9. Android remains 0.2.0. [Teacher guide](TEXTBOOK_MASTER.md), [recovery](GENERATION_RECOVERY.md), [checkpoint log](V044_PROGRESS.md) and [verification](V044_VERIFICATION_REPORT.md).

@@ -1045,8 +1045,8 @@ def create_app(root=WORK):
         with store.transaction() as db:
             return Response(
                 pipeline.package(db, key, images),
-                200,
-                "application/zip",
+                status_code=200,
+                media_type="application/zip",
                 headers={
                     "Content-Disposition": f'attachment; filename="task-{key}.zip"'
                 },

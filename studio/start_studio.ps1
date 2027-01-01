@@ -7,7 +7,8 @@ if (!(Test-Path -LiteralPath $python)) {
 }
 & $python -c "import fastapi, uvicorn, jinja2, python_multipart, pdfplumber, pypdfium2, reportlab, PIL, pydantic, jwt, oauthlib"
 if ($LASTEXITCODE) {throw 'Python dependencies missing. Run setup_studio.ps1 in studio.'}
-$argsList = @('launch.py', "$Port")
+$env:PYTHONUTF8 = '1'
+$argsList = @('-X', 'utf8', 'launch.py', "$Port")
 if ($NoBrowser) { $argsList += '--no-browser' }
 & $python @argsList
 exit $LASTEXITCODE

@@ -76,7 +76,7 @@ def main():
                 [
                     "node",
                     "tests/reader_browser.cjs",
-                    marker.read_text().splitlines()[0],
+                    marker.read_text(encoding="utf-8").splitlines()[0],
                 ],
                 timeout=65,
                 check=True,

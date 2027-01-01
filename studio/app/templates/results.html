@@ -1,21 +1,21 @@
-ï»¿{% if not requests %}<section>No direct requests yet.</section>{% else %}
+{% if not requests %}<section>No direct requests yet.</section>{% else %}
 {% set r=selected %}{% set cfg=loads(r.prefs) %}
 <section>
 <form method="get" class="bar">
 <label>Request history<select name="call">{% for group in requests|groupby('id')|reverse %}{% set item=group.list[0] %}
-<option value="{{item.id}}" {{'selected' if item.id==r.id}}>{{item.kind}} #{{item.id}} Â· {{item.en or item.odia or item.chapter}} Â· {{item.sections or ''}} Â· {{item.state}}</option>
+<option value="{{item.id}}" {{'selected' if item.id==r.id}}>{{item.kind}} #{{item.id}} · {{item.en or item.odia or item.chapter}} · {{item.sections or ''}} · {{item.state}}</option>
 {% endfor %}</select></label><button>View request</button></form>
 <div class="bar">{% for a in requests if a.id==r.id and a.aid %}
-<a class="btn {{'light' if a.aid!=r.aid}}" href="/results?call={{a.id}}&attempt={{a.aid}}">Attempt #{{a.aid}} Â· {{a.outcome}}</a>{% endfor %}</div>
+<a class="btn {{'light' if a.aid!=r.aid}}" href="/results?call={{a.id}}&attempt={{a.aid}}">Attempt #{{a.aid}} · {{a.outcome}}</a>{% endfor %}</div>
 </section>
 {% if reader_book %}{% include 'reader.html' %}{% endif %}
 <details id="inspection"><summary>Inspect request, usage, response and validation</summary>
 <section class="lesson-result">
-<div class="between"><h2>{{r.kind}} #{{r.id}} Â· {{r.en or r.odia or r.chapter}}</h2><strong class="tag">{{r.phase or r.outcome or r.state}}</strong></div>
-<p>{{cfg.model}} Â· {{cfg.effort}} reasoning Â· {{cfg.format}} JSON Â· {{r.created or 'No attempt'}} {{'UTC' if r.created}}</p>
-{% if r.aid %}<p>Actual tokens Â· {{usage.get('input','â€”')}} input Â· {{usage.get('output','â€”')}} output Â· {{usage.get('total','â€”')}} total Â· {{r.duration if r.duration!=none else 'â€”'}} s</p>{% endif %}
-<p>{{r.outcome or r.state}} Â· {{r.message or r.detail}} {{r.terminal or ''}}</p>
-{% if expected %}<details><summary>Expected sources Â· sections {{expected|join(', ')}}</summary>{% for key,ids in expected.items() %}<p>Section {{key}} Â· {{ids|join(', ')}}</p>{% endfor %}</details>{% endif %}
+<div class="between"><h2>{{r.kind}} #{{r.id}} · {{r.en or r.odia or r.chapter}}</h2><strong class="tag">{{r.phase or r.outcome or r.state}}</strong></div>
+<p>{{cfg.model}} · {{cfg.effort}} reasoning · {{cfg.format}} JSON · {{r.created or 'No attempt'}} {{'UTC' if r.created}}</p>
+{% if r.aid %}<p>Actual tokens · {{usage.get('input','—')}} input · {{usage.get('output','—')}} output · {{usage.get('total','—')}} total · {{r.duration if r.duration!=none else '—'}} s</p>{% endif %}
+<p>{{r.outcome or r.state}} · {{r.message or r.detail}} {{r.terminal or ''}}</p>
+{% if expected %}<details><summary>Expected sources · sections {{expected|join(', ')}}</summary>{% for key,ids in expected.items() %}<p>Section {{key}} · {{ids|join(', ')}}</p>{% endfor %}</details>{% endif %}
 {% if not raw %}
 {% if r.aid and not r.phase %}<p class="error">This earlier version did not retain the response or field errors. No local recovery is available.</p>
 {% elif r.aid %}<p>No output text captured.</p>{% else %}<p>No generation recorded.</p>{% endif %}
@@ -26,13 +26,13 @@
 <form action="{{action}}">{{hidden('attempt',r.aid)}}<button {{'disabled' if r.outcome=='Running'}}>{{label}}</button></form>{% endfor %}
 {% endif %}
 <a class="btn light" href="/response/{{r.aid}}" download>Export private raw JSON</a></div>
-<details><summary>Raw response Â· may be incomplete</summary><pre>{{raw}}</pre></details>
+<details><summary>Raw response · may be incomplete</summary><pre>{{raw}}</pre></details>
 {% endif %}
-{% for check in checks %}<details {{'open' if loop.first}}><summary>{{check.operation}} Â· {{check.created}} UTC</summary>
+{% for check in checks %}<details {{'open' if loop.first}}><summary>{{check.operation}} · {{check.created}} UTC</summary>
 {% for error in loads(check.errors) %}<p class="error">{{error}}</p>{% else %}<p>Local checks passed. Academic review is still required before approval.</p>{% endfor %}
 {% if check.recovered %}<details><summary>Extracted JSON</summary><pre>{{check.recovered}}</pre></details>{% endif %}
 </details>{% endfor %}
-{% for l in links %}<p>Section {{l.task}} Â· {{l.state}} Â·
+{% for l in links %}<p>Section {{l.task}} · {{l.state}} ·
 {% if l.state=='Candidate' %}<a href="/ai?cid={{r.chapter}}#candidate-{{l.unit}}">Review candidate #{{l.unit}}</a>
 {% else %}<a href="/review?cid={{r.chapter}}&task={{l.task}}">Review current draft</a>{% endif %}</p>{% endfor %}
 {% if r.chapter %}<a href="/ai?cid={{r.chapter}}#batch-preview">Preview unfinished sections</a>{% endif %}
