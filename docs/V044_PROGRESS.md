@@ -13,3 +13,5 @@ Branch feature/vidya-textbook-master-v0.4.4 from af4eed9. Resume at the first un
 - E | Group semantic boundaries and project bounded context with reversible PDF margin lanes
 
 - F | Preserve partial blocks and bound consented source-only continuation chains in schema 8
+
+- G | Isolate optional resources and audit output from core teaching and Android exports

@@ -84,6 +84,7 @@ def packet(db, key, mode=None, only=None, regenerate=False):
     from . import profiles
     from .compile_lesson import teaching_brief
     prefs={**prefs,"mode":mode}
+    require(profiles.resource(prefs)=='Core lesson','Use direct previews for separate resources or switch back to Core lesson.')
     book=db.get("books",db.get("chapters",task["chapter"])["book"])
     body = teaching_brief(db,prefs,profiles.resolve(prefs,book,prefs["language"]))
     manifest = json.loads(task["manifest"])

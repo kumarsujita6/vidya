@@ -74,6 +74,8 @@ def capture(db, call, aid, raw):
             unresolved = []
         mapped = {n for b in blocks if b["origin"] == "source" for n in b["sourceIds"]}
         missing = [n for n in ids if n in unresolved or n not in mapped]
+        if packet.get("profile", {}).get("resource", "Core lesson") != "Core lesson":
+            missing = list(unresolved)
         state = (
             "Needs review"
             if issues

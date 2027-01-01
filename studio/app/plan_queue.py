@@ -17,6 +17,7 @@ from . import (
     partials,
     pipeline,
     planner,
+    profiles,
     responses,
 )
 from . import compile_lesson as lesson
@@ -199,16 +200,24 @@ def preview(db, cid, ref, one=0):
                 cid,
             )
         )
+    extra = profiles.resource(prefs) != "Core lesson"
     tasks = pipeline.active(db, cid)
     for t in tasks:
         if one and t["id"] != one:
             continue
         if t["id"] in pending or t["stale"]:
             continue
-        if t["version"] and prefs["mode"] not in (
-            "Conceptual Odia Translation",
-            "Academic Verification",
-            "Missing Content Repair",
+        if extra and not t["version"]:
+            continue
+        if (
+            not extra
+            and t["version"]
+            and prefs["mode"]
+            not in (
+                "Conceptual Odia Translation",
+                "Academic Verification",
+                "Missing Content Repair",
+            )
         ):
             continue
         if not t["version"] and prefs["mode"] in (
@@ -284,6 +293,22 @@ def adopt(db, call, sections, text, aid, operation="Validate"):
         errors.append(
             "$: stream completion unconfirmed. Verify recovered material against the sources."
         )
+    if p.get("profile", {}).get("resource", "Core lesson") != "Core lesson":
+        for s in sections:
+            if s["key"] in valid:
+                path, row = valid[s["key"]]
+                errors.extend(
+                    academic.check_links(
+                        s, row, p["language"], "Academic Verification", path
+                    )
+                )
+                if not row["blocks"] and not row["findings"]:
+                    errors.append(f"{path}: Empty resource.")
+        responses.record(db, aid, operation, errors)
+        if errors:
+            return "Incomplete", "Inspect private resource findings."
+        db.update_row("responses", aid, state="Needs review")
+        return "Completed", "Separate private resource ready for review."
     saved = {
         r["task"]: r["unit"]
         for r in db.rows("select task,unit from response_units where attempt=?", aid)
@@ -402,7 +427,7 @@ def adopt(db, call, sections, text, aid, operation="Validate"):
     unfinished = db.rows(
         "select task from lesson_parts where attempt=? and state='Partial draft'", aid
     )
-    if unfinished:
+    if unfinished and p["mode"] != "Academic Verification":
         db.update_row("responses", aid, state="Partial draft")
         return "Partial", "Some source material requires continuation or review."
     if missing:

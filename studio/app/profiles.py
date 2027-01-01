@@ -87,6 +87,27 @@ def save(db, f):
     )
 
 
+def resource(prefs):
+    opts = prefs.get("profile", {})
+    if prefs["mode"] != "Teacher Master":
+        return "Core lesson"
+    if opts.get("profile_id") == "Quick Revision":
+        return "Revision"
+    return opts.get("resource", "Core lesson")
+
+
+def category(block, resource_name="Core lesson"):
+    if resource_name != "Core lesson":
+        return resource_name
+    if block.get("origin") != "enrichment":
+        return "Core lesson"
+    if block.get("type") in ("question", "answer"):
+        return "Practice"
+    if block.get("type") == "revision_point":
+        return "Revision"
+    return "Teacher resources"
+
+
 def resolve(prefs, context, language):
     cfg = Profile.model_validate(prefs.get("profile", {}))
     return cfg.model_copy(
@@ -95,5 +116,6 @@ def resolve(prefs, context, language):
             "grade": int(context.get("grade", 0)),
             "language": language,
             "task": prefs["mode"],
+            "resource": resource(prefs),
         }
     ).snapshot()
