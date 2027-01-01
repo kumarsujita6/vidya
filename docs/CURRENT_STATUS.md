@@ -1,3 +1,9 @@
+# Studio 0.4.3 · B
+
+Dedicated loopback listener, OAuthlib PKCE, PyJWT verification, DPAPI with memory fallback and account lifecycle. 3 mock tests and Ruff passed.
+
+Next · C · account catalogue and allowlisted direct client
+
 # Studio 0.4.3 · A
 
 Official SIWC contract checked. Python dependency check passed. Schema 5 integrity OK, backup studio-v043-start-20270101T064028Z.sqlite3. No live sign-in or generation.
