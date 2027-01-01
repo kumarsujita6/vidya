@@ -1,4 +1,6 @@
+import json
 import time
+from threading import Event
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -173,3 +175,68 @@ def test_catalogue_and_fields(login):
     with pytest.raises(ValueError):
         build(g.ASTRA, "low")
     assert "secret" not in str(g.problem(401, {"detail": "secret"}, {}))
+
+
+@pytest.mark.parametrize(
+    "kind,state",
+    [
+        ("response.incomplete", "Incomplete"),
+        ("response.failed", "Rate limited"),
+        ("response.created", "Ambiguous"),
+        ("response.refusal.delta", "Failed"),
+    ],
+)
+def test_terminal(kind, state):
+    r = {"error": {"code": "subscription_sharing_usage_limit_exceeded"}}
+    with pytest.raises(g.Issue) as exc:
+        g.collect(events(kind, r), Event(), {})
+    assert exc.value.state == state
+
+
+def events(kind, r):
+    return ["data: " + json.dumps({"type": kind, "response": r}), ""]
+
+
+def test_stream():
+    r = {
+        "status": "completed",
+        "model": g.ASTRA,
+        "usage": {
+            "input_tokens": 12,
+            "output_tokens": 7,
+            "total_tokens": 19,
+            "output_tokens_details": {"reasoning_tokens": 3},
+        },
+    }
+    lines = [
+        'data: {"type":"response.output_text.delta","delta":"ok"}',
+        "",
+        *events("response.completed", r),
+    ]
+    assert g.collect(lines, Event(), {}) == (
+        "ok",
+        {"input": 12, "output": 7, "reasoning": 3, "total": 19},
+    )
+    for invalid in [
+        ["data: {", ""],
+        events("response.completed", {**r, "model": "wrong"}),
+        ["data: [DONE]", ""],
+    ]:
+        with pytest.raises(g.Issue):
+            g.collect(invalid, Event(), {})
+
+
+def test_partial():
+    from app.academic import unpack
+
+    row = {
+        "sectionId": 1,
+        "blocks": [],
+        "unresolved": [3],
+        "continuation": False,
+        "findings": [],
+    }
+    data = json.dumps({"sections": [row, {"sectionId": 2}]})
+    assert list(unpack("```json\n" + data + "\n```", [1, 2])) == [1]
+    with pytest.raises(ValueError):
+        unpack(data, [2, 1])

@@ -1,7 +1,9 @@
 """ChatGPT plan only. No API keys, tools, automatic retries or CLI."""
 
 import base64
+import json
 import re
+import time
 
 import httpx
 
@@ -142,3 +144,112 @@ class OpenAIChatGPTProvider:
             }
         require(set(body) <= ALLOWED, "Unsupported request fields.")
         return body
+
+    def submit(self, ref, options, stop):
+        body = self.build(ref, **options)
+        token = self.auth.token(ref)
+        if stop.is_set():
+            raise Issue("Cancelled before submission.", "Cancelled")
+        headers = {"Authorization": "Bearer " + token, "Accept": "text/event-stream"}
+        try:
+            with self.auth.http.stream(
+                "POST",
+                API + "/responses",
+                json=body,
+                headers=headers,
+                timeout=httpx.Timeout(60, connect=12),
+            ) as r:
+                if r.status_code != 200:
+                    r.read()
+                    try:
+                        error = r.json()
+                    except ValueError:
+                        error = {}
+                    raise problem(r.status_code, error, r.headers)
+                return collect(r.iter_lines(), stop, r.headers)
+        except (httpx.HTTPError, UnicodeError):
+            raise Issue(
+                "Connection interrupted. Check usage before retrying.", "Ambiguous"
+            ) from None
+
+
+def counters(response):
+    u = response.get("usage") or {}
+    reported = {
+        "input": u.get("input_tokens"),
+        "output": u.get("output_tokens"),
+        "total": u.get("total_tokens"),
+        "cached": (u.get("input_tokens_details") or {}).get("cached_tokens"),
+        "reasoning": (u.get("output_tokens_details") or {}).get("reasoning_tokens"),
+    }
+    return {k: v for k, v in reported.items() if type(v) is int and v >= 0}
+
+
+def collect(lines, stop, headers):
+    start = time.monotonic()
+    parts = []
+    size = 0
+    data = []
+    try:
+        for line in lines:
+            if stop.is_set():
+                raise Issue("Cancelled after submission. Reconcile usage.", "Ambiguous")
+            size += len(line)
+            if size > 32_000_000 or time.monotonic() - start > 300:
+                break
+            if line.startswith("data:"):
+                data.append(line[5:].lstrip())
+            if line or not data:
+                continue
+            raw = "\n".join(data)
+            data = []
+            if raw == "[DONE]":
+                break
+            event = json.loads(raw)
+            kind = event["type"]
+            response = event.get("response") or {}
+            if response.get("model", ASTRA) != ASTRA:
+                raise Issue(
+                    "Unexpected response model. No draft accepted.", "Ambiguous"
+                )
+            if kind in ("error", "response.failed"):
+                err = problem(200, response or event, headers)
+                err.usage = counters(response)
+                raise err
+            if kind == "response.incomplete":
+                raise Issue(
+                    "Incomplete response. Check usage.",
+                    "Incomplete",
+                    counters(response),
+                )
+            if kind.startswith("response.refusal"):
+                raise Issue("Provider refused the request.")
+            if kind == "response.output_text.delta":
+                parts.append(event["delta"])
+            if kind == "response.completed":
+                if (
+                    response.get("model") != ASTRA
+                    or response.get("status") != "completed"
+                    or response.get("error")
+                ):
+                    break
+                final = []
+                for item in response.get("output", []):
+                    if item["type"] == "reasoning":
+                        continue
+                    if item["type"] != "message":
+                        raise Issue("Unexpected output item.")
+                    for piece in item["content"]:
+                        if piece["type"] != "output_text":
+                            raise Issue("Refusal or unsupported output.")
+                        final.append(piece["text"])
+                if final and parts and "".join(final) != "".join(parts):
+                    break
+                if final or parts:
+                    return "".join(final or parts), counters(response)
+                break
+    except Issue:
+        raise
+    except (TypeError, KeyError, ValueError, AttributeError, RecursionError):
+        raise Issue("Malformed event. Reconcile usage.", "Ambiguous") from None
+    raise Issue("No verified completion. Reconcile usage.", "Ambiguous")

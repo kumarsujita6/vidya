@@ -1,3 +1,9 @@
+# Studio 0.4.3 · D
+
+Six focused stream and partial validation tests passed. Terminal completion with the selected model is mandatory. No provider reasoning stored.
+
+Next · E · compact prompt compiler and validated evidence
+
 # Studio 0.4.3 · C
 
 Account-scoped /models discovery, Astra-only builder and explicit request allowlist. Mock catalogue, model and effort checks passed.
