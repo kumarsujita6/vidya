@@ -28,6 +28,7 @@ from . import (
     plan_queue,
     planner,
     processing,
+    reader,
     responses,
 )
 from . import inventory as inv
@@ -228,6 +229,7 @@ def context(db, view, cid, page, task, doc, params=None):
         )
     if view=="results":
         result.update(responses.context(db,params))
+        result.update(reader.context(db,result,params))
     if view=="ai":
         readiness = eligibility.compute_chapter_readiness(db, cid, persist=False) if cid else None
         compact_pkgs = (

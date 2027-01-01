@@ -466,3 +466,45 @@ if ($('#planSend') && $('#planControlPanel')) {
   }, true);
   updatePlanUI();
 }
+
+if ($('#lessonSearch')) {
+  const reader = $('#reader'), pieces = [...reader.querySelectorAll('.passage')];
+  const categories = [...reader.querySelectorAll('[data-resource]')];
+  function filterLesson() {
+    const query = $('#lessonSearch').value.trim().toLocaleLowerCase();
+    const allowed = categories.filter(c => c.checked).map(c => c.dataset.resource);
+    let count = 0;
+    for (const el of pieces) {
+      const active = el.dataset.kind === 'Core lesson' || el.dataset.separate === '1' || allowed.includes(el.dataset.kind);
+      el.hidden = !active || !el.textContent.toLocaleLowerCase().includes(query);
+      if (!el.hidden) count++;
+    }
+    $('#visibleCount').textContent = count + ' of ' + pieces.length + ' blocks';
+  }
+  categories.forEach(c => c.onchange = filterLesson);
+  $('#showAll').onclick = () => { categories.forEach(c => c.checked = true); filterLesson(); };
+  $('#lessonSearch').oninput = filterLesson;
+  filterLesson();
+  let size = Number(localStorage.lessonSize) || 20;
+  function resize(delta) {
+    size = Math.min(38, Math.max(16, size + delta));
+    reader.style.setProperty('--reading-size', size + 'px');
+    localStorage.lessonSize = size;
+  }
+  $('#larger').onclick = () => resize(2);
+  $('#smaller').onclick = () => resize(-2);
+  resize(0);
+  for (const [id, name] of [['#focusLesson','lesson-focus'],['#compareLesson','lesson-compare']]) {
+    $(id).onclick = () => $(id).setAttribute('aria-pressed', document.body.classList.toggle(name));
+  }
+  for (const piece of pieces) {
+    piece.onfocus = piece.onclick = () => {
+      if (!document.body.classList.contains('lesson-compare')) return;
+      const ids = piece.dataset.sources.split(' ');
+      const pane = piece.closest('.reading-pair').querySelector('.source-pane');
+      pane.querySelectorAll('[data-origin]').forEach(p => p.classList.toggle('linked', ids.includes(p.dataset.origin)));
+      const target = pane.querySelector('.linked');
+      if (target) pane.scrollTop = target.offsetTop - 36;
+    };
+  }
+}
