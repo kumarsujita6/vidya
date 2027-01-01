@@ -73,6 +73,10 @@ _catalogue = CatalogueService(_registry)
 _downloads = downloader.DownloadService(_registry)
 
 
+_download_lock=threading.Lock()
+_downloading=set()
+
+
 def download_then_process(store,job_id):
     _downloads.run_job(store,job_id)
     job=processing.after_download(store,job_id)
@@ -81,13 +85,20 @@ def download_then_process(store,job_id):
 
 
 def _start_download_async(store: Store, job_id: int) -> None:
-    t = threading.Thread(
-        target=download_then_process,
-        args=(store, job_id),
-        daemon=True,
-        name=f"vidya-dl-{job_id}",
-    )
-    t.start()
+    key=(store.path.resolve(),job_id)
+    with _download_lock:
+        if key in _downloading:
+            return
+        _downloading.add(key)
+
+    def worker():
+        try:
+            download_then_process(store,job_id)
+        finally:
+            with _download_lock:
+                _downloading.discard(key)
+
+    threading.Thread(target=worker,daemon=True,name=f"vidya-dl-{job_id}").start()
 
 
 def context(db, view, cid, page, task, doc, params=None):
