@@ -44,3 +44,8 @@ Local commit label `Studio 0.5 G - Plan ordered chapter pipelines and reuse exis
 Added factory/worker.py with claim, heartbeat, cooperative control, fair turns and expired lease recovery. Startup connection deferred to routes. Network work runs outside write transactions.
 
 Local commit label `Studio 0.5 H - Lease one durable chapter step per turn`. Next I.
+
+### I · Journal factory dispatch through the direct response collector
+Added factory/dispatch.py and optional Sessions.run dispatch gate. Reuse existing stream and response journal, validate final ownership, refuse overlapping ambiguous tasks. No remote exactly-once assumption.
+
+Local commit label `Studio 0.5 I - Journal factory dispatch through the direct response collector`. Next J.

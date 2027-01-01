@@ -1175,7 +1175,7 @@ class Sessions:
             self.auth.cancel()
         return url
 
-    def run(self, batch, stop):
+    def run(self, batch, stop, *, before_submit=None):
         while True:
             with self.store.transaction(True) as db:
                 jobs = db.rows(
@@ -1228,6 +1228,8 @@ class Sessions:
                 opts["capture"] = lambda raw, aid=aid: responses.capture(
                     self.store, aid, raw
                 )
+                if before_submit:
+                    before_submit(aid, call)
                 submitted = True
                 text, usage = self.provider.submit(call["account"], opts, stop)
                 submitted = False
@@ -1264,7 +1266,7 @@ class Sessions:
                 state, detail, usage = exc.state, str(exc), exc.usage
             except ValueError:
                 state, detail = (
-                    "Failed",
+                    "Ambiguous" if submitted else "Failed",
                     "Check connection, current evidence, account and response structure.",
                 )
             except Exception:  # noqa: BLE001 - never propagate raw responses or credential errors
@@ -1290,7 +1292,8 @@ class Sessions:
                     usage=dump(usage),
                 )
                 if (
-                    state == "Partial"
+                    not before_submit
+                    and state == "Partial"
                     and not stop.is_set()
                     and getattr(self, "continuation_limit", 0)
                     and db.get("responses", aid)["verified"]
