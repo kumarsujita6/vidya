@@ -7,3 +7,5 @@ Branch feature/vidya-textbook-master-v0.4.4 from af4eed9. Resume at the first un
 - B | Version teaching depth, audience and resource preferences in immutable plan fingerprints
 
 - C | Compile editable classroom prompt with version history and explicit continuation semantics
+
+- D | Select subject guidance from an extensible local registry

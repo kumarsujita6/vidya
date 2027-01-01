@@ -29,7 +29,10 @@ def digest(value):
 
 
 def settings(db):
-    return {**{k: preference(db, k, v) for k, v in DEFAULTS.items()}, 'profile':profiles.settings(db).model_dump(mode='json')}
+    return {
+        **{k: preference(db, k, v) for k, v in DEFAULTS.items()},
+        "profile": profiles.settings(db).model_dump(mode="json"),
+    }
 
 
 def save(db, f):
@@ -52,13 +55,17 @@ def save(db, f):
 
 
 def brief_name(prefs):
-    if prefs["mode"]==MODES[0] and prefs.get("profile",{}).get("profile_id","Textbook Master")!="Teacher Master":
+    if (
+        prefs["mode"] == MODES[0]
+        and prefs.get("profile", {}).get("profile_id", "Textbook Master")
+        != "Teacher Master"
+    ):
         return "Textbook Master"
     return prefs["mode"]
 
 
 def template(db, mode):
-    require(mode in [*MODES,"Textbook Master"], "Unknown prompt")
+    require(mode in [*MODES, "Textbook Master"], "Unknown prompt")
     saved = db.rows(
         "select body from prompt_versions where mode=? order by id desc limit 1", mode
     )
@@ -131,7 +138,9 @@ def plan(db, cid):
 def prepare(db, cid, starts):
     rows = pipeline.eligible(db, cid)
     ids = [r["id"] for r in rows]
-    require(ids and starts.strip(), "Review or auto-prepare source items before planning.")
+    require(
+        ids and starts.strip(), "Review or auto-prepare source items before planning."
+    )
     boundaries = [int(s.strip()) for s in starts.split(",")]
     require(all(i in ids for i in boundaries), "Use existing source IDs.")
     indices = [ids.index(i) for i in boundaries]
@@ -146,13 +155,15 @@ def prepare(db, cid, starts):
 
 def context(db, cid):
     prefs = settings(db)
-    name=brief_name(prefs)
+    name = brief_name(prefs)
     body = template(db, name)
     return {
         "prefs": prefs,
-        "depths":profiles.DEPTHS,"options":profiles.OPTIONS,"resources":profiles.RESOURCES,
+        "depths": profiles.DEPTHS,
+        "options": profiles.OPTIONS,
+        "resources": profiles.RESOURCES,
         "modes": MODES,
-        "brief_name":name,
+        "brief_name": name,
         "brief": body,
         "brief_id": digest(body)[:10],
         "prompt_history": db.rows(

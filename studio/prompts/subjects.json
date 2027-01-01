@@ -1,0 +1,9 @@
+{
+  "science": "Explain concepts and definitions, evidence versus inference, cause and effect, textbook examples, activities, observations and conclusions. Interpret diagrams. Preserve formulas and fully work supplied numerical problems with units.",
+  "mathematics": "Concept first. Preserve definitions, notation, properties, theorems, proofs, constructions and diagrams. Justify each formula. Show every necessary step, substitution, unit and result for all worked examples and solutions without length limits. No extra exercises by default.",
+  "social science": "For history preserve chronology, events, dates, people, causes and consequences. Geography needs locations, processes, maps, resources, comparisons and data. Explain civic institutions, constitutional concepts, responsibilities and relationships. For economics explain terms, examples, relationships, data and implications in the source.",
+  "english": "Teach prose through events, sequence, characters, motivations, meaning and vocabulary beyond plot summary. Explain poetry stanza by stanza including imagery, themes, devices and difficult words. For grammar preserve rules, patterns, textbook examples, exceptions and exercises.",
+  "computer science": "Explain technical terminology, features, commands, processes and textbook examples accurately, step by step. Refer to relevant visible screenshots.",
+  "odia": "Preserve natural Odia vocabulary and explain meaning, examples and context.",
+  "default": "Preserve subject terminology, examples and methods in the supplied material."
+}
