@@ -1,3 +1,9 @@
+# Studio 0.4.3 · G
+
+Four compiler/recovery tests passed. All 11 secondary tiles recovered in four projected group crops. Two repeated masks on eight pages. Figure 14 shows a caterpillar on a leaf. Item 126 has 267 coincident glyphs. Page 7 has 20 off-page runs, 19 unique page-6 matches and one ligature mismatch. All warnings retained.
+
+Next · H · persistent direct queue, explicit consent, usage and UI
+
 # Studio 0.4.3 · F
 
 Planner and fingerprint test passed. Read-only pilot preview maps 14 sections to 8 Balanced requests before recovery. Estimates only.

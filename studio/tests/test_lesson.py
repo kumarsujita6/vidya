@@ -91,3 +91,39 @@ def test_batching(tmp_path):
             1,
             2,
         ]
+
+
+def test_crop_projection_and_repeated_letters(tmp_path):
+    import hashlib
+
+    from reportlab.pdfgen.canvas import Canvas
+
+    from app import recovery
+
+    with Store(tmp_path).transaction(True) as db:
+        path = tmp_path / "sources/fixture.pdf"
+        canvas = Canvas(str(path), pagesize=(300, 300))
+        for _ in range(2):
+            canvas.drawString(10, 200, "Bookkeepers see green trees.")
+        canvas.save()
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        (path.parent / (digest + ".pdf")).write_bytes(path.read_bytes())
+        db.execute("pragma defer_foreign_keys=ON")
+        doc = db.add("documents", book=1, name="fixture.pdf", digest=digest, pages=1)
+        it = {
+            "doc": doc,
+            "box": "[0,0,100,100]",
+            "num": 1,
+            "original": "bbooookkkkeeeeppeerrss",
+            "corrected": None,
+            "status": "Pending",
+        }
+        assert recovery.suggestion(db, it)["text"] == "Bookkeepers see green trees."
+        assert not recovery.suggestion(db, {**it, "corrected": "checked"})
+        assert recovery.project([10, 10, 90, 90], 100, 100, (10, 10, 90, 90)) == [
+            0,
+            0,
+            100,
+            100,
+        ]
+        db.rollback()
