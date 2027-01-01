@@ -1,3 +1,9 @@
+# Studio 0.4.3 · A
+
+Official SIWC contract checked. Python dependency check passed. Schema 5 integrity OK, backup studio-v043-start-20270101T064028Z.sqlite3. No live sign-in or generation.
+
+Next · B · local OAuth and protected credentials
+
 # Studio 0.4.2 · Dual-track automatic preparation & Needs Attention
 
 Branch `feature/vidya-automation-v0.4.2`. Android remains 0.2.0 (`versionCode 2`). See [preparation report](V042_PREPARATION_REPORT.md) and [workflow](../studio/README.md).
