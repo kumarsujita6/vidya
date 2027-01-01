@@ -1,4 +1,5 @@
 # Decisions
+- 024 · Studio 0.4.3.1 keeps direct ChatGPT model discovery live-only in memory (never treating stale cached listings as proof of access) while always rendering generation controls with explicit disabled reasons and corrective actions. Track local session request budgets separately from ChatGPT subscription limits in `preferences` (`direct_session`, schema v6) without counting diagnostic smoke tests.
 - 021 · Studio 0.4.3 uses official local OSS registration with account-scoped model discovery. Only listed GPT-6.3 Astra can run through the direct adapter. Codex remains a separate explicit selection. No cross-provider fallback or paid credentials.
 - 022 · Separate source sections, immutable evidence packages and inference attempts. Revalidate fingerprints before sending and accepting. Completed proposals enter the existing human review path. Keep automatic preparation, coverage and academic approval independent.
 - 023 · Reconstruct tiled visuals using group bounds projected into preview coordinates. Preserve original imagery, off-page evidence and warning history. See [pilot findings](V043_CHATGPT_INTEGRATION.md#local-source-audit).

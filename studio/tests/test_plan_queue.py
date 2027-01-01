@@ -126,6 +126,10 @@ def test_quota_reconcile(ready):
     with pytest.raises(ValueError):
         s.action("plan_send", f)
     s.action("plan_reconcile", {**f, "checked": "on", "key": "1"})
+    # Reconciling confirms OpenAI usage check; local session budget stays enforced until a new session starts.
+    with pytest.raises(ValueError, match="budget exhausted"):
+        s.action("plan_send", f)
+    s.action("plan_new_session", f)
     s.action("plan_send", f)
     s.action("plan_cancel", f)
     assert s.stop.is_set()
@@ -140,7 +144,8 @@ def test_routes(ready, monkeypatch):
     client = TestClient(app, base_url=url)
     page = client.get("/ai")
     assert (
-        "Generate selected / resume" in page.text
+        "Generate selected batches" in page.text
+        and "Resume" in page.text
         and "Refresh available models" in page.text
     )
     assert (

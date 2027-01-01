@@ -297,18 +297,172 @@ if (document.querySelector('[data-book-job]')) pollBookJobs();
 
 const welcomePlan = $('#welcomePlan');
 if (welcomePlan) welcomePlan.showModal();
-if ($('#planSend')) {
-  const choices = [...document.querySelectorAll('input[form="planSend"]')];
-  const select = $('#pickPlan');
-  function countPlan() {
-    const n = choices.filter(x => x.checked).length;
-    $('#planCount').textContent = n + ' selected · maximum ' + select.dataset.max;
-    $('#planSend').querySelector('button:last-child').disabled = !n || n > Number(select.dataset.max);
+if ($('#planSend') && $('#planControlPanel')) {
+  const panel = $('#planControlPanel');
+  const form = $('#planSend');
+  const choices = [...document.querySelectorAll('input.batch-check[form="planSend"]')];
+  const enabledChoices = choices.filter(x => !x.disabled);
+  const singleBtns = [...document.querySelectorAll('.batch-generate-btn')];
+  const pickBtn = $('#pickPlan');
+  const clearBtn = $('#clearPlan');
+  const consent = $('#planConsent');
+  const submitBtn = $('#planSubmit');
+  const resumeBtn = $('#planResume');
+  const countEl = $('#planCount');
+  const tokensEl = $('#planTokens');
+  const reasonEl = $('#planActionReason');
+  const pickHint = $('#pickPlanHint');
+  const settingsForm = $('#direct-settings');
+  const dirtyNote = $('#settingsDirtyNote');
+  const baseBlocked = panel.dataset.blocked === '1';
+  const remaining = Number(panel.dataset.remaining || 0);
+  const initialSettings = settingsForm ? [...new FormData(settingsForm).entries()].map(([k, v]) => `${k}=${v}`).join('&') : '';
+  let settingsDirty = false;
+
+  function buildPayload(selectedEntries) {
+    const fd = new FormData();
+    for (const key of ['chapter', 'account', 'settings']) {
+      const inp = form.querySelector(`input[name="${key}"]`);
+      if (inp) fd.set(key, inp.value);
+    }
+    if (consent && consent.checked) fd.set('consent', 'on');
+    for (const [id, fp] of selectedEntries) fd.set('run_' + id, fp);
+    return fd;
   }
-  select.onclick = () => {
-    choices.forEach((x,i) => { x.checked = i < Number(select.dataset.max); });
-    countPlan();
-  };
-  choices.forEach(x => x.addEventListener('change', countPlan));
-  countPlan();
+
+  function updatePlanUI() {
+    const selected = enabledChoices.filter(x => x.checked);
+    const n = selected.length;
+    const totalTokens = selected.reduce((sum, x) => sum + Number(x.dataset.tokens || 0), 0);
+    const pausedSelected = selected.filter(x => x.dataset.state === 'Paused');
+    if (countEl) countEl.textContent = n + ' selected';
+    if (tokensEl) tokensEl.textContent = '~' + totalTokens;
+    const consentOk = Boolean(consent && consent.checked);
+    const overBudget = n > remaining;
+    if (dirtyNote) dirtyNote.hidden = !settingsDirty;
+
+    let reason = '';
+    if (baseBlocked) {
+      reason = reasonEl?.dataset.baseReason || 'Generation is currently blocked. Resolve the action listed above.';
+    } else if (settingsDirty) {
+      reason = 'Unsaved settings changes. Click Save direct settings (and preview batches again if needed).';
+    } else if (!enabledChoices.length) {
+      reason = 'No eligible batches available. Follow the disabled reason shown on each batch below (for example: Preview batches again).';
+    } else if (!n) {
+      reason = 'Select at least one eligible batch below to enable Generate selected batches.';
+    } else if (overBudget) {
+      reason = `${n} selected exceeds the remaining local session budget (${remaining}). Clear extra selections or start a new generation session.`;
+    } else if (!consentOk) {
+      reason = 'Confirm the explicit transmission consent checkbox above to enable generation.';
+    } else {
+      reason = `Ready to send ${n} selected batch${n === 1 ? '' : 'es'} (~${totalTokens} estimated input tokens, excluding visual tokens).`;
+    }
+    if (reasonEl) {
+      reasonEl.textContent = reason;
+      reasonEl.classList.toggle('ready-note', !baseBlocked && !settingsDirty && n > 0 && !overBudget && consentOk);
+    }
+    if (submitBtn) submitBtn.disabled = baseBlocked || settingsDirty || !n || overBudget || !consentOk;
+    if (resumeBtn) {
+      const canResume = !baseBlocked && !settingsDirty && pausedSelected.length > 0 && pausedSelected.length <= remaining && consentOk;
+      resumeBtn.disabled = !canResume;
+      resumeBtn.title = canResume ? 'Resume selected paused batch(es).' : Number(panel.dataset.paused || 0) === 0 ? 'No paused batches to resume.' : 'Select paused batch(es) and confirm transmission consent to resume.';
+    }
+    for (const btn of singleBtns) {
+      const batchBaseDisabled = btn.dataset.baseDisabled === '1';
+      const hint = document.querySelector(`[data-batch-hint="${btn.dataset.batchId}"]`);
+      if (batchBaseDisabled) {
+        btn.disabled = true;
+      } else if (settingsDirty) {
+        btn.disabled = true;
+        if (hint) hint.textContent = 'Save changed settings first.';
+      } else if (remaining <= 0) {
+        btn.disabled = true;
+        if (hint) hint.textContent = 'Start a new generation session.';
+      } else if (!consentOk) {
+        btn.disabled = true;
+        if (hint) hint.textContent = 'Confirm transmission consent above to send.';
+      } else {
+        btn.disabled = false;
+        if (hint) hint.textContent = `Sends only Batch #${btn.dataset.batchNum}.`;
+      }
+    }
+  }
+
+  if (reasonEl && baseBlocked) reasonEl.dataset.baseReason = reasonEl.textContent.trim();
+  if (settingsForm) {
+    settingsForm.addEventListener('input', () => {
+      const now = [...new FormData(settingsForm).entries()].map(([k, v]) => `${k}=${v}`).join('&');
+      settingsDirty = now !== initialSettings;
+      updatePlanUI();
+    });
+    settingsForm.addEventListener('change', () => {
+      const now = [...new FormData(settingsForm).entries()].map(([k, v]) => `${k}=${v}`).join('&');
+      settingsDirty = now !== initialSettings;
+      updatePlanUI();
+    });
+  }
+  if (pickBtn) {
+    pickBtn.onclick = () => {
+      const cap = Math.max(0, Number(pickBtn.dataset.max || 0));
+      enabledChoices.forEach((x, i) => { x.checked = i < cap; });
+      if (pickHint && enabledChoices.length > cap) {
+        pickHint.textContent = `Selected first ${cap} eligible batch(es) to stay within remaining local session budget (${cap}).`;
+      }
+      updatePlanUI();
+    };
+  }
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      choices.forEach(x => { x.checked = false; });
+      updatePlanUI();
+    };
+  }
+  choices.forEach(x => x.addEventListener('change', updatePlanUI));
+  if (consent) consent.addEventListener('change', updatePlanUI);
+
+  async function dispatch(entries, triggerBtn) {
+    if (!entries.length) return warn('Select at least one eligible batch.');
+    if (settingsDirty) return warn('Save changed settings before generating.');
+    if (!consent || !consent.checked) return warn('Confirm the explicit transmission checkbox first.');
+    triggerBtn.disabled = true;
+    try {
+      const url = await post('plan_send', buildPayload(entries));
+      if (location.pathname + location.search === url.split('#')[0]) {
+        history.replaceState(null, '', url);
+        location.reload();
+      } else {
+        location.assign(url);
+      }
+    } catch (err) {
+      warn(err.message);
+      triggerBtn.disabled = false;
+      updatePlanUI();
+    }
+  }
+
+  for (const btn of singleBtns) {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      dispatch([[btn.dataset.batchId, btn.dataset.fingerprint]], btn);
+    });
+  }
+  if (resumeBtn) {
+    resumeBtn.addEventListener('click', () => {
+      if (resumeBtn.disabled) return;
+      const pausedEntries = enabledChoices
+        .filter(x => x.checked && x.dataset.state === 'Paused')
+        .map(x => [x.dataset.batchId, x.value]);
+      dispatch(pausedEntries, resumeBtn);
+    });
+  }
+  form.addEventListener('submit', e => {
+    const selected = enabledChoices.filter(x => x.checked);
+    if (baseBlocked || settingsDirty || !selected.length || selected.length > remaining || !consent?.checked) {
+      e.preventDefault();
+      e.stopPropagation();
+      updatePlanUI();
+      warn(reasonEl?.textContent || 'Check selection and consent before generating.');
+    }
+  }, true);
+  updatePlanUI();
 }

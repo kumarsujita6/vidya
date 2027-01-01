@@ -11,6 +11,7 @@ from . import (
     academic,
     ai_queue,
     batching,
+    chat_auth,
     chatgpt,
     eligibility,
     pipeline,
@@ -22,6 +23,19 @@ from .processing import preference
 
 READY = ("Prepared", "Paused", "Cancelled", "Rate limited", "Failed", "Incomplete")
 PROVIDERS = {chatgpt.PROVIDER: "ChatGPT", "codex": "Codex CLI", "manual": "Manual only"}
+SETTING_LABELS = {
+    "mode": "Teaching mode",
+    "language": "Language",
+    "budget": "Input budget",
+    "output": "Output target",
+    "limit": "Requests per session",
+    "repairs": "Format retries",
+    "images": "Diagram evidence",
+    "strategy": "Batching",
+    "format": "JSON format",
+    "effort": "Reasoning effort",
+    "model": "Model",
+}
 
 
 def selected(db):
@@ -32,6 +46,98 @@ def active(db):
     return db.rows(
         "select id,state from plan_calls where state in ('Queued','Running')"
     )
+
+
+def _max_attempt_id(db):
+    row = db.one("select coalesce(max(id), 0) n from plan_attempts")
+    return int(row["n"])
+
+
+def _load_session(db):
+    raw = preference(db, "direct_session", "")
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict) and isinstance(data.get("batches"), list):
+                return {
+                    "id": str(data.get("id") or ""),
+                    "started": str(data.get("started") or ""),
+                    "after_attempt": int(data.get("after_attempt") or 0),
+                    "batches": [str(b) for b in data["batches"]],
+                }
+        except (ValueError, TypeError):
+            pass
+    return None
+
+
+def session_state(db, prefs):
+    """Track explicit local generation session request budget (separate from ChatGPT plan limits)."""
+    limit = int(prefs["limit"])
+    data = _load_session(db)
+    if not data:
+        return {
+            "id": "default",
+            "started": "",
+            "limit": limit,
+            "used": 0,
+            "remaining": limit,
+            "exhausted": limit <= 0,
+        }
+    batches = data["batches"]
+    if batches:
+        ph = ",".join("?" for _ in batches)
+        attempts = int(
+            db.one(
+                """select count(*) n from plan_attempts a
+                   join plan_calls c on c.id=a.call_id
+                   where c.kind='Lesson' and a.id>?""",
+                data["after_attempt"],
+            )["n"]
+        )
+        # Running calls already inserted a plan_attempts row in the same transaction; count only Queued rows separately.
+        queued_unstarted = int(
+            db.one(
+                f"""select count(*) n from plan_calls
+                    where kind='Lesson' and batch in ({ph}) and state='Queued'""",
+                *batches,
+            )["n"]
+        )
+        used = attempts + queued_unstarted
+    else:
+        used = 0
+    remaining = max(0, limit - used)
+    return {
+        "id": data["id"],
+        "started": data["started"],
+        "limit": limit,
+        "used": used,
+        "remaining": remaining,
+        "exhausted": remaining <= 0,
+    }
+
+
+def start_new_session(db):
+    data = {
+        "id": uuid4().hex,
+        "started": eligibility.utc_now(),
+        "after_attempt": _max_attempt_id(db),
+        "batches": [],
+    }
+    eligibility.set_pref(db, "direct_session", dump(data))
+    return data
+
+
+def _changed_settings(cfg, prefs):
+    diffs = []
+    for k, label in SETTING_LABELS.items():
+        old, new = str(cfg.get(k, "")), str(prefs.get(k, ""))
+        if old != new:
+            diffs.append(f"{label}: {old or 'unset'} → {new or 'unset'}")
+    return diffs
+
+
+def _blocker(code, reason, action="", href="", op=""):
+    return {"code": code, "reason": reason, "action": action, "href": href, "op": op}
 
 
 def recover(db):
@@ -218,34 +324,350 @@ class Sessions:
         self.provider = chatgpt.OpenAIChatGPTProvider(auth)
         self.stop = threading.Event()
 
+    def auth_blocker(self):
+        v = self.auth.vault
+        ref = v.selected
+        a = v.accounts.get(ref, {})
+        if self.auth.pending:
+            return _blocker(
+                "authorizing",
+                "Sign-in is currently in progress in your browser.",
+                "Finish sign-in or click Cancel sign-in.",
+                href="#chatgpt-auth",
+            )
+        if not ref or not a.get("access"):
+            if not v.persistent and v.message:
+                return _blocker(
+                    "vault_unavailable",
+                    "Stored session could not be loaded because encrypted storage is unavailable.",
+                    "Sign in again",
+                    href="#chatgpt-auth",
+                )
+            return _blocker(
+                "signed_out",
+                "ChatGPT account is not signed in.",
+                "Sign in again",
+                href="#chatgpt-auth",
+            )
+        if chat_auth.DIRECT not in a.get("scope", "").split():
+            return _blocker(
+                "missing_scope",
+                "Signed in, but direct ChatGPT plan permission is missing.",
+                "Sign in again",
+                href="#chatgpt-auth",
+            )
+        if "expires" in a and a["expires"] <= time.time() and not a.get("refresh"):
+            return _blocker(
+                "expired",
+                "Your local ChatGPT session has expired and cannot be renewed automatically.",
+                "Sign in again",
+                href="#chatgpt-auth",
+            )
+        if not self.auth.models:
+            msg_low = (self.auth.message or "").lower()
+            if "failed" in msg_low or "could not read" in msg_low:
+                reason = "Model discovery failed. Refresh available models to confirm GPT-6.3 Astra access."
+            else:
+                reason = (
+                    "Signed in, but available models are not loaded in this Studio session "
+                    "(the model catalogue is kept in memory and clears when Studio restarts)."
+                )
+            return _blocker(
+                "models_unloaded",
+                reason,
+                "Refresh available models",
+                op="plan_refresh",
+            )
+        if not any(m["slug"] == chatgpt.ASTRA for m in self.auth.models):
+            return _blocker(
+                "astra_unavailable",
+                f"Account models loaded ({len(self.auth.models)}), but GPT-6.3 Astra ({chatgpt.ASTRA}) is not listed for this account. No automatic model substitution is performed.",
+                "Refresh available models",
+                op="plan_refresh",
+            )
+        return None
+
     def context(self, db, cid):
         v = self.auth.vault
         ref = v.selected
         a = v.accounts.get(ref, {})
-        calls = []
         prefs = batching.settings(db)
-        for key in dict.fromkeys(json.loads(preference(db, "plan_view_" + cid, "[]"))):
+        sess = session_state(db, prefs)
+        connected = self.auth.enabled(a)
+        auth_issue = self.auth_blocker()
+        plan_busy = active(db)
+        ai_busy = db.rows(
+            "select id,state from ai_units where state in ('Queued','Running')"
+        )
+        busy = bool(plan_busy or ai_busy)
+        _crit_ids, warn_ids, crit_n, warn_n = (
+            eligibility.open_exception_sets(db, chapter_id=cid)
+            if cid
+            else (set(), set(), 0, 0)
+        )
+        unsettled = (
+            db.rows(
+                "select id, account, chapter, kind from plan_calls where state='Ambiguous' and (chapter=? or (chapter='' and account=?)) order by id",
+                cid,
+                ref,
+            )
+            if cid
+            else db.rows(
+                "select id, account, chapter, kind from plan_calls where state='Ambiguous' and account=? and chapter='' order by id",
+                ref,
+            )
+        )
+        ambiguous_tasks = set()
+        for pending in db.rows(
+            "select packet from plan_calls where state='Ambiguous' and chapter=?",
+            cid,
+        ):
+            ambiguous_tasks.update(json.loads(pending["packet"]).get("keys", []))
+        pending_candidates = set()
+        if cid:
+            for u in db.rows(
+                "select u.task from ai_units u join tasks t on t.id=u.task where t.chapter=? and t.version=u.base and u.state='Candidate' and u.mode=?",
+                cid,
+                prefs["mode"],
+            ):
+                pending_candidates.add(u["task"])
+
+        panel_blockers = []
+        if auth_issue:
+            panel_blockers.append(auth_issue)
+        if busy:
+            panel_blockers.append(
+                _blocker(
+                    "busy",
+                    "A generation session is currently running.",
+                    "Pause or cancel the active run, or wait for it to finish.",
+                    href="#planControlPanel",
+                )
+            )
+        if crit_n > 0:
+            panel_blockers.append(
+                _blocker(
+                    "critical_exceptions",
+                    f"{crit_n} critical source exception(s) block draft generation.",
+                    "Resolve blocking source issues",
+                    href="/attention?severity=Critical",
+                )
+            )
+        if unsettled:
+            panel_blockers.append(
+                _blocker(
+                    "unsettled",
+                    f"Interrupted request(s) {', '.join('#' + str(u['id']) for u in unsettled)} require usage reconciliation first.",
+                    "Reconcile interrupted request",
+                    href="#reconcile-requests",
+                )
+            )
+        if sess["exhausted"] and not busy:
+            panel_blockers.append(
+                _blocker(
+                    "session_exhausted",
+                    f"Local session request budget exhausted ({sess['used']} of {sess['limit']} used). This is a local Studio cap, separate from your ChatGPT subscription limits.",
+                    "Start a new generation session",
+                    op="plan_new_session",
+                )
+            )
+
+        calls = []
+        view_ids = (
+            list(dict.fromkeys(json.loads(preference(db, "plan_view_" + cid, "[]"))))
+            if cid
+            else []
+        )
+        for batch_num, key in enumerate(view_ids, 1):
             row = db.get("plan_calls", key)
             p = json.loads(row["packet"])
             cfg = json.loads(row["prefs"])
+            b_blockers = []
+            b_warnings = []
+            state = row["state"]
+            if state == "Completed":
+                b_blockers.append(
+                    _blocker(
+                        "completed",
+                        "Batch already completed.",
+                        "Review results",
+                        href=f"/review?cid={cid}",
+                    )
+                )
+            elif state == "Running":
+                b_blockers.append(
+                    _blocker("running", "Batch is currently generating.")
+                )
+            elif state == "Queued":
+                b_blockers.append(
+                    _blocker("queued", "Batch is queued in the active session.")
+                )
+            elif state == "Ambiguous":
+                b_blockers.append(
+                    _blocker(
+                        "ambiguous",
+                        "Interrupted after submission. Check ChatGPT usage before allowing retry.",
+                        "Reconcile interrupted request",
+                        href="#reconcile-requests",
+                    )
+                )
+            elif state == "Partial":
+                b_blockers.append(
+                    _blocker(
+                        "partial",
+                        "Valid sections were retained; preview remaining unfinished sections.",
+                        "Preview batches again",
+                        href="#batch-preview",
+                    )
+                )
+            elif state not in READY:
+                b_blockers.append(
+                    _blocker("not_ready", f"Batch is in state {state}.")
+                )
+
+            if state in READY:
+                if row["account"] != ref:
+                    if not row["account"]:
+                        reason = "Previewed while signed out. Preview again under your active account."
+                    elif ref:
+                        reason = "Previewed under a different ChatGPT account."
+                    else:
+                        reason = "Sign in and preview batches again."
+                    b_blockers.append(
+                        _blocker(
+                            "account_changed",
+                            reason,
+                            "Preview batches again",
+                            href="#batch-preview",
+                        )
+                    )
+                if cfg != prefs:
+                    diffs = _changed_settings(cfg, prefs)
+                    b_blockers.append(
+                        _blocker(
+                            "settings_changed",
+                            "Settings changed since preview"
+                            + (f" ({'; '.join(diffs)})." if diffs else "."),
+                            "Preview batches again",
+                            href="#batch-preview",
+                        )
+                    )
+                if p.get("over"):
+                    b_blockers.append(
+                        _blocker(
+                            "over_budget",
+                            f"Estimated input tokens ({p['estimated']}) exceed input budget ({prefs['budget']}).",
+                            "Save changed settings",
+                            href="#direct-settings",
+                        )
+                    )
+                overlap_cand = sorted(set(p["keys"]) & pending_candidates)
+                if overlap_cand:
+                    b_blockers.append(
+                        _blocker(
+                            "pending_candidate",
+                            f"Pending candidate awaiting review for section(s) {', '.join(map(str, overlap_cand))}.",
+                            "Review results",
+                            href=f"/review?cid={cid}",
+                        )
+                    )
+                overlap_amb = sorted(set(p["keys"]) & ambiguous_tasks)
+                if overlap_amb:
+                    b_blockers.append(
+                        _blocker(
+                            "ambiguous_overlap",
+                            f"Overlaps interrupted request for section(s) {', '.join(map(str, overlap_amb))}.",
+                            "Reconcile interrupted request",
+                            href="#reconcile-requests",
+                        )
+                    )
+                if (
+                    row["account"] == ref
+                    and cfg == prefs
+                    and not p.get("over")
+                    and not crit_n
+                ):
+                    try:
+                        sections_for(db, row)
+                    except ValueError as exc:
+                        msg = str(exc)
+                        is_stale = any(
+                            w in msg.lower()
+                            for w in ("evidence", "stale", "rebuild", "revision", "corrupt", "source")
+                        )
+                        b_blockers.append(
+                            _blocker(
+                                "stale_evidence",
+                                msg,
+                                "Review stale evidence" if "exception" in msg.lower() else "Preview batches again",
+                                href="/attention" if "exception" in msg.lower() else "#batch-preview",
+                            )
+                            if is_stale
+                            else _blocker(
+                                "eligibility",
+                                msg,
+                                "Preview batches again",
+                                href="#batch-preview",
+                            )
+                        )
+                elif crit_n > 0:
+                    b_blockers.append(
+                        _blocker(
+                            "critical_exceptions",
+                            f"{crit_n} critical source exception(s) block generation.",
+                            "Resolve blocking source issues",
+                            href="/attention?severity=Critical",
+                        )
+                    )
+
+            if p.get("large"):
+                b_warnings.append(
+                    "Estimated output complexity exceeds target output tokens; check completeness after generation."
+                )
+            if p.get("unseen"):
+                b_warnings.append(
+                    f"No image attached for item(s) {', '.join(map(str, p['unseen']))} (non-blocking — verify against the source page)."
+                )
+            if warn_ids:
+                batch_source_ids = set()
+                try:
+                    for section in json.loads(p["prompt"]).get("sections", []):
+                        for src in section.get("sources", []):
+                            batch_source_ids.add(src.get("id"))
+                except (ValueError, TypeError, AttributeError):
+                    pass
+                matched_warn = sorted(batch_source_ids & warn_ids)
+                if matched_warn:
+                    b_warnings.append(
+                        f"Warning-level source check(s) on item(s) {', '.join(map(str, matched_warn))} (non-blocking — review before final approval)."
+                    )
+
+            batch_eligible = bool(not b_blockers and not crit_n)
+            effective_blockers = b_blockers + [
+                b for b in panel_blockers if b["code"] not in {x["code"] for x in b_blockers}
+            ]
+            can_send = bool(batch_eligible and not panel_blockers)
             calls.append(
                 {
                     **row,
+                    "batch_num": batch_num,
                     "plan": p,
                     "config": cfg,
-                    "can_send": bool(
-                        ref
-                        and row["account"] == ref
-                        and cfg == prefs
-                        and row["state"] in READY
-                        and not p["over"]
-                    ),
+                    "batch_eligible": batch_eligible,
+                    "batch_blockers": b_blockers,
+                    "batch_warnings": b_warnings,
+                    "effective_blockers": effective_blockers,
+                    "can_send": can_send,
                 }
             )
+
         usage = db.rows("""select a.*,c.kind,c.prefs,c.fingerprint,json_extract(c.packet,'$.estimated') estimate,
         (select count(*) from plan_attempts b where b.call_id=a.call_id and b.id<a.id) retry
         from plan_attempts a join plan_calls c on c.id=a.call_id order by a.id desc limit 50""")
-        connected = self.auth.enabled(a)
+        paused_count = sum(
+            1 for r in calls if r["state"] == "Paused" and r["batch_eligible"]
+        )
+        eligible_count = sum(1 for r in calls if r["batch_eligible"])
         return {
             "settings_hash": planner.digest(dump(prefs)),
             "once": uuid4().hex,
@@ -255,20 +677,23 @@ class Sessions:
             "connected": connected,
             "persistent": v.persistent,
             "welcome": connected and not v.welcomed,
-            "auth_notice": self.auth.message + " " + v.message,
+            "auth_notice": (self.auth.message + " " + v.message).strip(),
             "authorizing": bool(self.auth.pending),
             "catalogue": self.auth.models,
             "astra": chatgpt.ASTRA,
             "efforts": chatgpt.EFFORTS,
-            "available": connected
-            and any(m["slug"] == chatgpt.ASTRA for m in self.auth.models),
+            "available": auth_issue is None,
+            "auth_blocker": auth_issue,
+            "panel_blockers": panel_blockers,
+            "session_budget": sess,
+            "eligible_count": eligible_count,
+            "paused_count": paused_count,
+            "chapter_warnings": warn_n,
+            "chapter_critical": crit_n,
+            "ai_busy": bool(ai_busy),
             "plan_calls": calls,
-            "unsettled": db.rows(
-                "select id from plan_calls where state='Ambiguous' and account=? and chapter in (?, '')",
-                ref,
-                cid,
-            ),
-            "plan_busy": active(db),
+            "unsettled": unsettled,
+            "plan_busy": plan_busy,
             "plan_usage": usage,
             "provider": selected(db),
             "provider_choices": PROVIDERS,
@@ -319,10 +744,17 @@ class Sessions:
             )
         else:
             keys = [int(k[4:]) for k in f if k.startswith("run_")]
+            sess = session_state(db, prefs)
             require(
-                0 < len(keys) <= int(prefs["limit"]),
-                "Select requests within the session maximum.",
+                sess["remaining"] > 0,
+                "Local session request budget exhausted. Start a new generation session to continue.",
             )
+            require(
+                0 < len(keys) <= sess["remaining"],
+                f"Select between 1 and {sess['remaining']} request(s) for the remaining local session budget.",
+            )
+            _, _, crit_n, _ = eligibility.open_exception_sets(db, chapter_id=cid)
+            require(not crit_n, "Resolve critical source exceptions first.")
             seen = set()
             ambiguous = set()
             for pending in db.rows(
@@ -347,6 +779,7 @@ class Sessions:
                     not ambiguous.intersection(p["keys"]),
                     "Reconcile earlier interrupted requests first.",
                 )
+                sections_for(db, call)
                 for task in p["keys"]:
                     require(
                         task not in seen
@@ -360,6 +793,14 @@ class Sessions:
                     )
                     seen.add(task)
                 db.update_row("plan_calls", key, state="Queued", batch=batch, detail="")
+            sess_data = _load_session(db) or {
+                "id": uuid4().hex,
+                "started": eligibility.utc_now(),
+                "after_attempt": _max_attempt_id(db),
+                "batches": [],
+            }
+            sess_data["batches"].append(batch)
+            eligibility.set_pref(db, "direct_session", dump(sess_data))
         self.stop = threading.Event()
         ai_queue.executor.submit(self.run, batch, self.stop)
 
@@ -376,7 +817,7 @@ class Sessions:
                 )
                 if cancel:
                     self.stop.set()
-                return url
+                return url + "#chapter-generation"
             require(
                 not active(db)
                 and not db.rows(
@@ -393,8 +834,13 @@ class Sessions:
                 batching.configure(db, f)
             elif op == "plan_preview":
                 preview(db, cid, self.auth.vault.selected, int(f.get("one") or 0))
+                return url + "#chapter-generation"
+            elif op == "plan_new_session":
+                start_new_session(db)
+                return url + "#chapter-generation"
             elif op in ("plan_send", "plan_smoke"):
                 self.enqueue(db, f, cid, op == "plan_smoke")
+                return url + "#chapter-generation" if op == "plan_send" else url
             elif op == "plan_reconcile":
                 call = db.get("plan_calls", int(f["key"]))
                 require(

@@ -10,6 +10,7 @@
 {% else %}<p>No accepted teaching blocks yet.</p>{% endfor %}</section>{% endmacro %}
 {% if view in ['queue','review'] %}
 {% if view=='queue' %}
+{% if provider=='openai_siwc' %}<section class="blocker-box"><div class="between"><div><strong>Manual submission workflow</strong><p>This page prepares prompts and ZIP packets for manual copy/paste. Direct ChatGPT batch selection, consent and generation live in AI Workspace.</p></div><a class="btn" href="/ai?cid={{cid}}#chapter-generation">Open Direct ChatGPT generation</a></div></section>{% endif %}
 <details {{'open' if not tasks}}><summary>Prepare generation task</summary><p>Choose a reviewed topic or an inclusive source range. Repeating a range resumes its existing task.</p>
 <form action="prepare">{{hidden('chapter',cid)}}<div class="grid">
 <label>Topic<select name="section"><option value="">Use item range</option>{% for s in sections %}<option value="{{s.id}}">{{s.name}}</option>{% endfor %}</select></label>

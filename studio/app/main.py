@@ -333,6 +333,8 @@ def context(db, view, cid, page, task, doc, params=None):
             ),
         )
     if cid and view in ("chapters", "queue", "review", "coverage", "exports"):
+        if view=="queue":
+            result["provider"]=plan_queue.selected(db)
         if view=="coverage":
             result["quality"]=ai_queue.quality(db,cid,pipeline.report(db,cid))
         tasks = pipeline.active(db, cid)

@@ -1,3 +1,12 @@
+# Studio 0.4.3.1 · Direct ChatGPT UI audit and hotfix
+
+Branch `hotfix/vidya-studio-v0.4.3.1` from `bc61c74` (`feature/vidya-chatgpt-v0.4.3`). Android remains 0.2.0.
+
+- Root cause: `chat_auth.ChatGPTAuthService.models` is in-memory only and clears on every Studio/Windows restart (`chat_auth.py:186`), setting `available = False` (`plan_queue.py:259-260`) even while DPAPI keeps `connected = True`. `chatgpt.html:54,56` silently hid all batch checkboxes, consent, and submission controls whenever `not available` (and hid individual checkboxes when `not r.can_send`), and had no per-batch `Generate this batch` button, `Clear selection`, `Resume`, or persistent local session budget counter. Backend execution was already complete.
+- Hotfix: bumped `STUDIO_VERSION` to `0.4.3.1`; added persistent local generation session tracking in `preferences` (`direct_session`, schema stays v6, smoke tests excluded), explicit `plan_new_session` action, `auth_blocker` / `panel_blockers` / per-batch `batch_blockers` and non-blocking `batch_warnings` in `plan_queue.py`; kept every control visible (disabled with exact reason and corrective action) in `chatgpt.html`; added workflow stepper, per-batch `Generate this batch`, `Select all eligible batches`, `Clear selection`, `Pause`/`Resume`/`Cancel`, unsaved-settings guard, `/queue` cross-link, and responsive CSS + AI Usage table wrapping fixes (`studio.js`, `studio.css`, `main.py`, `pipeline.html`).
+- Verification: `107/107` pytest passed (97 existing + 10 new in `test_v0431_hotfix.py`; one upstream Starlette `TestClient` deprecation warning), Ruff clean, `node --check app/static/studio.js` clean, `node tests/browser.cjs` passed, and 11/11 headless Edge CDP checks passed on a disposable mocked workspace (desktop light/dark, 390×844 mobile zero overflow, mocked Batch #3 execution, budget exhaustion/reset, restart model-refresh recovery, signed-out state, `/queue` cross-link). Zero live AI calls, OAuth flows, or real textbook submissions.
+- Next · Owner reloads `http://127.0.0.1:8765/ai?cid=ch_1_2`, clicks **Refresh available models**, selects **Batch #3** (`Request #4`), checks consent, and clicks **Generate this batch** once ready.
+
 # Studio 0.4.3 · I
 
 Verified branch `feature/vidya-chatgpt-v0.4.3` from `527bb63`. Android stays 0.2.0. [Connection guide, audit and limitations](V043_CHATGPT_INTEGRATION.md).
