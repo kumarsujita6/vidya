@@ -14,6 +14,8 @@
 <form data-factory="term">{{hidden('cid',current.id)}}<div class="f-grid">{{field('en','English term')}}{{field('odia','Odia term')}}{{field('definition','Definition')}}{{field('notes','Context',required=false)}}{{field('source','Source reference')}}</div>
 <label><input name="reviewed" type="checkbox"> I reviewed this term against the source</label><button>Save glossary revision</button></form></details>
 {% else %}
+<details><summary>Compare editions locally</summary><form data-factory="compare">{% for fieldname,label in [('old','Previous edition'),('new','New edition')] %}<label>{{label}}<select name="{{fieldname}}">{% for b in books %}<option value="{{b.id}}">{{b.title}} {{b.edition}} {{b.year}}</option>{% endfor %}</select></label>{% endfor %}<button>Compare chapter evidence</button></form>
+{% for c in changes %}<p>{{c.prior or 'New'}} ? {{c.current or 'Removed'}} ? {{c.status|replace('_',' ')}} ? {{loads(c.details).action}}</p>{% endfor %}</details>
 <section><form method="get"><div class="f-grid">{{field('q','Search lesson and evidence',params.q,'search',false)}}
 {% for k in ['curriculum','grade','subject','language','edition'] %}<label>{{k|title}}<select name="{{k}}"><option value="">All</option>{% for v in books|map(attribute=k)|unique if v %}<option {{'selected' if v|string==params[k]}}>{{v}}</option>{% endfor %}</select></label>{% endfor %}
 <label>Book<select name="id"><option value="">All</option>{% for b in books %}<option value="{{b.id}}" {{'selected' if b.id|string==params.id}}>{{b.title}}</option>{% endfor %}</select></label>

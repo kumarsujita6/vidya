@@ -133,6 +133,11 @@ def install(app, sessions, templates, context):
                         worker.now(),
                     )
                     url = f"/factory/jobs/{job}"
+                elif op == "compare":
+                    from .editions import compare
+
+                    compare(db, int(data["old"]), int(data["new"]))
+                    url = "/library"
                 elif op == "register":
                     book = sources.register(db, int(data["catalogue"]))
                     url = f"/factory/new?book={book}"
@@ -213,7 +218,12 @@ def install(app, sessions, templates, context):
                     if params.get("read"):
                         ctx.update(library.reading(db, params["read"]))
                     else:
-                        ctx.update(groups=library.library(db, params))
+                        ctx.update(
+                            groups=library.library(db, params),
+                            changes=db.rows(
+                                "select * from production_changes order by rowid desc limit 200"
+                            ),
+                        )
                 elif tab == "new":
                     ctx.update(
                         depths=profiles.DEPTHS,

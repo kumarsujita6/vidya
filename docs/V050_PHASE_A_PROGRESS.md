@@ -94,3 +94,8 @@ Local commit label `Studio 0.5 Q - Open the factory and library in the Studio in
 Added factory/backups.py, storage UI, routes and restore.py. Daily retention affects only configured managed daily database copies. Restores require an idle OS lock, confirmation and new target. No in-place restore.
 
 Local commit label `Studio 0.5 R - Verify private snapshots and restore into isolated directories`. Next S.
+
+### S · Compare editions using ordered academic evidence
+Added factory/editions.py and local comparison in Library. Conservative flags preserve prior editions, with manual confirmation for transfer across different chapter IDs.
+
+Local commit label `Studio 0.5 S - Compare editions using ordered academic evidence`. Next T.
