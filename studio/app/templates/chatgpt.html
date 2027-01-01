@@ -20,6 +20,9 @@
 {% if auth_blocker.op=='plan_refresh' and account %}<form action="plan_refresh">{{hidden('chapter',cid)}}{{hidden('ref',account)}}<button>{{auth_blocker.action}}</button></form>{% elif auth_blocker.href %}<a class="btn light" href="{{auth_blocker.href}}">{{auth_blocker.action}}</a>{% endif %}</div></div>{% endif %}
 {% if catalogue %}<details><summary>Account models · {{catalogue|length}}</summary>{% for m in catalogue %}<p>{{m.name}} · <code>{{m.slug}}</code> · {{'Text, images and structured output' if m.slug==astra else 'Unavailable under academic model policy'}}</p>{% endfor %}</details>{% endif %}
 <form action="plan_config" id="direct-settings" data-settings-form="direct" class="grid">{{hidden('chapter',cid)}}
+{{pick('profile','Teaching depth',depths,direct.profile.profile_id)}}{{pick('audience','Audience',['Classroom','Student','Teacher'],direct.profile.audience)}}
+{{pick('resource','Deliverable',resources,direct.profile.resource)}}
+<details><summary>Optional additions</summary>{% for name,label in options.items() %}<label><input type="checkbox" name="{{name}}" {{'checked' if name in direct.profile.enabled}}> {{label}}</label>{% endfor %}<small>Teacher Master retains its original enrichment defaults.</small></details>
 {% if available %}<label>Available academic model<select name="model">{% for m in catalogue if m.slug==astra %}<option value="{{m.slug}}">{{m.name}} · {{m.slug}}</option>{% endfor %}</select></label>
 {% else %}{{hidden('model',astra)}}<div><small>Planning target</small><strong>GPT-6.3 Astra only</strong></div>{% endif %}
 {{pick('effort','Astra reasoning target',efforts,direct.effort)}}{{pick('strategy','Batching',['Conservative','Balanced','Maximum detail'],direct.strategy)}}

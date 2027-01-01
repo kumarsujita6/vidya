@@ -1,6 +1,6 @@
 import hashlib
 
-from . import pipeline
+from . import pipeline, profiles
 from .database import ROOT, require
 from .processing import preference
 
@@ -29,7 +29,7 @@ def digest(value):
 
 
 def settings(db):
-    return {k: preference(db, k, v) for k, v in DEFAULTS.items()}
+    return {**{k: preference(db, k, v) for k, v in DEFAULTS.items()}, 'profile':profiles.settings(db).model_dump(mode='json')}
 
 
 def save(db, f):
@@ -143,6 +143,7 @@ def context(db, cid):
     body = template(db, prefs["mode"])
     return {
         "prefs": prefs,
+        "depths":profiles.DEPTHS,"options":profiles.OPTIONS,"resources":profiles.RESOURCES,
         "modes": MODES,
         "brief": body,
         "brief_id": digest(body)[:10],

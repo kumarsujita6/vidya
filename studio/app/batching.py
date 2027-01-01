@@ -2,7 +2,7 @@
 
 import re
 
-from . import chatgpt, planner
+from . import chatgpt, planner, profiles
 from . import compile_lesson as lesson
 from .database import require
 
@@ -36,6 +36,8 @@ def configure(db, f):
         and f["model"] == chatgpt.ASTRA,
         "Invalid direct plan settings.",
     )
+    if 'profile' in f:
+        profiles.save(db,f)
     db.executemany(
         "insert or replace into preferences values(?,?)",
         [("direct_" + k, f[k]) for k in DEFAULTS],
