@@ -125,7 +125,7 @@
 </div>
 <p class="batch-meta">{{loads(p.prompt).book}} · {{p.mode}} · {{p.language}} · {{r.config.strategy}} · <strong>~{{p.estimated}} input tokens</strong> · <strong>{{p.images|length}} image{{'s' if p.images|length != 1}}</strong> · ~{{p.depth}} output complexity</p>
 {% if p.estimates %}<details><summary>Estimate breakdown · {{p.profile.profile_id}} · {{p.profile.resource}}</summary>
-<p>About {{p.estimates.evidence}} evidence + {{p.estimates.context}} context + {{p.estimates.instructions}} instructions + {{p.estimates.schema}} schema tokens, plus envelope and images. Text estimates use UTF-8 bytes ÷ 4. Output size depends on complexity. No provider quota estimate is available.</p>
+<p>About {{p.estimates.evidence}} evidence + {{p.estimates.context}} context + {{p.estimates.instructions}} instructions + {{p.estimates.schema}} schema tokens, plus envelope and images. Text estimates use UTF-8 bytes ÷ 4. Output size depends on complexity. No provider quota estimate is available.</p>{% if p.estimates.prose_range %}<p>Flexible prose guide · {{p.estimates.prose_range|join(" to ")}} words for English paragraphs only. Figures, activities and solutions need separate space.</p>{% endif %}
 {% for boundary in p.boundaries %}{% for warning in boundary.boundary_warnings %}<small>{{warning}}</small><br>{% endfor %}{% endfor %}</details>{% endif %}
 {% if r.detail %}<p>{{r.detail}} <a href="/results?call={{r.id}}">View result</a></p>{% endif %}
 {% if r.state=='Rate limited' %}<p><a class="btn light btn-sm" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage ↗</a></p>{% endif %}

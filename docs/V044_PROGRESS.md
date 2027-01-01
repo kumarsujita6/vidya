@@ -23,3 +23,5 @@ Branch feature/vidya-textbook-master-v0.4.4 from af4eed9. Resume at the first un
 - J | Expose preparation, depth, consent limits and component estimates in direct workflow
 
 - K | Lock each launched workspace and guard acquisition workers across duplicate clicks
+
+- L | Verify historical projections, local images and continuation safeguards with 152 tests and interactive Edge QA

@@ -6,13 +6,46 @@ from copy import deepcopy
 
 from . import academic, ai_queue
 from .database import dump, require
-from .models import TYPES
+from .models import TYPES, validate_response
 
 
 def part(db, attempt, task):
     return db.one(
         "select * from lesson_parts where attempt=? and task=?", attempt, task
     )
+
+
+def inspect_original(row, ev, packet):
+    """Validate against the immutable transmitted scope even after prompts change."""
+    key = ev["sectionId"]
+    scope = {
+        "rows": [{"sourceId": s["id"]} for s in ev["sources"]],
+        "assets": {s["img"] for s in ev["sources"] if s.get("img")},
+    }
+    data = academic.Section.model_validate(row)
+    issues = academic.check_links(
+        scope, row, packet["language"], "Academic Verification", f"section {key}"
+    )
+    if data.blocks:
+        blocks = [
+            b.model_dump(
+                by_alias=True, exclude_none=True, exclude={"origin", "visualRefs"}
+            )
+            for b in data.blocks
+        ]
+        try:
+            cid = json.loads(packet["prompt"])["chapterId"]
+            validate_response(
+                dump({"taskId": key, "chapterId": cid, "blocks": blocks}),
+                {
+                    "id": key,
+                    "chapter": cid,
+                    "sources": dump([s["id"] for s in ev["sources"]]),
+                },
+            )
+        except ValueError as exc:
+            issues.append(str(exc))
+    return issues
 
 
 def capture(db, call, aid, raw):
@@ -40,7 +73,7 @@ def capture(db, call, aid, raw):
         blocks = []
         issues = list(errors)
         try:
-            academic.Section.model_validate(row)
+            issues.extend(inspect_original(row, ev, packet))
         except ValueError:
             issues.append("Section schema incomplete")
         items = row.get("blocks")
@@ -133,7 +166,19 @@ def merged(history, order):
     return sorted(blocks, key=lambda b: order.index(b["sourceIds"][0]))
 
 
-def target(db, section, aid, requested=None):
+def check_limit(db, aid, key, limit=2):
+    parents = [row["attempt"] for row in chain(db, aid, key)]
+    placeholders = ",".join("?" for _ in parents)
+    count = db.one(
+        f"""select count(*) n from plan_attempts a join plan_calls c on c.id=a.call_id
+        where json_extract(c.packet,'$.parent') in ({placeholders}) and json_extract(c.packet,'$.keys[0]')=?""",
+        *parents,
+        key,
+    )["n"]
+    require(count < limit, "Continuation limit reached.")
+
+
+def target(db, section, aid, idea=""):
     key = section["key"]
     history = chain(db, aid, key)
     last = history[-1]
@@ -147,9 +192,10 @@ def target(db, section, aid, requested=None):
         "Already continued. Use the latest attempt.",
     )
     ids = json.loads(last["missing"])
-    if requested:
-        require(set(requested) <= set(ids), "Use only outstanding primary IDs.")
-        ids = requested
+    require(
+        isinstance(idea, str) and len(idea) <= 700,
+        "Describe the missing idea in at most 700 characters.",
+    )
     require(ids, "No specific missing source IDs. Review the findings.")
     order = [r["sourceId"] for r in section["rows"]]
     require(set(ids) <= set(order), "Source selection changed.")
@@ -181,6 +227,8 @@ def target(db, section, aid, requested=None):
             if s["id"] not in ids and s.get("txt"):
                 context[s["id"]] = s["txt"][:420]
     data["continueAttempt"] = aid
+    if idea:
+        data["missingIdea"] = idea
     data["existingIds"] = [b["id"] for b in blocks]
     data["precedingContext"] = [
         b

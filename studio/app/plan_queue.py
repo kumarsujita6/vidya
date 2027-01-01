@@ -264,7 +264,14 @@ def sections_for(db, call):
         lesson.load_section(db, db.get("tasks", key), prefs) for key in plan["keys"]
     ]
     if plan.get("parent"):
-        sections = [partials.target(db, sections[0], plan["parent"])]
+        sections = [
+            partials.target(
+                db,
+                sections[0],
+                plan["parent"],
+                json.loads(plan["prompt"])["sections"][0].get("missingIdea", ""),
+            )
+        ]
     check = batching.plan(db, sections, prefs, call["account"])
     require(
         len(check) == 1
@@ -480,6 +487,32 @@ def local_check(db, aid, repair):
         "Unverified provider completion or protocol error. Inspect raw output.",
     )
     operation = "Recover" if repair else "Revalidate"
+    packet = json.loads(call["packet"])
+    if "profile" not in packet and response["verified"]:
+        # Legacy instructions are intentionally immutable. Never adopt against a
+        # newly compiled scope or overwrite the historical attempt state.
+        partials.capture(db, call, aid, raw)
+        checks = []
+        for key in packet["keys"]:
+            entries = db.rows(
+                "select * from lesson_parts where attempt=? and task=?", aid, key
+            )
+            if not entries:
+                checks.append(f"Section {key} missing or ambiguous.")
+                continue
+            part = entries[0]
+            checks.extend(json.loads(part["issues"]))
+            if part["flag"] or json.loads(part["missing"]):
+                checks.append(
+                    f"Section {key} needs review. Outstanding IDs {json.loads(part['missing'])}."
+                )
+        db.add(
+            "response_checks",
+            attempt=aid,
+            operation=operation + " against historical evidence only",
+            errors=dump(checks),
+        )
+        return f"/results?call={call['id']}&attempt={aid}"
     db.execute("savepoint offline")
     try:
         state, detail = adopt(db, call, sections_for(db, call), raw, aid, operation)
@@ -510,9 +543,10 @@ def local_check(db, aid, repair):
     return f"/results?call={call['id']}&attempt={aid}"
 
 
-def continuation(db, aid, key, ref, limit=2):
+def continuation(db, aid, key, ref, limit=2, idea=""):
     history = partials.chain(db, aid, key)
     require(len(history) <= limit, "Continuation limit reached.")
+    partials.check_limit(db, aid, key, limit)
     require(
         not db.rows(
             "select id from ai_units where task=? and state='Candidate' and base=(select version from tasks where id=?)",
@@ -536,7 +570,7 @@ def continuation(db, aid, key, ref, limit=2):
         "Match the original teaching task and language.",
     )
     full = lesson.load_section(db, task, prefs)
-    section = partials.target(db, full, aid)
+    section = partials.target(db, full, aid, idea)
     plan = batching.plan(db, [section], prefs, ref)[0]
     require(not plan["over"], "Continuation exceeds input budget.")
     return save_plan(db, task["chapter"], ref, prefs, plan)
@@ -1014,6 +1048,8 @@ class Sessions:
                     "Reconcile earlier interrupted requests first.",
                 )
                 sections_for(db, call)
+                if p.get("parent"):
+                    partials.check_limit(db, p["parent"], p["keys"][0])
                 for task in p["keys"]:
                     require(
                         task not in seen
@@ -1082,7 +1118,11 @@ class Sessions:
                 key = int(f["task"])
                 require(db.get("tasks", key)["chapter"] == cid, "Wrong chapter.")
                 next_id = continuation(
-                    db, int(f["attempt"]), key, self.auth.vault.selected
+                    db,
+                    int(f["attempt"]),
+                    key,
+                    self.auth.vault.selected,
+                    idea=f.get("idea", "").strip(),
                 )
                 eligibility.set_pref(db, "plan_view_" + cid, dump([next_id]))
                 return url + "#chapter-generation"

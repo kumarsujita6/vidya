@@ -30,9 +30,10 @@
 <div class="between"><h3>Section {{n.key}} · {{n.profile}} · {{n.language}}</h3><span class="tag">{{n.status}}</span></div>
 {% if n.status=='Partial draft' %}<p>Partial draft pending review · {{n.outstanding|length}} outstanding sources</p>{% endif %}
 {% if n.missing %}<p class="error">Missing coverage for {{n.missing|length}} sources.</p>{% endif %}
-{% if n.can_continue %}<form action="plan_continue">{{hidden('chapter',r.chapter)}}{{hidden('task',n.key)}}{{hidden('attempt',n.aid)}}<button class="light">Preview targeted continuation locally</button></form>{% endif %}
+{% if n.can_continue %}<form action="plan_continue">{{hidden('chapter',r.chapter)}}{{hidden('task',n.key)}}{{hidden('attempt',n.aid)}}<label>Missing idea within the outstanding sources (optional)<input name="idea" maxlength="700"></label><button class="light">Preview targeted continuation locally</button></form>{% endif %}
 <details><summary>Inspect source coverage and review notes</summary>
 <p>Source coverage {{n.covered}} / {{n.total}} · {{n.blocks|length}} blocks · {{n.status if n.status in ['Candidate','Approved','Applied'] else 'Unverified output'}}</p>
+<p>Source links and block structure · {{"check issues below" if n.issues else "local checks only"}}. Human approval · {{"reviewed" if n.status=="Approved" else "not established"}}</p>
 <p>Unresolved {{n.outstanding}} · Unmapped {{n.missing}}</p>
 {% for issue in n.issues %}<p>{{issue}}</p>{% endfor %}
 {% if n.findings %}{% for finding in n.findings if n.findings is iterable %}<p>{{finding}}</p>{% endfor %}{% endif %}
