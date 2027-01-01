@@ -1,0 +1,263 @@
+import json
+import sqlite3
+from contextlib import asynccontextmanager
+from urllib.parse import urlencode
+from fastapi import Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
+from pydantic import ValidationError
+from .. import chatgpt, profiles, batching, plan_queue
+from ..database import require
+from . import (
+    planning,
+    authorisation,
+    library,
+    translation,
+    sources,
+    budgets,
+    quality,
+    scheduler,
+)
+from .models import Plan, PRESETS
+from .worker import Worker, config, recover
+
+
+@asynccontextmanager
+async def lifespan(app):
+    w = app.state.production
+    with w.store.transaction(True) as db:
+        if recover(db, w.now()):
+            from .state import move
+
+            for j in db.rows(
+                "select * from production_jobs where state in ('Queued','Scheduled')"
+            ):
+                if not config(j).schedule.resume:
+                    move(
+                        db, j["id"], "Paused", "Restarted. Resume explicitly.", w.now()
+                    )
+    w.start()
+    try:
+        yield
+    finally:
+        await run_in_threadpool(w.close)
+
+
+def details(db, worker, job):
+    j = db.get("production_jobs", job)
+    plan = config(j)
+    work = db.rows(
+        """select w.*,c.number,c.en,c.odia,c.approved,b.title,(select max(a.request) from production_attempts a where a.work=w.id) request
+       from production_work w join chapters c on w.chapter=c.id join books b on b.id=w.book where job=? order by w.id""",
+        job,
+    )
+    for w in work:
+        w["snap"] = json.loads(w.pop("snapshot"))
+        w["outcome"] = json.loads(w.pop("result"))
+    estimates = [e for w in work for e in w["snap"]["estimates"]]
+    grants = db.rows(
+        "select cap,expires,revoked from production_grants where job=? order by id desc limit 1",
+        job,
+    )
+    g = grants[0] if grants else {}
+    reports = [w["outcome"] for w in work if "metrics" in w["outcome"]]
+    return dict(
+        j=j,
+        plan=plan,
+        work=work,
+        grant=g,
+        used=budgets.usage(db, job, worker.owner, worker.now(), plan.schedule.zone),
+        estimates=estimates,
+        aggregate=quality.aggregate(reports),
+        done=sum(w["state"] == "Done" for w in work),
+        cap=g.get("cap", plan.budget.requests),
+    )
+
+
+def install(app, sessions, templates, context):
+    worker = app.state.production = Worker(sessions)
+    store = worker.store
+    templates.env.globals.update(
+        localtime=lambda t, z="Asia/Kolkata": (
+            scheduler.local(t, z).strftime("%d %b %Y · %H:%M:%S") if t else "—"
+        )
+    )
+
+    @app.get("/factory/pdf/{doc}")
+    def pdf(doc: int):
+        try:
+            with store.transaction() as db:
+                d = db.get("documents", doc)
+                sources.verify(store.root, d)
+            return FileResponse(
+                store.root / "sources" / (d["digest"] + ".pdf"),
+                media_type="application/pdf",
+            )
+        except (OSError, ValueError):
+            return Response(status_code=404)
+
+    @app.post("/factory/action/{op}")
+    def action(op: str, data: dict):
+        try:
+            job = int(data.get("job", 0))
+            url = "/factory/jobs/" + str(job)
+            if op == "start":
+                with store.transaction() as db:
+                    j = db.get("production_jobs", job)
+                    require(
+                        j["state"] == "Draft" and data.get("confirm") is True,
+                        "Confirm the plan first.",
+                    )
+                if config(j).external and config(j).budget.requests > 1:
+                    store.backup("before-production")
+            with store.transaction(True) as db:
+                if op == "preview":
+                    plan = Plan.model_validate(data)
+                    scheduler.local(worker.now(), plan.schedule.zone)
+                    job = planning.create(
+                        db,
+                        plan,
+                        sessions.auth.vault.selected if plan.external else "",
+                        worker.now(),
+                    )
+                    url = f"/factory/jobs/{job}"
+                elif op == "register":
+                    book = sources.register(db, int(data["catalogue"]))
+                    url = f"/factory/new?book={book}"
+                elif op in ("term", "pair"):
+                    cid = data["cid"]
+                    book = db.get("chapters", cid)["book"]
+                    if op == "term":
+                        translation.term(
+                            db,
+                            book,
+                            *(
+                                str(data.get(k, ""))[:500]
+                                for k in ("en", "odia", "definition", "notes", "source")
+                            ),
+                            data.get("reviewed") is True,
+                        )
+                    else:
+                        translation.pair(db, cid, data["other"])
+                    url = "/library?" + urlencode({"read": cid})
+                else:
+                    authorisation.control(
+                        db,
+                        worker,
+                        job,
+                        op,
+                        confirm=data.get("confirm"),
+                        token=data.get("token", ""),
+                        work=int(data.get("work", 0)),
+                        cap=int(data.get("cap", 0)),
+                    )
+            worker.signal.set()
+            return {"url": url}
+        except ValidationError as exc:
+            err = exc.errors()[0]
+            return JSONResponse(
+                {
+                    "error": "Check "
+                    + " ".join(map(str, err["loc"]))
+                    + ". "
+                    + err["msg"]
+                },
+                400,
+            )
+        except (ValueError, TypeError, KeyError, sqlite3.Error, OSError) as exc:
+            return JSONResponse(
+                {
+                    "error": str(exc)[:240]
+                    if type(exc) is ValueError
+                    else "Check the selection, storage and current job state."
+                },
+                400,
+            )
+
+    @app.get("/factory")
+    @app.get("/factory/jobs/{job}")
+    @app.get("/factory/jobs/{job}/{tab}")
+    @app.get("/factory/{tab}")
+    @app.get("/library")
+    def page(request: Request, job: int = 0, tab: str = "dashboard"):
+        if tab not in (
+            "dashboard",
+            "new",
+            "chapters",
+            "history",
+            "usage",
+            "issues",
+            "schedules",
+            "storage",
+        ):
+            return Response(status_code=404)
+        params = dict(request.query_params)
+        view = "library" if request.url.path == "/library" else "factory"
+        try:
+            with store.transaction() as db:
+                ctx = context(db, view, "", 0, 0, 0)
+                ctx.update(tab=tab, params=params, now=worker.now(), job=job)
+                if view == "library":
+                    if params.get("read"):
+                        ctx.update(library.reading(db, params["read"]))
+                    else:
+                        ctx.update(groups=library.library(db, params))
+                elif tab == "new":
+                    ctx.update(
+                        depths=profiles.DEPTHS,
+                        options=profiles.OPTIONS,
+                        strategies=batching.STRATEGIES,
+                        efforts=chatgpt.EFFORTS,
+                        presets={k: v.model_dump() for k, v in PRESETS.items()},
+                        catalogue=db.rows(
+                            "select * from catalogue_books order by curriculum,grade,subject,title"
+                        ),
+                        sections=db.rows(
+                            "select id,chapter from tasks where not archived order by id"
+                        ),
+                    )
+                elif tab == "storage":
+                    from .backups import overview
+
+                    ctx.update(overview(store, db))
+                else:
+                    jobs = db.rows(
+                        """select j.id,j.name,j.state,j.reason,j.updated,j.wake,count(w.id) total,sum(w.state='Done') done from production_jobs j join production_work w on j.id=w.job group by j.id order by j.updated desc,j.id desc"""
+                    )
+                    ctx.update(
+                        jobs=jobs,
+                        events=db.rows(
+                            """select e.*,j.name,c.en,c.odia from production_events e join production_jobs j on e.job=j.id left join production_work w on w.id=e.work left join chapters c on c.id=w.chapter where (?=0 or e.job=?) and (?='' or e.action=?) order by e.id desc limit 100""",
+                            job,
+                            job,
+                            params.get("filter", ""),
+                            params.get("filter", ""),
+                        ),
+                    )
+                    if job:
+                        ctx.update(details(db, worker, job))
+                    if tab == "issues":
+                        ctx.update(
+                            issues=db.rows(
+                                """select w.*,c.en,c.odia,b.title from production_work w join chapters c on c.id=w.chapter join books b on b.id=w.book where (?=0 or w.job=?) and w.state in ('Blocked','Ambiguous') order by w.state,w.book,c.number""",
+                                job,
+                                job,
+                            )
+                        )
+                    if job or tab == "usage":
+                        ctx.update(history=budgets.history(db, job or None))
+                    if not job:
+                        ctx.update(
+                            stats=db.one("""select count(distinct case when w.state in ('Blocked','Ambiguous') then w.chapter end) attention,
+                          count(distinct case when w.stage='Review' and w.state='Done' and not c.approved then w.chapter end) review,
+                          (select count(distinct chapter) from tasks where version>0 and not archived) drafted,
+                          (select count(*) from (select book from chapters group by book having min(approved)=1)) books from production_work w join chapters c on c.id=w.chapter""")
+                        )
+                ctx.update(
+                    auth=sessions.auth_blocker(), provider=plan_queue.selected(db)
+                )
+            return templates.TemplateResponse(
+                request=request, name="base.html", context=ctx
+            )
+        except ValueError:
+            return Response("Record unavailable. Return to Content Factory.", 404)

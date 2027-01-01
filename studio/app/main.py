@@ -37,6 +37,8 @@ from .providers import CatalogueService, SourceRegistry
 
 NAV = {
     "home": "Dashboard",
+    "factory": "Content Factory",
+    "library": "Academic Library",
     "attention": "Needs Attention",
     "acquire": "Textbook Acquisition",
     "books": "Textbooks",
@@ -832,7 +834,9 @@ def create_app(root=WORK):
         auto_prep.recover_interrupted_book_jobs(db)
         db.execute("update ai_units set state='Paused',error='Interrupted. Check usage before resuming.' where state in ('Running','Queued')")
         db.execute("update processing_jobs set state='Paused' where state='Queued' and task_type='layout_analysis'")
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    from .factory.routes import install, lifespan
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    install(app, sessions, TEMPLATES, context)
     app.state.sessions=sessions
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
     app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")

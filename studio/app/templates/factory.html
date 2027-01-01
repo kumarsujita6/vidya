@@ -1,0 +1,62 @@
+﻿<link rel="stylesheet" href="/static/factory.css"><script defer src="/static/factory.js"></script>
+<div class="factory">
+{% macro command(op,label,work=0) %}<button type="button" class="light" data-command="{{op}}" data-job="{{job}}" data-work="{{work}}">{{label}}</button>{% endmacro %}
+{% macro metrics(data) %}<div class="f-metrics">{% for k,v in data.items() %}<div><strong>{{v}}</strong><small>{{k}}</small></div>{% endfor %}</div>{% endmacro %}
+{% macro links(cid) %}<div class="bar"><a href="/library?read={{cid}}">Read lesson</a><a href="/inventory?cid={{cid}}">Evidence</a><a href="/review?cid={{cid}}">Review</a><a href="/coverage?cid={{cid}}">Coverage</a><a href="/exports?cid={{cid}}">Export</a></div>{% endmacro %}
+<div class="bar f-nav"><a class="btn" href="/factory/new">Create production job</a>
+{% for path,label in [('/factory','Dashboard'),('/library','Academic Library'),('/factory/issues','Issues'),('/factory/usage','Usage'),('/factory/schedules','Schedules'),('/factory/history','History'),('/factory/storage','Backups')] %}<a href="{{path}}">{{label}}</a>{% endfor %}</div>
+{% if view=='library' %}{% include 'library.html' %}
+{% elif tab=='new' %}{% include 'factory_new.html' %}
+{% elif tab=='storage' %}{% include 'factory_storage.html' %}
+{% else %}
+{% if job %}
+<h2>{{j.name}}</h2>
+<div class="bar">{% for dest,label in [('chapters','Chapters'),('issues','Issues'),('usage','Usage'),('history','History')] %}<a href="/factory/jobs/{{job}}/{{dest}}">{{label}}</a>{% endfor %}</div>
+{% if j.state=='Draft' %}
+<section><h2>4 · Review production plan</h2>
+<p>{{plan.task}} · {{plan.depth}} · {{plan.audience}} · {{plan.language if plan.task!='Translate' else 'English → Odia'}} · {{plan.strategy}} · {{plan.images}} images · {{plan.format}} JSON</p>
+<p>{{'Direct ChatGPT · GPT-6.3 Astra · '~plan.effort~' reasoning' if plan.external else 'Local academic processing'}} · Optional additions {{plan.additions|join(', ') or 'none'}}. Existing work stays in place.</p>
+{{metrics({'Chapters':work|length,'Need acquisition or assignment':work|selectattr('snap.docs','equalto',[])|list|length,'Reused sections':work|sum(attribute='snap.reused'),'Partial sections':work|sum(attribute='snap.partial'),'New requests (estimate)':estimates|length,'Estimated input tokens':estimates|sum(attribute='input'),'Images':estimates|sum(attribute='images'),'Output planning target':estimates|sum(attribute='output'),'Warnings':work|selectattr('snap.issue')|list|length})}}
+<p>Estimates exclude unprepared evidence and future repairs. Duration and subscription allowance unavailable. New downloads require a verified preview before AI transfer.</p>
+{% for w in work %}<details><summary>{{w.title}} · {{w.number}} {{w.snap.title}} · {{w.snap.estimates|length}} planned · {{w.snap.reused}} reused {{'· provisional' if w.snap.provisional}}</summary>
+<p>{{w.snap.edition.curriculum}} · Class {{w.snap.edition.grade}} · {{w.snap.edition.subject}} · {{w.snap.edition.edition}} {{w.snap.edition.year}} · {{w.snap.edition.language}} · {{w.snap.mode}} · {{w.snap.processed}} / {{w.snap.pages}} pages processed · {{w.snap.missing_ids}} missing source links</p>
+{% for d in w.snap.docs %}<a href="/factory/pdf/{{d.id}}">PDF · {{d.pages}} pages · {{d.digest[:12]}}</a> {% else %}{{w.snap.url or 'No assigned PDF'}}{% endfor %}
+<p>{{w.snap.issue}}</p>{{links(w.chapter)}}</details>{% endfor %}
+</section>
+<section><h2>5 · Confirm production</h2>
+{% if plan.external %}{{metrics(plan.budget.model_dump())}}{% endif %}
+<p>{{plan.schedule.zone}} · Start {{localtime(plan.schedule.start,plan.schedule.zone) if plan.schedule.start else 'when authorised'}} · Window {{'%02d:%02d'|format(plan.schedule.begin//60,plan.schedule.begin%60)}} – {{'%02d:%02d'|format(plan.schedule.end//60,plan.schedule.end%60)}} (equal means all day) · Expires {{plan.hours}} hours after approval · Unattended resumption {{'allowed' if plan.schedule.resume else 'off'}}</p>
+{% if plan.external and auth %}<p>{{auth.reason}} <a href="/ai">Open AI Workspace</a>. Preview again after selecting the account.</p>{% endif %}
+<form data-factory="start"><input type="hidden" name="job" value="{{job}}"><input type="hidden" name="token" value="{{j.fingerprint}}">
+<label><input name="confirm" type="checkbox" required> I have permission to use these sources. I authorise {% if plan.external %}sending the selected evidence, context, glossary, relevant lesson text and selected images to Direct ChatGPT for this task and its bounded follow-ups{% else %}local processing and listed official downloads{% endif %}. No publication.</label>
+<div class="bar"><button>{{'Schedule production' if plan.schedule.start>now else 'Start production'}}</button><a href="/factory">Keep saved draft</a>{{command('cancel','Discard plan')}}</div></form></section>
+{% endif %}
+{% endif %}
+<div id="production-live" {% if (job and j.state in ['Running','Queued','Scheduled','Cancelling','Pausing']) or (not job and tab=='dashboard') %}data-poll{% endif %}>
+{% if job and j.state!='Draft' %}
+<section><div class="between"><h2 role="status">{{j.state}} · {{done}} / {{work|length}} chapters</h2><span>{{j.reason}}</span></div>
+<progress aria-label="Finished chapters" value="{{done}}" max="{{work|length}}"></progress>
+<p>Last update {{localtime(j.updated)}} IST · Next eligible {{localtime(j.wake)}} · Grant ends {{localtime(grant.expires)}} · {{'Revoked' if grant.revoked}} · Duration estimate unavailable</p>
+{{metrics({'Local requests used':used.requests,'Job remaining':cap-used.requests,'Daily remaining':[plan.budget.daily-used.daily,0]|max,'Session remaining':[plan.budget.session-used.session,0]|max,'Completed requests':history|selectattr('state','equalto','Completed')|list|length})}}
+<div class="bar">{% if j.state in ['Queued','Running','Scheduled'] %}{{command('pause','Pause')}}{% elif j.state in ['Paused','Authentication','Quota','Network','Provider'] %}{{command('resume','Resume')}}{% endif %}
+{% if j.state not in ['Cancelled','Completed','Cancelling'] %}{{command('cancel','Cancel')}}{{command('revoke','Revoke authorisation')}}{% endif %}
+<a href="/results">Generated Content</a><a href="/ai">AI Workspace</a></div>
+</section>
+{% if tab in ['dashboard','chapters'] %}
+<section><h2>Chapter progress</h2><div class="f-scroll"><table><thead><tr><th>Chapter</th><th>Acquisition</th><th>Preparation</th><th>Generation</th><th>Coverage</th><th>Translation</th><th>Review</th><th>Status and actions</th></tr></thead><tbody>
+{% for w in work %}<tr><td>{{w.title}} · {{w.number}} {{w.snap.title}}</td><td>{{'Local' if w.snap.docs or w.stage in ['Extract','Prepare','Plan','Generate'] else 'Check PDF'}}</td><td>{{w.snap.mode}} · {{w.stage}}</td><td>{% if w.request %}<a href="/results?call={{w.request}}&view=chapter">View request {{w.request}}</a>{% else %}{{w.snap.reused}} reused{% endif %}</td><td>{% if w.outcome.metrics %}{{w.outcome.metrics.Mapped}} / {{w.outcome.metrics.Eligible}} mapped{% else %}Pending{% endif %}</td><td><a href="/library?read={{w.chapter}}">Alignment</a></td><td>{{'Approved' if w.approved else 'Unapproved'}}</td><td><strong>{{w.state}}</strong> {{w.reason}}{% if w.state=='Blocked' and j.state=='Attention' %}{{command('retry','Retry chapter',w.id)}}{% endif %}{{links(w.chapter)}}</td></tr>{% endfor %}</tbody></table></div></section>
+{% if aggregate %}<details><summary>Quality totals for validated chapters</summary>{{metrics(aggregate)}}</details>{% endif %}
+{% endif %}{% elif not job and tab in ['dashboard','schedules'] %}
+<section><h2>{{'Schedules' if tab=='schedules' else 'Production overview'}}</h2>
+{{metrics({'Active':jobs|selectattr('state','equalto','Running')|list|length,'Queued':jobs|selectattr('state','equalto','Queued')|list|length,'Paused':jobs|selectattr('state','equalto','Paused')|list|length,'Books fully approved':stats.books,'Chapters with drafts':stats.drafted,'Need attention':stats.attention,'Await review':stats.review})}}
+<p>Keep Studio open. Production stops while the computer is off. Open a job for its remaining local limits.</p>
+{% for item in jobs if tab!='schedules' or item.state=='Scheduled' %}<div class="f-line"><a href="/factory/jobs/{{item.id}}">{{item.name}}</a><span class="tag">{{item.state}}</span><span>{{item.done}} / {{item.total}} chapters · {{item.reason}}</span><small>{{localtime(item.wake or item.updated)}} IST</small></div>{% else %}<p>No matching jobs. Select a textbook to preview your first plan.</p>{% endfor %}</section>{% endif %}
+{% if tab=='issues' %}<section><h2>Issues centre</h2><a href="/attention">Open page and source exceptions</a>
+{% for i in issues %}<div class="f-line"><a href="/factory/jobs/{{i.job}}">{{i.title}} · {{i.en or i.odia}}</a><b>{{i.stage}} · {{i.state}}</b>{{i.reason}}{{links(i.chapter)}}</div>{% else %}<p>No blocked production chapters.</p>{% endfor %}</section>{% endif %}
+{% if tab=='usage' or (job and history) %}<section><h2>Request usage</h2><p>Provider-reported totals include cached input and reasoning where applicable. Local estimates do not measure your subscription.</p>
+<div class="f-scroll"><table><thead><tr>{% for label in ['Day','Book and chapter','Provider / model','Task','State','Estimated input','Input','Cached','Output','Reasoning','Total','Seconds'] %}<th>{{label}}</th>{% endfor %}</tr></thead><tbody>
+{% for h in history %}{% set u=loads(h.usage or '{}') %}<tr><td>{{h.day}}</td><td><a href="/factory/jobs/{{h.job}}">{{h.title}} · {{h.en or h.odia}}</a></td><td>Direct ChatGPT · {{h.model}}</td><td>{{h.kind}} · {{h.language}}</td><td>{{h.state}}</td><td>{{h.estimate}}</td>{% for key in ['input','cached','output','reasoning','total'] %}<td>{{u.get(key,'—')}}</td>{% endfor %}<td>{{h.duration if h.duration!=none else '—'}}</td></tr>{% else %}<tr><td colspan="12">No provider requests recorded.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% if tab in ['dashboard','history'] %}<section><h2>Recent activity · IST</h2>
+{% if tab=='history' %}<form class="bar" method="get">{{pick('filter','Action',['','worker','request','recovery','preview','start','pause','resume','retry','cancel','revoke'],params.filter)}}<button>Filter</button></form>{% endif %}
+{% for e in events[:100 if tab=='history' else 8] %}<div class="f-line"><small>{{localtime(e.created)}}</small><a href="/factory/jobs/{{e.job}}">{{e.name}} {{e.en or e.odia or ''}}</a><b>{{e.state}}</b>{{e.reason}}</div>{% else %}Production history will appear here.{% endfor %}</section>{% endif %}
+</div>{% endif %}</div>

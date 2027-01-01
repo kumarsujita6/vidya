@@ -84,3 +84,8 @@ Local commit label `Studio 0.5 O - Version Odia terminology and audit aligned le
 Added factory/library.py. Search registered chapters, source items and draft revisions via SQLite text matching. Filter live readiness and approval independently. No duplicated text index.
 
 Local commit label `Studio 0.5 P - Project the academic library from source and draft history`. Next Q.
+
+### Q · Open the factory and library in the Studio interface
+Integrated main.py, factory/routes.py, Jinja templates, factory.js and CSS. Node syntax and TestClient dashboard, wizard, private copy preview, job, issues, history, usage, library and reading passed. Browser checks pending Y. Storage connection follows R.
+
+Local commit label `Studio 0.5 Q - Open the factory and library in the Studio interface`. Next R.

@@ -1,0 +1,28 @@
+﻿{% if current %}
+<section><h2>{{current.number}} · {{current.en}} {{current.odia}}</h2>
+<div class="bar">{% for s in siblings %}<a href="/library?read={{s.id}}" {{'aria-current=page' if current.id==s.id}}>Ch. {{s.number}}</a>{% endfor %}</div>
+<p>{{report.status}} · {{report.metrics.Mapped}} / {{report.metrics.Eligible}} structural mappings · {{'Approved' if lesson.approved else 'Private, pending review'}}</p>
+{{links(current.id)}}
+{% for row in alignment %}<div class="f-grid"><div><p>{{row.en or 'English missing'}}</p></div><div lang="or"><p>{{row.odia or 'Odia missing'}}</p></div></div>
+{% if row.shared %}<p>{{row.shared}}</p>{% endif %}<small>Revision {{row.version}} · {{'Translation reviewed' if row.reviewed else 'Translation unreviewed'}} · {{row.issues|join(' · ')}}</small><hr>
+{% else %}No applied teaching blocks. Check <a href="/results">Generated Content</a> for pending candidates.{% endfor %}</section>
+<details><summary>Quality checks and evidence</summary>{{metrics(report.metrics)}}{% for i in report.issues %}<p>{{i}}</p>{% endfor %}{% for e in report.exceptions %}<p>{{e.severity}} · {{e.category}} · page {{e.num}} × {{e.n}}</p>{% endfor %}</details>
+<details><summary>Pair editions and manage glossary</summary>
+{% for p in pairs %}<p><a href="/library?read={{p.counterpart}}">Corresponding chapter</a> · Review unmatched sections</p>{% endfor %}
+<form data-factory="pair">{{hidden('cid',current.id)}}<label>Corresponding edition<select name="other">{% for c in chapters if c.book!=current.book %}<option value="{{c.id}}">{{c.title}} · {{c.en or c.odia}}</option>{% endfor %}</select></label><button>Pair for review</button></form>
+{% for t in terms %}<p>{{t.en}} → {{t.odia}} · v{{t.version}}</p>{% endfor %}
+<form data-factory="term">{{hidden('cid',current.id)}}<div class="f-grid">{{field('en','English term')}}{{field('odia','Odia term')}}{{field('definition','Definition')}}{{field('notes','Context',required=false)}}{{field('source','Source reference')}}</div>
+<label><input name="reviewed" type="checkbox"> I reviewed this term against the source</label><button>Save glossary revision</button></form></details>
+{% else %}
+<section><form method="get"><div class="f-grid">{{field('q','Search lesson and evidence',params.q,'search',false)}}
+{% for k in ['curriculum','grade','subject','language','edition'] %}<label>{{k|title}}<select name="{{k}}"><option value="">All</option>{% for v in books|map(attribute=k)|unique if v %}<option {{'selected' if v|string==params[k]}}>{{v}}</option>{% endfor %}</select></label>{% endfor %}
+<label>Book<select name="id"><option value="">All</option>{% for b in books %}<option value="{{b.id}}" {{'selected' if b.id|string==params.id}}>{{b.title}}</option>{% endfor %}</select></label>
+{{pick('status','Status',['','Downloaded','Prepared','Drafts','Partial','Reviewed','Approved','Translated','Translation pending','Attention'],params.status)}}</div><button>Search library</button></form></section>
+{% for g in groups %}<section><small>{{g.book.curriculum}} / Class {{g.book.grade}} / {{g.book.subject}} · {{g.book.language}} · {{g.book.edition}} {{g.book.year}}</small>
+<h2>{{g.book.title}}</h2><p>{{g.chapters|length}} matching chapters · Latest revision {{g.updated or '—'}} UTC</p>{{metrics(g.counts)}}
+{% for c in g.chapters %}<details><summary>{{c.number}} · {{c.en or c.odia}} · {{c.report.status}}</summary>{{links(c.id)}}
+<div class="bar">{% for d in c.docs %}<a href="/factory/pdf/{{d.id}}">Source PDF</a><a href="/inspector?doc={{d.id}}">Compare textbook</a>{% endfor %}
+{% if c.latest %}<a href="/results?call={{c.latest}}&view=chapter">Continuous reader</a>{% endif %}
+{% for task in ['Lesson','Translate','Practice','Revision','Teacher resources'] %}<a href="/factory/new?book={{g.book.id}}&cid={{c.id}}&task={{task|urlencode}}">{{'Generate missing' if task=='Lesson' else task}}</a>{% endfor %}</div>
+{% for v in c.versions %}<a href="/history/{{v.id}}">Revision {{v.version}} · {{v.created}}</a> {% endfor %}</details>{% endfor %}</section>
+{% else %}<section>No matching chapters. <a href="/acquire">Add sources</a> or clear library filters.</section>{% endfor %}{% endif %}
