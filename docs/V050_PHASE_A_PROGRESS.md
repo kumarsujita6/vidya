@@ -119,3 +119,8 @@ Local commit label `Studio 0.5 V - Recheck evidence and budgets at dispatch and 
 Added tests/test_factory.py. 23 new tests and 4 existing Unicode tests passed, then 4 further tests passed, including continuation and revocation after reservation. Initial UTF-8 check caught BOMs on new assets, fixed and reran. Use pytest tests to avoid private recovery directories.
 
 Local commit label `Studio 0.5 W - Exercise production safeguards with fixtures and fake clocks`. Next X.
+
+### X · Simulate a textbook and stress a hundred chapter queue
+Added tests/test_factory_book.py. Both simulations passed in 22.95 s. 12 chapters, 10 done including prior approval, 1 OCR block and 1 ambiguous with local recovery. Attention after 14 mock requests including 3 continuation attempts and rate retry. No resend of interrupted work. 99 of 100 prepared, one scan blocked. Local fixture acquisition only.
+
+Local commit label `Studio 0.5 X - Simulate a textbook and stress a hundred chapter queue`. Next Y.
