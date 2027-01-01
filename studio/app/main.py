@@ -493,7 +493,7 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
         if op=="ai_setup":
             planner.save(db,f)
         elif op=="ai_prompt":
-            require(f["mode"] in planner.MODES and f["body"].strip(),"Provide a valid teaching prompt.")
+            require(f["mode"] in [*planner.MODES,"Textbook Master"] and f["body"].strip(),"Provide a valid teaching prompt.")
             db.add("prompt_versions",mode=f["mode"],body=f["body"])
         else:
             planner.prepare(db,cid,f["starts"])

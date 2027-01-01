@@ -81,7 +81,11 @@ def packet(db, key, mode=None, only=None, regenerate=False):
         r for r in json.loads(task["snapshot"]) if only is None or r["sourceId"] in only
     ]
     require(rows, "Empty evidence")
-    body = planner.template(db, mode)
+    from . import profiles
+    from .compile_lesson import teaching_brief
+    prefs={**prefs,"mode":mode}
+    book=db.get("books",db.get("chapters",task["chapter"])["book"])
+    body = teaching_brief(db,prefs,profiles.resolve(prefs,book,prefs["language"]))
     manifest = json.loads(task["manifest"])
     assets = {}
     seen_visual_groups: set[int] = set()

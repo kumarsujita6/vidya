@@ -5,3 +5,5 @@ Branch feature/vidya-textbook-master-v0.4.4 from af4eed9. Resume at the first un
 - A | Verify consistent backup and trace interleaved PDF labels across task boundaries in private audit
 
 - B | Version teaching depth, audience and resource preferences in immutable plan fingerprints
+
+- C | Compile editable classroom prompt with version history and explicit continuation semantics

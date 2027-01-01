@@ -51,8 +51,14 @@ def save(db, f):
     )
 
 
+def brief_name(prefs):
+    if prefs["mode"]==MODES[0] and prefs.get("profile",{}).get("profile_id","Textbook Master")!="Teacher Master":
+        return "Textbook Master"
+    return prefs["mode"]
+
+
 def template(db, mode):
-    require(mode in MODES, "Unknown prompt")
+    require(mode in [*MODES,"Textbook Master"], "Unknown prompt")
     saved = db.rows(
         "select body from prompt_versions where mode=? order by id desc limit 1", mode
     )
@@ -140,15 +146,17 @@ def prepare(db, cid, starts):
 
 def context(db, cid):
     prefs = settings(db)
-    body = template(db, prefs["mode"])
+    name=brief_name(prefs)
+    body = template(db, name)
     return {
         "prefs": prefs,
         "depths":profiles.DEPTHS,"options":profiles.OPTIONS,"resources":profiles.RESOURCES,
         "modes": MODES,
+        "brief_name":name,
         "brief": body,
         "brief_id": digest(body)[:10],
         "prompt_history": db.rows(
-            "select * from prompt_versions where mode=? order by id desc", prefs["mode"]
+            "select * from prompt_versions where mode=? order by id desc", name
         ),
         "starts": plan(db, cid) if cid else "",
         "sources": pipeline.eligible(db, cid) if cid else [],
