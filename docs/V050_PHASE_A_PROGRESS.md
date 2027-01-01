@@ -14,3 +14,8 @@ Local commit label `Studio 0.5 A - Audit workspace and record integration bounda
 Added app/factory models for scope, teaching profile, schedule and budget. Fixed direct model comes from the existing adapter. No transport changes.
 
 Local commit label `Studio 0.5 B - Define immutable factory plans and bounded presets`. Next C.
+
+### C · Migrate to transactional schema nine
+Changed migrations.py and factory/schema.sql. Jobs, chapter work/checkpoints, grants, attempts, events, lease, backups, glossary, pairs and changes. Verified fresh, private copy 8→9 and reopened 9, integrity OK, zero FK failures, 7,889 stream events retained.
+
+Local commit label `Studio 0.5 C - Migrate to transactional schema nine`. Next D.
