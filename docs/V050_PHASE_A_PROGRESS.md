@@ -69,3 +69,8 @@ Local commit label `Studio 0.5 L - Bind consent to the immutable plan and final 
 Added factory/execution.py. Dynamic re-planning excludes existing candidates, applies only new compatible first drafts, keeps translations and replacements for review. Local recovery first, unresolved output cannot finish as complete.
 
 Local commit label `Studio 0.5 M - Execute evidence generation and targeted continuations`. Next N.
+
+### N · Consolidate structural quality and human review signals
+Added factory/quality.py. Existing reader heuristics plus applied draft metrics and open exception groups. No academic score or automatic approval.
+
+Local commit label `Studio 0.5 N - Consolidate structural quality and human review signals`. Next O.
