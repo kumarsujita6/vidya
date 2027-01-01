@@ -1,3 +1,9 @@
+# Studio 0.4.0 · H verified
+
+Six focused export tests passed. All three existing JSON fixtures validated. Android Gradle offline build passed, lint 0 errors / 18 advisories. Fresh JVM run 19 passed including production importer. Android runtime unchanged.
+
+Next · I · full regression, code quality, migration and dashboard checks, documentation
+
 # Studio 0.4.0 · G verified
 
 Six focused coverage, repair, approval and route tests passed. Quality warnings are advisory. Replacing approved content requires separate confirmation.

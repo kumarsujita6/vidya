@@ -365,6 +365,7 @@ def export(db, cid, mode):
             for block in r["blocks"]
         ],
     }
+    validate_export(payload,mode=="approved")
     data = encode(payload)
     filename = f"{cid}-r{revision}-{mode}.json"
     with (db.root / "exports" / filename).open("xb") as out:
@@ -436,3 +437,20 @@ def quality_dashboard(db):
             "android_rendering": f"{android_ready_figs} / {figures_count} figures prepared" if figures_count else "Text-ready (no figures)",
         },
     }
+
+def validate_export(payload,bilingual):
+    """Final Android boundary. Check migrated data too, independently of input screens."""
+    import re
+    cid=payload["id"]
+    require(re.fullmatch("[a-z][a-z0-9_]*",cid) and cid not in ("resume","mixtures","factors_multiples"),"Reserved or malformed Android chapter ID.")
+    require(payload["schemaVersion"]==1 and 1<=payload["revision"]<=2147483647 and 1<=payload["grade"]<=12,"Check version, revision and grade.")
+    require(payload["title"] and all(k in ("en","or") and v.strip() for k,v in payload["title"].items()),"Invalid title.")
+    require(payload["curricula"] and all(x.strip() for x in [*payload["curricula"],payload["book"],payload["subject"]]),"Incomplete Android metadata.")
+    copies=[]
+    for index,b in enumerate(payload["blocks"],1):
+        require(b["order"]==index and 1<=b["sourceRevision"]<=2147483647 and b["translationStatus"] in ("approved","review_required","missing"),"Invalid block order or revision.")
+        if bilingual:
+            require(len(payload["title"])==len(b["content"])==2 and b["translationStatus"]=="approved","Check bilingual approval.")
+        copies.append({**{k:v for k,v in b.items() if k not in ("order","sourceRevision","translationStatus")},"sourceIds":[index]})
+    validate_response(dump({"taskId":1,"chapterId":cid,"blocks":copies}),
+                      {"id":1,"chapter":cid,"sources":dump(list(range(1,len(copies)+1)))})

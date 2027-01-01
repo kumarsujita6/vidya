@@ -102,3 +102,27 @@ def test_quality(ready):
         flags=q.assess(u,response(u))
         assert any("missing" in s for s in flags)
         assert any("visual" in s for s in flags)
+
+def test_generated_android_export(ready):
+    with ready.transaction(True) as db:
+        planner.save(db,{**planner.settings(db),"language":"both"})
+        key=q.packet(db,1)
+        u=db.get("ai_units",key)
+        data=response(u)
+        data.update(language="both",blocks=json.loads(db.get("drafts",1)["response"])["blocks"])
+        for b in data["blocks"]:
+            b.update(origin="source",visualRefs=[])
+            b.setdefault("correct",None)
+            b.setdefault("shared",None)
+            for copy in b["content"].values():
+                copy.setdefault("choices",[])
+                copy.setdefault("rows",[])
+        q.receive(db,u,dump(data))
+        q.apply(db,key,False)
+        eid=q.pipeline.export(db,demo.CID,"draft")
+        exported=json.loads((db.root/"exports"/db.get("exports",eid)["filename"]).read_text(encoding="utf8"))
+        original=json.loads((planner.ROOT/"sand_and_salt.json").read_text(encoding="utf8"))
+        original["revision"]+=1
+        for block in original["blocks"]:
+            block["sourceRevision"]+=1
+        assert exported==original

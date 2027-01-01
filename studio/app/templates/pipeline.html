@@ -50,5 +50,5 @@
 {% else %}
 <section><h2>{{c.en or c.odia}}</h2><p>Android v0.2.0 · {{r.blocks|length}} blocks · {{'Approved for export' if r.approved else 'Private draft only'}}</p>
 <form action="export" class="bar">{{hidden('chapter',cid)}}<label>Export type<select name="mode"><option value="draft">Private testing draft</option>{% if r.approved %}<option value="approved">Teacher approved</option>{% endif %}</select></label><button>Export Android JSON</button><a href="/coverage?cid={{cid}}">Review readiness</a></form></section>
-<section><h2>Export history</h2><small>{{root}}\exports</small>{% for e in exports %}<div class="row"><a href="/download/{{e.id}}">{{e.filename}}</a> · {{e.bytes}} bytes<small>{{e.created}} UTC</small></div>{% else %}<p>No exports yet.</p>{% endfor %}</section>{{preview()}}
+<section><h2>Export history</h2><p>Android 0.2.0 displays figure references and plain expressions. Images, advanced notation and Studio evidence stay in the workspace. Limit 2 MiB UTF-8.</p><small>{{root}}\exports</small>{% for e in exports %}<div class="row"><a href="/download/{{e.id}}">{{e.filename}}</a> · {{e.bytes}} bytes<small>{{e.created}} UTC</small></div>{% else %}<p>No exports yet.</p>{% endfor %}</section>{{preview()}}
 {% endif %}
