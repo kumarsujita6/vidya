@@ -3,7 +3,7 @@
 import json
 import re
 
-from . import partials, pipeline, profiles, responses
+from . import partials, pipeline, profiles, quality, responses
 from .database import dump
 
 
@@ -144,6 +144,12 @@ def context(db, result, params):
         [sections[t["id"]] for t in ordered if t["id"] in sections] if full else current
     )
     return {
+        "quality_report": quality.report(
+            db,
+            cid,
+            [sections[t["id"]] for t in ordered if t["id"] in sections],
+            book["grade"],
+        ),
         "reading": notes,
         "full": full,
         "reader_book": book,

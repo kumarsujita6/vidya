@@ -430,6 +430,12 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
         require(mode_val == "" or mode_val in eligibility.PROCESSING_MODES, "Invalid processing mode.")
         db.update_row("books", key, processing_mode=mode_val)
         return f.get("back") or "/books"
+    if op=="quality_settings":
+        for name,low,high in (("reader_wpm",50,400),("sentence_limit",8,100)):
+            value=int(f[name])
+            require(low<=value<=high,f"Choose {low} to {high}.")
+            eligibility.set_pref(db,name,str(value))
+        return f"/results?call={int(f['call'])}#quality"
     if op == "prepare_chapter":
         target_cid = cid or f.get("cid", "")
         require(target_cid, "Select a chapter to prepare.")

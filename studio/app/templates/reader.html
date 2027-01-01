@@ -6,6 +6,15 @@
 <a class="btn {{'light' if not full}}" href="/results?call={{r.id}}&amp;view=chapter">Full chapter</a>
 {% for n in reading %}<a href="#lesson-{{loop.index}}">§ {{n.key}}</a>{% endfor %}</div>
 {% if incomplete or full and available_count<chapter_total %}<p class="reader-warning">Some source material requires continuation or review.</p>{% endif %}
+<details id="quality"><summary>Chapter coverage and local quality indicators</summary>
+<p>Latest available core sections. Source links do not prove complete meaning or academic accuracy. Counts use text fields across displayed languages. All flags are heuristic.</p>
+<div class="grid">{% for name,value in quality_report.metrics.items() %}<div><small>{{name}}</small> <strong>{{value}}</strong></div>{% endfor %}</div>
+<p>Outstanding IDs · {{quality_report.unresolved|join(', ') or 'none reported'}}</p>
+<p>Unmapped IDs · {{quality_report.missing|join(', ') or 'none'}}</p>
+{% for issue in quality_report.issues %}<p>{{issue}}</p>{% endfor %}
+<form class="bar" action="quality_settings">{{hidden('call',r.id)}}{{field('reader_wpm','Words per minute',quality_report.speed,'number')}}{{field('sentence_limit','Flag sentences longer than',quality_report.threshold,'number')}}<button>Update indicators</button></form>
+<a href="/ai?cid={{r.chapter}}#batch-preview">Preview unfinished sections or choose Missing Content Repair for applied drafts</a>
+</details>
 {% if reading %}
 <div class="reading-tools">
 <input type="search" id="lessonSearch" aria-label="Search within lesson" placeholder="Find in lesson">

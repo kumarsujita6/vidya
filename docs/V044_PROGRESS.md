@@ -17,3 +17,5 @@ Branch feature/vidya-textbook-master-v0.4.4 from af4eed9. Resume at the first un
 - G | Isolate optional resources and audit output from core teaching and Android exports
 
 - H | Add continuous classroom reader with local figures, source comparison and reversible filters
+
+- I | Report structural coverage, outstanding evidence and configurable local quality indicators
