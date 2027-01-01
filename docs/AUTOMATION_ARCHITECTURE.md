@@ -1,3 +1,7 @@
+## 0.4.3 implementation update
+
+See the [direct provider guide](V043_CHATGPT_INTEGRATION.md). Generation operates at chapter scope, with one active request and one request per session by default. Local preparation still supports entire books. Grouping creates new external request boundaries without rewriting academic tasks. Planning and authentication never initiate lesson generation. Only an explicit run queues checked requests. Interrupted submissions require reconciliation. Partial validated responses retain complete sections as independent review candidates. No approved export can bypass the existing teacher gate.
+
 # VIDYA Studio v0.4.1 — End-to-End Automation Architecture
 
 **Date:** 2027-01-01  

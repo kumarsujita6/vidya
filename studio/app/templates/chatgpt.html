@@ -4,7 +4,7 @@
 {% if provider=='openai_siwc' %}
 <div class="between"><strong>{{'Using ChatGPT plan' if connected else 'Plan disconnected'}}</strong><a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Manage usage ↗</a></div>
 <p>Free local Studio uses your plan for authorized requests. Check ChatGPT settings and disable app credit use before testing. Your account label, registration and session are kept locally with {{'Windows DPAPI' if persistent else 'memory-only storage'}}. Disconnect clears local tokens and requests revocation. Your registration remains for reconnection.</p>
-{% if auth_notice %}<p role="status">{{auth_notice}}</p>{% endif %}
+{% if auth_notice|trim %}<p role="status">{{auth_notice}}</p>{% endif %}
 {% if welcome %}<dialog id="welcomePlan"><h2>You’re using your ChatGPT plan</h2><p>Eligible requests use your ChatGPT allowance. Manage app limits in <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">ChatGPT settings</a>.</p><form action="plan_welcome">{{hidden('chapter',cid)}}<button>Got it</button></form></dialog>{% endif %}
 {% if authorizing %}<form action="plan_abort">{{hidden('chapter',cid)}}<button>Cancel sign-in</button></form>
 {% else %}
@@ -13,6 +13,7 @@
 <button class="siwc" data-oai-siwc-button>Continue with ChatGPT</button></form>
 {% if account %}{% for op,label in [('plan_refresh','Refresh available models'),('plan_disconnect','Disconnect account')] %}<form action="{{op}}">{{hidden('chapter',cid)}}{{hidden('ref',account)}}<button class="light">{{label}}</button></form>{% endfor %}{% endif %}</div>
 {% endif %}
+{% for r in unsettled %}<form action="plan_reconcile">{{hidden('chapter',cid)}}{{hidden('key',r.id)}}<label><input type="checkbox" required name="checked"> I checked usage for interrupted request #{{r.id}}. Another attempt may consume allowance again.</label><button>Allow manual retry</button></form>{% endfor %}
 {% if not available %}<p>Astra access unconfirmed. Sign in and refresh models to enable generation. You can preview batches offline.</p>{% endif %}
 {% if catalogue %}<details><summary>Account models · {{catalogue|length}}</summary>{% for m in catalogue %}<p>{{m.name}} · <code>{{m.slug}}</code> · {{'Text, images and structured output' if m.slug==astra else 'Unavailable under academic model policy'}}</p>{% endfor %}</details>{% endif %}
 <form action="plan_config" class="grid">{{hidden('chapter',cid)}}
@@ -41,7 +42,7 @@
 {% if p.unseen %}<p class="error">Visual verification needed for {{p.unseen|join(', ')}}</p>{% endif %}
 {% if r.detail %}<p>{{r.detail}}</p>{% endif %}
 {% if r.state=='Rate limited' %}<a class="btn" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a>{% endif %}
-{% if r.state=='Ambiguous' %}<form action="plan_reconcile">{{hidden('chapter',cid)}}{{hidden('key',r.id)}}<label><input name="checked" type="checkbox" required> I checked usage and understand retry may consume allowance again.</label><button>Allow manual retry</button></form>{% endif %}
+
 <details><summary>Review exact prompt and evidence</summary><pre>{{p.instructions}}</pre><pre>{{dump(loads(p.prompt))}}</pre>
 {% for name,d in p.images.items() %}<a href="/plan-image/{{r.id}}/{{name}}" target="_blank" rel="noreferrer">{{name}} · {{d.size}} bytes</a> {% endfor %}
 {% if ui_mode=='ADVANCED' %}<p>Request {{r.fingerprint}} · Prompt {{p.version}} · {{r.config.format}}</p>{% endif %}</details>
@@ -52,8 +53,8 @@
 <p id="planCount" role="status">0 selected</p><label><input type="checkbox" required name="consent"> Send only the checked requests for this chapter to OpenAI through ChatGPT · {{astra}} · {{direct.effort}}. I authorize this bounded background run using my plan. I checked rights and excluded children's personal data.</label>
 <button>Generate selected / resume</button></form>{% endif %}
 {% endif %}
-{% if plan_busy %}<p id="liveAI" role="status">Session running</p><div class="bar">{% for op,label in [('plan_pause','Pause after current'),('plan_cancel','Cancel run')] %}<form action="{{op}}">{{hidden('chapter',cid)}}<button>{{label}}</button></form>{% endfor %}</div>{% endif %}
 </section>{% endif %}
+{% if plan_busy %}<section><p id="liveAI" role="status">Session running</p><div class="bar">{% for op,label in [('plan_pause','Pause after current'),('plan_cancel','Cancel run')] %}<form action="{{op}}">{{hidden('chapter',cid)}}<button>{{label}}</button></form>{% endfor %}</div></section>{% endif %}
 <section id="usage"><h2>AI Usage</h2><p>Direct ChatGPT · Latest {{plan_usage|length}} attempts. A dash means unavailable. Cached and reasoning counts are included in input and output respectively.</p>
 <div class="usage-scroll"><table><thead><tr><th>Request</th><th>Model / effort</th><th>State</th><th>Est.</th><th>Input</th><th>Cached</th><th>Output</th><th>Reasoning</th><th>Total</th><th>Seconds</th><th>Retry</th></tr></thead><tbody>
 {% for a in plan_usage %}{% set u=loads(a.usage) %}<tr><td>{{a.kind}} #{{a.call_id}}</td><td>{{loads(a.prefs).model}} · {{loads(a.prefs).effort}}</td><td>{{a.state}} · {{a.detail}}</td><td>{{a.estimate or '—'}}</td>{% for k in ['input','cached','output','reasoning','total'] %}<td>{{u.get(k,'—')}}</td>{% endfor %}<td>{{a.duration if a.duration!=none else '—'}}</td><td>{{a.retry}}</td></tr>{% endfor %}</tbody></table></div>

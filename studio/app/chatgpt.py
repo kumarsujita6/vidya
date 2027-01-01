@@ -147,7 +147,10 @@ class OpenAIChatGPTProvider:
 
     def submit(self, ref, options, stop):
         body = self.build(ref, **options)
-        token = self.auth.token(ref)
+        try:
+            token = self.auth.token(ref)
+        except ValueError as exc:
+            raise Issue(str(exc)) from None
         if stop.is_set():
             raise Issue("Cancelled before submission.", "Cancelled")
         headers = {"Authorization": "Bearer " + token, "Accept": "text/event-stream"}

@@ -8,8 +8,8 @@ One application module with manual construction in LibraryModel. MainActivity ho
 
 For more chapters, load a compact catalog first, pass chapter and block IDs to destinations, scope queries per chapter and decode only the selected chapter. Keep edition mappings separate from translations. Introduce additional modules only when dependency boundaries or build costs justify them.
 
-# Studio architecture (v0.4.0)
-Studio is a separate local Python/FastAPI single-user workspace (`studio/app/`) backed by private SQLite (`PRAGMA user_version = 4`) with consistent online backups (`migrations.py`). Optional generation is isolated from Android. Studio preserves strict Android v0.2.0 export compatibility (`studio/ANDROID_CONTRACT.md`).
+# Studio architecture (v0.4.3)
+Studio is a separate local Python/FastAPI single-user workspace (`studio/app/`) backed by private SQLite (`PRAGMA user_version = 6`) with consistent online backups (`migrations.py`). Optional generation is isolated from Android. Studio preserves strict Android v0.2.0 export compatibility (`studio/ANDROID_CONTRACT.md`).
 
 - `providers.py` defines `TextbookProvider`, `SourceRegistry`, `EditionResolver`, `CatalogueService`, and live official `NcertProvider` discovery (OS TLS verification, 24h SQLite cache).
 - `downloader.py` implements `DownloadService` with HTTPS/host allowlist, hop-by-hop redirect & SSRF validation, rate limiting, concurrency cap, HTTP `Range` pause/resume, PDF/HTML checks, SHA-256 deduplication, atomic completion, and restart recovery.
@@ -26,3 +26,9 @@ Studio is a separate local Python/FastAPI single-user workspace (`studio/app/`) 
 - `visual_intelligence.py`: bbox IoU/containment, Pillow 64-bit perceptual average hash, QR detection, cross-page background/watermark detection, and seamless raster tile grouping (`<= 0.35%` edge gap) into canonical `visual_groups` without removing raw `figures` rows.
 - `auto_prep.py`: `POLICY_VERSION = "v0.4.2-p1"` deterministic `SourceClassifier` (reversible print-metadata exclusions with hard definition/body guards), `EvidenceEvaluator`, `ExceptionDetector` (13 categories, page-level coordinate defect consolidation, faux-bold doubled-glyph warning), conservative `virtual_groups` (within-page + cross-page continuations preserving original item IDs), one-click `prepare_chapter`, and checkpointed resumable `book_jobs`.
 - `packages.py`: deterministic checksummed compact local evidence packages (`evidence_packages`) excluding repeated watermarks, non-academic visuals, and coding-agent instructions.
+
+## Direct generation
+
+- `chat_auth.py` owns host identity, per-registration sessions, callback verification, protected storage and refresh. `chatgpt.py` owns the account catalogue, bounded HTTP stream and reported counters. Its only inference path is the OAuth plan route.
+- `compile_lesson.py` and `recovery.py` validate current source revisions and derive text suggestions and group crops without overwriting private evidence. `batching.py` estimates compatible groups. `academic.py` expands compact section responses for validation through `ai_queue.py`.
+- `plan_queue.py` shares the single teaching executor and human review workflow. SQLite v6 adds `plan_calls` for checksummed previews, selection and states and `plan_attempts` for private submission diagnostics. On restart queued calls pause and running calls require owner reconciliation. No token enters SQLite.

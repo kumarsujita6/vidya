@@ -1,50 +1,24 @@
-# Studio 0.4.3 · H
+# Studio 0.4.3 · I
 
-Schema 6 temporary migration preserved all counts. Direct plan UI, usage, bounded sessions, review and private export passed 5 synthetic queue tests plus 17 existing AI/preparation regressions. CLI separate and Astra pinned. No live inference.
+Verified branch `feature/vidya-chatgpt-v0.4.3` from `527bb63`. Android stays 0.2.0. [Connection guide, audit and limitations](V043_CHATGPT_INTEGRATION.md).
 
-Next · I · verify real migration, regression, dashboard, guides and handoff
+- Added isolated ChatGPT plan authorization and inference, direct request planning, recovery evidence, bounded queue, usage, UI and tests under `studio/`. No live authentication, inference, textbook submission or billing. No private files committed.
+- 97 pytest passes including 75 existing tests, one upstream TestClient deprecation warning. Ruff, Node syntax and browser handler tests passed. Three original exports validated. Offline Gradle unit, lint and debug assembly succeeded with cached Android tasks (19 JVM results, 0 lint errors, 18 warnings).
+- Verified SQLite 5 to 6 on disposable and live copies. Integrity and existing counts match `studio/workspace/database/backups/studio-pre-v6-20270101T065613Z.sqlite3`. Local server on port 8765. HTTP 200 for 21 routes and HTTP 403 on cross-origin mutation. Edge confirmed the disconnected UI on disposable data. Input contention blocked the preview click. The preview route and rendered pilot plan were checked separately.
+- Measured offline planning only. 14 sections yield 8 Balanced calls with 16 attachments. Live Astra availability, supported plan options and token usage remain unverified.
 
-# Studio 0.4.3 · G
+Next · Owner initiates first sign-in and one direct smoke test after reviewing app credit settings. Resolve flagged evidence and rights before one teaching request.
 
-Four compiler/recovery tests passed. All 11 secondary tiles recovered in four projected group crops. Two repeated masks on eight pages. Figure 14 shows a caterpillar on a leaf. Item 126 has 267 coincident glyphs. Page 7 has 20 off-page runs, 19 unique page-6 matches and one ligature mismatch. All warnings retained.
+## 0.4.3 checkpoint evidence
 
-Next · H · persistent direct queue, explicit consent, usage and UI
-
-# Studio 0.4.3 · F
-
-Planner and fingerprint test passed. Read-only pilot preview maps 14 sections to 8 Balanced requests before recovery. Estimates only.
-
-Next · G · verify tile unions, backgrounds and extraction warnings locally
-
-# Studio 0.4.3 · E
-
-Checksum, source eligibility, compact prompt and image checks passed on two synthetic tests. Recheck canonical tiles in G.
-
-Next · F · adaptive grouping and fingerprints
-
-# Studio 0.4.3 · D
-
-Six focused stream and partial validation tests passed. Terminal completion with the selected model is mandatory. No provider reasoning stored.
-
-Next · E · compact prompt compiler and validated evidence
-
-# Studio 0.4.3 · C
-
-Account-scoped /models discovery, Astra-only builder and explicit request allowlist. Mock catalogue, model and effort checks passed.
-
-Next · D · streamed completion and structured validation
-
-# Studio 0.4.3 · B
-
-Dedicated loopback listener, OAuthlib PKCE, PyJWT verification, DPAPI with memory fallback and account lifecycle. 3 mock tests and Ruff passed.
-
-Next · C · account catalogue and allowlisted direct client
-
-# Studio 0.4.3 · A
-
-Official SIWC contract checked. Python dependency check passed. Schema 5 integrity OK, backup studio-v043-start-20270101T064028Z.sqlite3. No live sign-in or generation.
-
-Next · B · local OAuth and protected credentials
+- A · Official SIWC contract checked. Python dependency check passed. Schema 5 integrity OK, backup studio-v043-start-20270101T064028Z.sqlite3. No live sign-in or generation.
+- B · Dedicated loopback listener, OAuthlib PKCE, PyJWT verification, DPAPI with memory fallback and account lifecycle. 3 mock tests and Ruff passed.
+- C · Account-scoped /models discovery, Astra-only builder and explicit request allowlist. Mock catalogue, model and effort checks passed.
+- D · Six focused stream and partial validation tests passed. Terminal completion with the selected model is mandatory. No provider reasoning stored.
+- E · Checksum, source eligibility, compact prompt and image checks passed on two synthetic tests. Recheck canonical tiles in G.
+- F · Planner and fingerprint test passed. Read-only pilot preview maps 14 sections to 8 Balanced requests before recovery. Estimates only.
+- G · Four compiler/recovery tests passed. All 11 secondary tiles recovered in four projected group crops. Two repeated masks on eight pages. Figure 14 shows a caterpillar on a leaf. Item 126 has 267 coincident glyphs. Page 7 has 20 off-page runs, 19 unique page-6 matches and one ligature mismatch. All warnings retained.
+- H · Schema 6 temporary migration preserved all counts. Direct plan UI, usage, bounded sessions, review and private export passed 5 synthetic queue tests plus 17 existing AI/preparation regressions. CLI separate and Astra pinned. No live inference.
 
 # Studio 0.4.2 · Dual-track automatic preparation & Needs Attention
 

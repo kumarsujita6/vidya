@@ -21,7 +21,7 @@ from .database import dump, require
 from .processing import preference
 
 READY = ("Prepared", "Paused", "Cancelled", "Rate limited", "Failed", "Incomplete")
-PROVIDERS = {chatgpt.PROVIDER: "ChatGPT", "codex": "Codex CLI", "manual": "Manual"}
+PROVIDERS = {chatgpt.PROVIDER: "ChatGPT", "codex": "Codex CLI", "manual": "Manual only"}
 
 
 def selected(db):
@@ -129,7 +129,9 @@ def sections_for(db, call):
     ]
     check = batching.plan(db, sections, prefs, call["account"])
     require(
-        len(check) == 1 and check[0]["fingerprint"] == call["fingerprint"],
+        len(check) == 1
+        and check[0] == plan
+        and check[0]["fingerprint"] == call["fingerprint"],
         "Evidence, instructions or draft changed. Preview again.",
     )
     return sections
@@ -164,6 +166,7 @@ def adopt(db, call, sections, text):
             expected = {r["sourceId"] for r in s["rows"]}
             if p["mode"] != "Academic Verification":
                 require(mapped == expected, "Missing sources")
+            data["findings"].extend(academic.audit(s["data"], data["blocks"]))
             uid = db.add(
                 "ai_units",
                 task=key,
@@ -173,7 +176,12 @@ def adopt(db, call, sections, text):
                 prompt=p["instructions"] + "\n" + p["prompt"],
                 checksum=planner.digest(call["fingerprint"] + ":" + str(key)),
                 assets=dump(s["assets"]),
-                selection=dump(s["rows"]),
+                selection=dump(
+                    [
+                        {k: v for k, v in row.items() if k not in ("notes", "evidence")}
+                        for row in s["rows"]
+                    ]
+                ),
                 base=s["base"],
                 provider="ChatGPT",
             )
@@ -255,6 +263,11 @@ class Sessions:
             "available": connected
             and any(m["slug"] == chatgpt.ASTRA for m in self.auth.models),
             "plan_calls": calls,
+            "unsettled": db.rows(
+                "select id from plan_calls where state='Ambiguous' and account=? and chapter in (?, '')",
+                ref,
+                cid,
+            ),
             "plan_busy": active(db),
             "plan_usage": usage,
             "provider": selected(db),
@@ -281,6 +294,13 @@ class Sessions:
         )
         batch = uuid4().hex
         if smoke:
+            require(
+                not db.rows(
+                    "select id from plan_calls where kind='Smoke' and state='Ambiguous' and account=?",
+                    ref,
+                ),
+                "Check interrupted smoke test usage first.",
+            )
             fp = planner.digest("smoke" + ref + f["once"])
             require(
                 not db.rows("select id from plan_calls where fingerprint=?", fp),
@@ -304,6 +324,12 @@ class Sessions:
                 "Select requests within the session maximum.",
             )
             seen = set()
+            ambiguous = set()
+            for pending in db.rows(
+                "select packet from plan_calls where state='Ambiguous' and chapter=?",
+                cid,
+            ):
+                ambiguous.update(json.loads(pending["packet"])["keys"])
             for key in keys:
                 call = db.get("plan_calls", key)
                 p = json.loads(call["packet"])
@@ -316,6 +342,10 @@ class Sessions:
                     and json.loads(call["prefs"]) == prefs
                     and not p["over"],
                     "Refresh plan. Request stale, completed or over budget.",
+                )
+                require(
+                    not ambiguous.intersection(p["keys"]),
+                    "Reconcile earlier interrupted requests first.",
                 )
                 for task in p["keys"]:
                     require(

@@ -53,6 +53,12 @@ def login(tmp_path):
         auth.begin(ref, lambda u: urls.append(u) or True)
         s = auth.pending
         q = parse_qs(urlsplit(urls[0]).query)
+        assert (
+            q["resource"] == [a.API]
+            and q["nonce"] == [s.nonce]
+            and q["scope"] == [a.SCOPES]
+        )
+        assert q["redirect_uri"] == [s.uri] and q["state"] == [s.state]
         assert q["code_challenge_method"] == ["S256"] and q["client_id"] == (
             [client] if ref else [a.NEW]
         )
@@ -240,3 +246,68 @@ def test_partial():
     assert list(unpack("```json\n" + data + "\n```", [1, 2])) == [1]
     with pytest.raises(ValueError):
         unpack(data, [2, 1])
+
+
+def test_mock_responses_http(login):
+    auth, attempt, _ = login
+    assert call(attempt()) == 200
+    ref = auth.vault.selected
+    auth.models = [{"slug": g.ASTRA, "name": "Astra"}]
+    calls = []
+
+    def fake(req):
+        calls.append(req.method)
+        assert (
+            str(req.url) == a.API + "/responses"
+            and req.headers["authorization"] == "Bearer synthetic-bearer"
+        )
+        assert set(json.loads(req.content)) == g.ALLOWED
+        value = {
+            "model": g.ASTRA,
+            "status": "completed",
+            "output": [
+                {"type": "reasoning"},
+                {
+                    "type": "message",
+                    "content": [{"type": "output_text", "text": '{"answer":5}'}],
+                },
+            ],
+            "usage": {"input_tokens": 25, "output_tokens": 5},
+        }
+        return httpx.Response(
+            200,
+            text="\n".join(events("response.completed", value)) + "\n",
+            headers={"content-type": "text/event-stream"},
+        )
+
+    auth.http = httpx.Client(transport=httpx.MockTransport(fake))
+    provider = g.OpenAIChatGPTProvider(auth)
+    cfg = {
+        "model": g.ASTRA,
+        "effort": "low",
+        "instructions": "JSON only",
+        "prompt": g.SMOKE,
+        "images": {},
+        "schema": g.SMOKE_SCHEMA,
+    }
+    text, usage = provider.submit(ref, cfg, Event())
+    assert json.loads(text) == {"answer": 5} and usage == {"input": 25, "output": 5}
+    with pytest.raises(TypeError):
+        provider.submit(ref, {**cfg, "temperature": 0}, Event())
+    assert calls == ["POST"]
+
+
+def test_scope_denial_and_expired_attempt(login):
+    auth, attempt, d = login
+    url = attempt()
+    s = auth.pending
+    s.deadline = 0
+    assert not auth.finish(
+        s, urlsplit(url).netloc, "/auth/callback?" + urlsplit(url).query
+    )
+    auth.cancel()
+    url = attempt()
+    d["scope"] = "openid profile email"
+    assert call(url) == 200
+    with pytest.raises(ValueError):
+        auth.token(auth.vault.selected)

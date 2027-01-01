@@ -114,8 +114,23 @@ def metadata(http):
 
 def identity(http, encoded, client, nonce):
     cfg = metadata(http)
-    keys = jwt.PyJWKSet.from_dict(http.get(cfg["jwks_uri"]).raise_for_status().json())
-    key = keys[jwt.get_unverified_header(encoded)["kid"]]
+    header = jwt.get_unverified_header(encoded)
+    require(
+        header.get("alg") == "RS256"
+        and isinstance(header.get("kid"), str)
+        and header["kid"].strip(),
+        "Unexpected ID token header.",
+    )
+    keys = http.get(cfg["jwks_uri"]).raise_for_status().json()["keys"]
+    matches = [k for k in keys if k.get("kid") == header["kid"]]
+    require(
+        len(matches) == 1
+        and matches[0].get("kty") == "RSA"
+        and matches[0].get("use", "sig") == "sig"
+        and matches[0].get("alg", "RS256") == "RS256",
+        "Unexpected signing key.",
+    )
+    key = jwt.PyJWK.from_dict(matches[0])
     claims = jwt.decode(
         encoded,
         key,
@@ -125,7 +140,8 @@ def identity(http, encoded, client, nonce):
         options={"require": ["sub", "exp", "iat", "aud", "iss", "nonce"]},
     )
     require(
-        hmac.compare_digest(claims["nonce"], nonce)
+        bool(claims["sub"].strip())
+        and hmac.compare_digest(claims["nonce"], nonce)
         and claims.get("azp", client) == client,
         "Identity validation failed.",
     )
@@ -342,7 +358,11 @@ class ChatGPTAuthService:
                 ref == self.vault.selected and self.enabled(a),
                 "Connect the selected ChatGPT plan first.",
             )
-            if a["expires"] > time.time() + 60:
+            if a["expires"] > time.time() + 60 or (
+                a["expires"] > time.time()
+                and isinstance(a.get("earliest"), (int, float))
+                and time.time() < a["earliest"]
+            ):
                 return a["access"]
             require(a.get("refresh"), "Session expired. Reconnect.")
             try:

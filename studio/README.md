@@ -1,4 +1,4 @@
-# VIDYA Studio 0.4.2
+# VIDYA Studio 0.4.3
 
 A single-user Windows workspace for acquiring authorized textbook PDFs, inspecting layout-aware source extractions, reconstructing paragraphs, and preparing versioned teaching chapters for Android. Studio runs locally on [127.0.0.1:8765](http://127.0.0.1:8765) and requires no AI account. The Android reader remains at **0.2.0**.
 
@@ -23,6 +23,12 @@ The launcher checks the Studio version on the loopback health endpoint. If anoth
 4. Check **Proposed chapter boundaries**, title, number and page range before **Confirm & assign**. Check introductory and closing pages separately. Adjust assignments in Chapters.
 5. Compare the image, raw lines and reconstructed text. Toggle layers to isolate labels. Matrix-based rotation evidence can supplement older inventories with reversed margins. Check each repeated group before excluding it. Square or logo-like regions are candidates only. Studio never follows QR links. Correct the inventory, give reasons for exclusions, review every eligible item and save page reviews.
 
+## ChatGPT plan · version 0.4.3
+
+[Connection, usage, smoke test and chapter instructions](../docs/V043_CHATGPT_INTEGRATION.md) cover the direct `openai_siwc` provider. Run setup again on an older environment to install OAuthlib and PyJWT. Open **AI Workspace → ChatGPT → Continue with ChatGPT** yourself. You can plan without signing in. Only an authorized account listing GPT-6.3 Astra can submit. No API keys or automatic provider fallback. Review credit settings before authorizing any calls.
+
+Start with one request per session. Check Needs Attention and **Preview batches locally** before sharing. The direct queue groups adjacent compatible sections and preserves section IDs. A complete chapter may require several sessions. Review partial results and explicitly authorize any further work. Live sign-in, plan access and generation require owner testing.
+
 ## Prepare teaching material
 
 Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local planning, manual validation and export work without an account.
@@ -35,10 +41,10 @@ Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local pla
 6. Use **Conceptual Odia Translation** with an existing English draft. Check corresponding blocks and answer indices side by side. Review academic content and translations in Review Centre after edits. For approval, supply both titles, resolve coverage issues and confirm rights and accuracy in Coverage Reports.
 7. In Exports choose a private testing draft or teacher-approved export and **Export Android JSON**. Transfer the file privately and use the Android Library import action. Split oversized chapters at section boundaries. Android v0.2.0 accepts at most 2 MiB of UTF-8 JSON. Figure files and advanced notation stay in Studio.
 
-## Provider and quota safeguards
+## Codex CLI provider and quota safeguards
 
 - Discovery uses `codex --version`, `codex login status`, `agy --version` and `agy login --status`. Only the checked native Codex CLI 0.180.0 with ChatGPT login is enabled for execution. Other versions require compatibility review. Antigravity 1.6.7 supports print and schema options but a tool-free configuration remains unverified. Use manual packets for it.
-- The [non-interactive Codex](https://developers.openai.com/codex/noninteractive/) adapter runs outside the repo in a temporary directory. The argument pattern is `codex exec --ignore-user-config --ephemeral --no-read-memories --no-subagents --skip-git-repo-check --web-search disabled --sandbox read-only --json --output-schema response.json --output-last-message answer.json [--disable FEATURE]... [--image FILE]... -`. See `app/generation.py` for the exact disabled tools. Input arrives on stdin. Timeout is 300 seconds per call. The optional live smoke test sends synthetic arithmetic only and consumes allowance.
+- The [non-interactive Codex](https://developers.openai.com/codex/noninteractive/) adapter runs outside the repo in a temporary directory. The argument pattern is `codex exec --model gpt-6.3-astra --ignore-user-config --ephemeral --no-read-memories --no-subagents --skip-git-repo-check --web-search disabled --sandbox read-only --json --output-schema response.json --output-last-message answer.json [--disable FEATURE]... [--image FILE]... -`. See `app/generation.py` for the exact disabled tools. Input arrives on stdin. Timeout is 300 seconds per call. The optional live smoke test sends synthetic arithmetic only and consumes allowance.
 - One active task, five per session and one malformed JSON retry by default. Set retries to zero for a single attempt. Pause after current, cancel or explicitly resume selected unfinished packets. A provider error or rate limit pauses remaining work. Check usage history before resuming after interruption. Cancellation cannot retract data already sent. Studio never switches to paid APIs or infers remaining allowance.
 - Keep the workspace and downloaded packets private. Neither a successful login nor a mock test establishes successful generation. Teacher decisions remain necessary even with all IDs covered.
 
@@ -63,7 +69,7 @@ Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local pla
   - Cross-page activity/information box containers (`containers`), figure raster & vector region cropping (`page_images/figures/`), caption linking, separate figure rights & verification statuses, structured 2/3/5-column & multi-line cell table extraction (`tables_structured`), equation/superscript flagging + Studio-only LaTeX field (excluded from Android v1 JSON), and chapter boundary proposals (PDF outline + headings).
 - **Optional local OCR (`ocr.py`)**: detects local Tesseract (`eng`/`ori`) offline without installing system software; stores OCR output separately from original extraction.
 - **Improved PDF Inspector & Quality Dashboard**: collapsible sidebar, sticky toolbar, Fit W / Fit P / zoom, reading-order/figure/table/math overlays, keyboard navigation (`[`/`]` pages, `Alt+Up`/`Alt+Down` unresolved items), manual figure cropping, structured table editor, and separate Dashboard metrics across extraction, inventory, generation, academic review, translation review, and Android rendering readiness.
-- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 5`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
+- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 6`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
 
 ## Original demonstration & synthetic test fixtures
 
@@ -91,7 +97,7 @@ If Windows reports a permission error on an existing `%TEMP%\pytest-of-*` folder
 
 ## Storage & backups
 
-Local workspace data is stored under `studio/workspace/` (excluded from Git): `database/studio.sqlite3`, `database/backups/`, `sources/`, `sources/partial/`, `page_images/`, `page_images/figures/`, `page_images/tables/`, `exports/`, and `logs/`. Stop Studio before copying or restoring the full workspace directory.
+Local workspace data is stored under `studio/workspace/` (excluded from Git): `database/studio.sqlite3`, `database/backups/`, `sources/`, `sources/partial/`, `page_images/`, `page_images/figures/`, `page_images/tables/`, `exports/`, and `logs/`. Stop Studio before copying or restoring workspace data. Keep the encrypted account vault and host ID local to the original installation. Never share them or move them to a new host.
 
 ## Dependencies & limits
 

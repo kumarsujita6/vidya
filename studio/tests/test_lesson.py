@@ -127,3 +127,22 @@ def test_crop_projection_and_repeated_letters(tmp_path):
             100,
         ]
         db.rollback()
+
+
+def test_numeric_warnings():
+    from app.academic import audit
+
+    evidence = {"sources": [{"id": 1, "txt": "Mass is 12.5 g"}]}
+    result = list(
+        audit(
+            evidence,
+            [
+                {
+                    "sourceIds": [1],
+                    "origin": "source",
+                    "content": {"en": {"text": "12.5 g"}, "or": {"text": "୧୨ g"}},
+                }
+            ],
+        )
+    )
+    assert len(result) == 1 and "or." in result[0]

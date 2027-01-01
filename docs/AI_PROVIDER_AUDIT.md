@@ -1,3 +1,7 @@
+## 0.4.3 verification update
+
+The [current SIWC implementation and sources](V043_CHATGPT_INTEGRATION.md) supersede the earlier proposal below. Direct ChatGPT discovery uses the authorized catalogue, never a CLI model guess. The supported academic choice is the exact listed Astra slug. No CLI harness is launched by this provider. Both historical CLI smoke measurements remain intact. Live SIWC sign-in, plan eligibility, response capabilities and performance have yet to be measured. No API key, billing or Gemini integration was introduced.
+
 # VIDYA Studio v0.4.1 — AI Provider Capability & Automation Audit
 
 **Date:** 2027-01-01  
