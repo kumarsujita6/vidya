@@ -99,3 +99,8 @@ Local commit label `Studio 0.5 R - Verify private snapshots and restore into iso
 Added factory/editions.py and local comparison in Library. Conservative flags preserve prior editions, with manual confirmation for transfer across different chapter IDs.
 
 Local commit label `Studio 0.5 S - Compare editions using ordered academic evidence`. Next T.
+
+### T · Prepare Android chapter files and private manifests
+Added factory/publication.py. Inspected production Kotlin importer. Single-language private drafts supported, strict approval and UTF-8 limit retained, package metadata separate. No source assets copied.
+
+Local commit label `Studio 0.5 T - Prepare Android chapter files and private manifests`. Next U.
