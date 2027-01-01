@@ -9,3 +9,5 @@ Branch feature/vidya-textbook-master-v0.4.4 from af4eed9. Resume at the first un
 - C | Compile editable classroom prompt with version history and explicit continuation semantics
 
 - D | Select subject guidance from an extensible local registry
+
+- E | Group semantic boundaries and project bounded context with reversible PDF margin lanes

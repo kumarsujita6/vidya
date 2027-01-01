@@ -36,8 +36,8 @@ def configure(db, f):
         and f["model"] == chatgpt.ASTRA,
         "Invalid direct plan settings.",
     )
-    if 'profile' in f:
-        profiles.save(db,f)
+    if "profile" in f:
+        profiles.save(db, f)
     db.executemany(
         "insert or replace into preferences values(?,?)",
         [("direct_" + k, f[k]) for k in DEFAULTS],
@@ -86,6 +86,11 @@ def connection(a, b):
             and y == "paragraph"
         )
     ):
+        return "bound"
+    if (
+        a.get("boundary", {}).get("bind_right")
+        or b.get("boundary", {}).get("bind_left")
+    ) and y not in ("activity", "experiment", "exercise question"):
         return "bound"
     if y in ("activity", "experiment", "exercise question", "numerical example"):
         return "break"
@@ -152,6 +157,15 @@ def plan(db, sections, prefs, ref):
     groups = []
     for s in sections:
         link = connection(groups[-1][-1], s) if groups else "break"
+        # Historical ownership is immutable. Preserve context on both sides
+        # rather than joining a chain of entire tasks into an oversized call.
+        if (
+            link == "bound"
+            and s.get("boundary")
+            and len(groups[-1]) >= 4
+            and not s["rows"][0].get("linked")
+        ):
+            link = "break"
         if link == "bound":
             groups[-1].append(s)
         else:

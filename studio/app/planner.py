@@ -83,50 +83,9 @@ def estimate(text):
 
 
 def units(rows, budget):
-    result = []
-    current = []
-    size = 0
-    for r in rows:
-        cost = estimate(r["corrected"] or r["original"]) + 100
-        if current:
-            prev = current[-1]
-            together = (
-                (
-                    r.get("container_id")
-                    and r["container_id"] == prev.get("container_id")
-                )
-                or r["kind"] in ("observation", "conclusion", "figure caption")
-                or prev["kind"]
-                in (
-                    "heading",
-                    "subheading",
-                    "activity",
-                    "experiment",
-                    "example",
-                    "numerical example",
-                    "figure",
-                )
-            )
-            if not together and (
-                r["kind"]
-                in (
-                    "heading",
-                    "subheading",
-                    "activity",
-                    "experiment",
-                    "example",
-                    "exercise question",
-                )
-                or size + cost > budget
-            ):
-                result.append(current)
-                current = []
-                size = 0
-        current.append(r)
-        size += cost
-    if current:
-        result.append(current)
-    return result
+    from .continuity import groups
+
+    return list(groups(rows, budget))
 
 
 def plan(db, cid):
