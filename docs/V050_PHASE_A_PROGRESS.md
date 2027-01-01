@@ -49,3 +49,8 @@ Local commit label `Studio 0.5 H - Lease one durable chapter step per turn`. Nex
 Added factory/dispatch.py and optional Sessions.run dispatch gate. Reuse existing stream and response journal, validate final ownership, refuse overlapping ambiguous tasks. No remote exactly-once assumption.
 
 Local commit label `Studio 0.5 I - Journal factory dispatch through the direct response collector`. Next J.
+
+### J · Reserve and measure job session and daily requests
+Added factory/budgets.py. Count retained reservations across restarts. Session is worker lifetime. Daily is Factory-wide, direct/manual sessions retain their existing controls. Provider allowance unavailable.
+
+Local commit label `Studio 0.5 J - Reserve and measure job session and daily requests`. Next K.
