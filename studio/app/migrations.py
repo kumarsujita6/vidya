@@ -4,7 +4,7 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 BOOK_V5_COLS = [
     ("processing_mode", "text default ''"),
@@ -320,6 +320,10 @@ def migrate_database(db_path: Path, base_schema_sql: str) -> tuple[int, int, Pat
               create table if not exists response_checks(
                 id integer primary key, attempt integer references responses,
                 operation text, errors text, recovered text, created text default current_timestamp);
+              create table if not exists lesson_parts(
+                attempt integer references responses, task integer references tasks,
+                state text, blocks text, missing text, issues text, flag integer,
+                parent integer references responses, primary key(attempt,task));
               create table if not exists response_units(
                 attempt integer references responses, task integer references tasks,
                 unit integer unique references ai_units, primary key(attempt,task));

@@ -94,6 +94,8 @@
 <button type="button" id="clearPlan" class="light">Clear selection</button>
 <small id="pickPlanHint">{% if eligible_count > session_budget.remaining and session_budget.remaining > 0 %}Selects up to remaining local session budget ({{session_budget.remaining}}).{% elif not eligible_count %}No eligible batches available to select.{% endif %}</small>
 </div>
+<label><input name="allow_continue" type="checkbox"> Authorize targeted follow-up requests for unfinished sections in this run only, within the session budget</label>
+{{pick('continuations','Maximum follow-ups per section',['1','2'],'2')}}
 <label class="check-inline consent-box"><input type="checkbox" id="planConsent" required name="consent" {{'disabled' if panel_blockers}}><span>Send only the selected batch request(s) for this chapter to OpenAI through ChatGPT · {{astra}} · {{direct.effort}}. I authorize this bounded background run using my plan. I checked rights and excluded children's personal data.</span></label>
 <div class="bar control-actions">
 <button type="submit" id="planSubmit" {{'disabled' if panel_blockers}}>Generate selected batches</button>

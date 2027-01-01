@@ -14,6 +14,7 @@ from . import (
     chat_auth,
     chatgpt,
     eligibility,
+    partials,
     pipeline,
     planner,
     responses,
@@ -142,6 +143,7 @@ def _blocker(code, reason, action="", href="", op=""):
 
 
 def recover(db):
+    partials.backfill(db)
     for r in db.rows("""select r.id from responses r join plan_attempts a on a.id=r.id
                         where a.state='Running' and r.state in ('Receiving','Received','Parsing')"""):
         responses.interrupted(
@@ -184,6 +186,19 @@ def preview(db, cid, ref, one=0):
         prefs["mode"],
     ):
         pending.add(u["task"])
+    if (
+        prefs["mode"] == planner.MODES[0]
+        and prefs["profile"]["resource"] == "Core lesson"
+        and not one
+    ):
+        pending.update(
+            r["task"]
+            for r in db.rows(
+                """select distinct l.task from lesson_parts l join tasks t on l.task=t.id
+          where t.chapter=? and l.state='Partial draft' and t.version=0""",
+                cid,
+            )
+        )
     tasks = pipeline.active(db, cid)
     for t in tasks:
         if one and t["id"] != one:
@@ -239,6 +254,8 @@ def sections_for(db, call):
     sections = [
         lesson.load_section(db, db.get("tasks", key), prefs) for key in plan["keys"]
     ]
+    if plan.get("parent"):
+        sections = [partials.target(db, sections[0], plan["parent"])]
     check = batching.plan(db, sections, prefs, call["account"])
     require(
         len(check) == 1
@@ -251,6 +268,7 @@ def sections_for(db, call):
 
 def adopt(db, call, sections, text, aid, operation="Validate"):
     p = json.loads(call["packet"])
+    partials.capture(db, call, aid, text)
     rows, errors = academic.decode(text, operation == "Recover")
     if operation == "Recover":
         # Restore whole sections only when their identities are unambiguous.
@@ -288,6 +306,12 @@ def adopt(db, call, sections, text, aid, operation="Validate"):
             missing.append(key)
             continue
         path, section = valid[key]
+        if section["unresolved"] and p["mode"] != "Academic Verification":
+            errors.append(
+                f"{path}.unresolved: review outstanding IDs {section['unresolved']}"
+            )
+            missing.append(key)
+            continue
         issues = academic.check_links(s, section, p["language"], p["mode"], path)
         for j, b in enumerate(section["blocks"]):
             if occupied.get(b["id"], key) != key:
@@ -298,6 +322,26 @@ def adopt(db, call, sections, text, aid, operation="Validate"):
             errors.extend(issues)
             missing.append(key)
             continue
+        if p.get("parent"):
+            # An explicit repair can only add material. Recheck the entire assembled
+            # lesson under the unchanged application and Android constraints.
+            s = lesson.load_section(db, db.get("tasks", key), json.loads(call["prefs"]))
+            try:
+                history = partials.chain(db, aid, key)
+                section["blocks"] = partials.merged(
+                    history, [r["sourceId"] for r in s["rows"]]
+                )
+                issues = academic.check_links(
+                    s, section, p["language"], p["mode"], path
+                )
+                require(not issues, " ".join(issues))
+                section["findings"].append(
+                    "Continuation combined. Compare earlier findings and confirm the missing ideas before applying."
+                )
+            except ValueError as exc:
+                errors.append(f"{path}.blocks: {exc}")
+                missing.append(key)
+                continue
         # Never let a bad section invalidate its siblings.
         db.execute("savepoint candidate")
         try:
@@ -355,13 +399,19 @@ def adopt(db, call, sections, text, aid, operation="Validate"):
         errors,
         {"sections": rows} if operation == "Recover" else None,
     )
+    unfinished = db.rows(
+        "select task from lesson_parts where attempt=? and state='Partial draft'", aid
+    )
+    if unfinished:
+        db.update_row("responses", aid, state="Partial draft")
+        return "Partial", "Some source material requires continuation or review."
     if missing:
         if len(missing) == len(sections):
             return (
                 "Incomplete",
                 "No complete valid sections. See Generated Content for field errors.",
             )
-        if operation != "Validate":
+        if operation != "Validate" or p.get("parent"):
             return "Partial", f"Review recovered sections. Missing {missing}."
         remaining = [s for s in sections if s["key"] in missing]
         prefs = json.loads(call["prefs"])
@@ -433,6 +483,38 @@ def local_check(db, aid, repair):
     finally:
         db.execute("release offline")
     return f"/results?call={call['id']}&attempt={aid}"
+
+
+def continuation(db, aid, key, ref, limit=2):
+    history = partials.chain(db, aid, key)
+    require(len(history) <= limit, "Continuation limit reached.")
+    require(
+        not db.rows(
+            "select id from ai_units where task=? and state='Candidate' and base=(select version from tasks where id=?)",
+            key,
+            key,
+        ),
+        "Review the existing candidate first.",
+    )
+    prefs = batching.settings(db)
+    task = db.get("tasks", key)
+    call = db.get("plan_calls", db.get("plan_attempts", aid)["call_id"])
+    require(
+        call["account"] == ref and call["chapter"] == task["chapter"],
+        "Check chapter and selected account.",
+    )
+    prior = json.loads(call["packet"])
+    require(
+        prior["mode"] == prefs["mode"] == planner.MODES[0]
+        and prior["language"] == prefs["language"]
+        and prefs["profile"]["resource"] == "Core lesson",
+        "Match the original teaching task and language.",
+    )
+    full = lesson.load_section(db, task, prefs)
+    section = partials.target(db, full, aid)
+    plan = batching.plan(db, [section], prefs, ref)[0]
+    require(not plan["over"], "Continuation exceeds input budget.")
+    return save_plan(db, task["chapter"], ref, prefs, plan)
 
 
 class Sessions:
@@ -928,6 +1010,14 @@ class Sessions:
             }
             sess_data["batches"].append(batch)
             eligibility.set_pref(db, "direct_session", dump(sess_data))
+        self.continuation_limit = (
+            0
+            if smoke or not f.get("allow_continue")
+            else int(f.get("continuations", "2"))
+        )
+        require(
+            0 <= self.continuation_limit <= 2, "Maximum two continuations per section."
+        )
         self.stop = threading.Event()
         ai_queue.executor.submit(self.run, batch, self.stop)
 
@@ -938,6 +1028,10 @@ class Sessions:
         with self.store.transaction(True) as db:
             if op in ("plan_pause", "plan_cancel"):
                 cancel = op == "plan_cancel"
+                for run in db.rows(
+                    "select batch from plan_calls where state='Running'"
+                ):
+                    eligibility.set_pref(db, "halt_" + run["batch"], "1")
                 db.execute(
                     "update plan_calls set state=? where state='Queued'",
                     ("Cancelled" if cancel else "Paused",),
@@ -959,6 +1053,14 @@ class Sessions:
             require(selected(db) == chatgpt.PROVIDER, "Select ChatGPT first.")
             if op == "plan_config":
                 batching.configure(db, f)
+            elif op == "plan_continue":
+                key = int(f["task"])
+                require(db.get("tasks", key)["chapter"] == cid, "Wrong chapter.")
+                next_id = continuation(
+                    db, int(f["attempt"]), key, self.auth.vault.selected
+                )
+                eligibility.set_pref(db, "plan_view_" + cid, dump([next_id]))
+                return url + "#chapter-generation"
             elif op == "plan_preview":
                 preview(db, cid, self.auth.vault.selected, int(f.get("one") or 0))
                 return url + "#chapter-generation"
@@ -1116,6 +1218,44 @@ class Sessions:
                     duration=round(time.monotonic() - start, 2),
                     usage=dump(usage),
                 )
+                if (
+                    state == "Partial"
+                    and not stop.is_set()
+                    and getattr(self, "continuation_limit", 0)
+                    and db.get("responses", aid)["verified"]
+                    and not preference(db, "halt_" + batch, "")
+                ):
+                    pending = db.rows(
+                        "select task from lesson_parts where attempt=? and state='Partial draft'",
+                        aid,
+                    )
+                    if (
+                        pending
+                        and cfg == batching.settings(db)
+                        and self.auth.vault.selected == call["account"]
+                    ):
+                        queued = False
+                        for item in pending:
+                            if not session_state(db, cfg)["remaining"]:
+                                break
+                            try:
+                                follow = continuation(
+                                    db,
+                                    aid,
+                                    item["task"],
+                                    call["account"],
+                                    self.continuation_limit,
+                                )
+                            except ValueError:
+                                break
+                            if db.get("plan_calls", follow)["state"] != "Prepared":
+                                break
+                            db.update_row(
+                                "plan_calls", follow, state="Queued", batch=batch
+                            )
+                            queued = True
+                        if queued:
+                            continue
                 if state != "Completed" or stop.is_set():
                     db.execute(
                         "update plan_calls set state='Paused' where state='Queued' and batch=?",
