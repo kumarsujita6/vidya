@@ -9,3 +9,8 @@ The launcher owns the OS byte lock. Store opens per-operation connections (30 s 
 Verified schema 8, 0.4.4 server on 8765 idle, both PDF digests, requests 11 and 18 with three retained parts, integrity ok, FK clean. SQLite backup and private counts in ignored workspace/database/backups/phase-a-8.*. No migration. Queue ownership recorded.
 
 Local commit label `Studio 0.5 A - Audit workspace and record integration boundaries`. Next B.
+
+### B · Define immutable factory plans and bounded presets
+Added app/factory models for scope, teaching profile, schedule and budget. Fixed direct model comes from the existing adapter. No transport changes.
+
+Local commit label `Studio 0.5 B - Define immutable factory plans and bounded presets`. Next C.
