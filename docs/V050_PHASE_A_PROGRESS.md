@@ -64,3 +64,8 @@ Local commit label `Studio 0.5 K - Enforce local windows retry hints and Windows
 Added factory/authorisation.py. Check account, scope, expiry, compiler, prompt, edition, readiness, lease and schedule. Explicit revoke and smaller cap. Separate publication approval.
 
 Local commit label `Studio 0.5 L - Bind consent to the immutable plan and final send`. Next M.
+
+### M · Execute evidence generation and targeted continuations
+Added factory/execution.py. Dynamic re-planning excludes existing candidates, applies only new compatible first drafts, keeps translations and replacements for review. Local recovery first, unresolved output cannot finish as complete.
+
+Local commit label `Studio 0.5 M - Execute evidence generation and targeted continuations`. Next N.
