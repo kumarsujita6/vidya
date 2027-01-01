@@ -177,8 +177,8 @@ def save_plan(db, cid, ref, prefs, p):
     )
 
 
-def preview(db, cid, ref, one=0):
-    prefs = batching.settings(db)
+def preview(db, cid, ref, one=0, *, snapshot=None):
+    prefs = snapshot or batching.settings(db)
     sections = []
     pending = set()
     for u in db.rows(
@@ -190,7 +190,7 @@ def preview(db, cid, ref, one=0):
     if (
         prefs["mode"] == planner.MODES[0]
         and prefs["profile"]["resource"] == "Core lesson"
-        and not one
+        and (not one or snapshot)
     ):
         pending.update(
             r["task"]
@@ -233,6 +233,8 @@ def preview(db, cid, ref, one=0):
         ) - {i for b in pipeline.latest(db, t) for i in b["sourceIds"]}:
             continue
         sections.append(lesson.load_section(db, t, prefs))
+    if snapshot and not sections:
+        return []
     require(
         sections,
         "No unfinished sections for this mode. Check drafts, candidates and preparation.",
@@ -249,6 +251,8 @@ def preview(db, cid, ref, one=0):
             ids == [r["id"] for r in pipeline.eligible(db, cid)],
             "Incomplete source assignment. Prepare chapter again.",
         )
+    if snapshot:
+        return batching.plan(db, sections, prefs, ref)
     keys = [
         save_plan(db, cid, ref, prefs, p)
         for p in batching.plan(db, sections, prefs, ref)
@@ -543,7 +547,7 @@ def local_check(db, aid, repair):
     return f"/results?call={call['id']}&attempt={aid}"
 
 
-def continuation(db, aid, key, ref, limit=2, idea=""):
+def continuation(db, aid, key, ref, limit=2, idea="", *, snapshot=None):
     history = partials.chain(db, aid, key)
     require(len(history) <= limit, "Continuation limit reached.")
     partials.check_limit(db, aid, key, limit)
@@ -555,7 +559,7 @@ def continuation(db, aid, key, ref, limit=2, idea=""):
         ),
         "Review the existing candidate first.",
     )
-    prefs = batching.settings(db)
+    prefs = snapshot or batching.settings(db)
     task = db.get("tasks", key)
     call = db.get("plan_calls", db.get("plan_attempts", aid)["call_id"])
     require(
@@ -573,6 +577,8 @@ def continuation(db, aid, key, ref, limit=2, idea=""):
     section = partials.target(db, full, aid, idea)
     plan = batching.plan(db, [section], prefs, ref)[0]
     require(not plan["over"], "Continuation exceeds input budget.")
+    if snapshot:
+        return plan
     return save_plan(db, task["chapter"], ref, prefs, plan)
 
 

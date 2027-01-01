@@ -34,3 +34,8 @@ Local commit label `Studio 0.5 E - Connect catalogue discovery and resumable acq
 Added factory/preparation.py. Existing extraction retains per-page commits. Respect manual corrections and readiness. OCR and uncertain evidence remain gated.
 
 Local commit label `Studio 0.5 F - Prepare missing pages through existing layout worker`. Next G.
+
+### G · Plan ordered chapter pipelines and reuse existing candidates
+Added factory/planning.py and pure snapshot path in plan_queue.py. Each chapter advances independently. Incompatible and stale work requires review. Estimates exclude unknown evidence.
+
+Local commit label `Studio 0.5 G - Plan ordered chapter pipelines and reuse existing candidates`. Next H.
