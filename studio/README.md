@@ -1,4 +1,4 @@
-# VIDYA Studio 0.3.1
+# VIDYA Studio 0.4.0
 
 A single-user Windows workspace for acquiring authorized textbook PDFs, inspecting layout-aware source extractions, reconstructing paragraphs, and preparing versioned teaching chapters for Android. Studio runs locally on [127.0.0.1:8765](http://127.0.0.1:8765) and requires no AI account. The Android reader remains at **0.2.0**.
 
@@ -13,7 +13,36 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\studio\setup_studio.p
 
 To use an alternate port after stopping any running instance: `.\studio\start_studio.bat -Port 8877`. Close the console with Ctrl+C when done. Never run multiple Studio processes against the same `workspace/` directory.
 
-## What's new in 0.3.1
+The launcher checks the Studio version on the loopback health endpoint. If another version occupies the port, stop the older Studio from its console. Check the workspace owner before trying an alternate port. The launcher leaves unrelated processes alone.
+
+## Process a chapter
+
+1. In **Textbook Acquisition**, choose the curriculum, class, subject and medium, then Filter. The download queue refreshes active transfers. Speed and remaining time require sufficient samples and a known size for the estimate.
+2. Single-chapter downloads start local processing by default. Change this in acquisition preferences. Automatic assignment is separately opt-in and requires a verified title and matching checksum. Confirm whole books manually.
+3. In **PDF Inspector**, choose **Process remaining pages** for an existing file. Pause or cancel at page checkpoints, resume unfinished pages, retry failures and reanalyse document structure without overwriting reviewed corrections. Keep the server running until work completes.
+4. Check **Proposed chapter boundaries**, title, number and page range before **Confirm & assign**. Check introductory and closing pages separately. Adjust assignments in Chapters.
+5. Compare the image, raw lines and reconstructed text. Toggle layers to isolate labels. Matrix-based rotation evidence can supplement older inventories with reversed margins. Check each repeated group before excluding it. Square or logo-like regions are candidates only. Studio never follows QR links. Correct the inventory, give reasons for exclusions, review every eligible item and save page reviews.
+
+## Prepare teaching material
+
+Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local planning, manual validation and export work without an account.
+
+1. Start with **Teacher Master**, English (`en`) and crops. Save setup. Use Prompt management to version instructions privately. The seven base prompts live under `studio/prompts/`. Input estimates use UTF-8 length and exclude visual token cost. Requested output length is advisory.
+2. Check proposed first source IDs against the source sequence, especially activities spanning pages. Choose **Prepare reviewed sections**. Existing ranges can be reused. Archive overlapping tasks before changing boundaries.
+3. Select one section and **Preview packets locally**. Check the prompt, source IDs, previous context and every attachment. Full-page images expose other material on the page. Use crops where sufficient. Review unresolved visuals against the original.
+4. For manual work use **Copy prompt**, **Download evidence ZIP** and **Response schema**. Share only authorized evidence. Paste or upload the JSON and choose **Validate response**. For Codex select one packet, read the consent text and choose **Generate selected / resume** only if authorized to transmit that material to OpenAI and use allowance.
+5. Compare the validated candidate to the current draft. Choose **Apply as new draft** to adopt it. Approved material requires separate replacement confirmation. Use **Preview missing IDs only** to repair gaps or **Prepare alternative** for a new candidate. Recheck academic accuracy, depth, calculations and pictures independently of structural coverage.
+6. Use **Conceptual Odia Translation** with an existing English draft. Check corresponding blocks and answer indices side by side. Review academic content and translations in Review Centre after edits. For approval, supply both titles, resolve coverage issues and confirm rights and accuracy in Coverage Reports.
+7. In Exports choose a private testing draft or teacher-approved export and **Export Android JSON**. Transfer the file privately and use the Android Library import action. Split oversized chapters at section boundaries. Android v0.2.0 accepts at most 2 MiB of UTF-8 JSON. Figure files and advanced notation stay in Studio.
+
+## Provider and quota safeguards
+
+- Discovery uses `codex --version`, `codex login status`, `agy --version` and `agy login --status`. Only the checked native Codex CLI 0.180.0 with ChatGPT login is enabled for execution. Other versions require compatibility review. Antigravity 1.6.7 supports print and schema options but a tool-free configuration remains unverified. Use manual packets for it.
+- The [non-interactive Codex](https://developers.openai.com/codex/noninteractive/) adapter runs outside the repo in a temporary directory. The argument pattern is `codex exec --ignore-user-config --ephemeral --no-read-memories --no-subagents --skip-git-repo-check --web-search disabled --sandbox read-only --json --output-schema response.json --output-last-message answer.json [--disable FEATURE]... [--image FILE]... -`. See `app/generation.py` for the exact disabled tools. Input arrives on stdin. Timeout is 300 seconds per call. The optional live smoke test sends synthetic arithmetic only and consumes allowance.
+- One active task, five per session and one malformed JSON retry by default. Set retries to zero for a single attempt. Pause after current, cancel or explicitly resume selected unfinished packets. A provider error or rate limit pauses remaining work. Check usage history before resuming after interruption. Cancellation cannot retract data already sent. Studio never switches to paid APIs or infers remaining allowance.
+- Keep the workspace and downloaded packets private. Neither a successful login nor a mock test establishes successful generation. Teacher decisions remain necessary even with all IDs covered.
+
+## Acquisition and layout foundations
 
 - **Textbook Acquisition (`/acquire`)**:
   - **Official NCERT catalogue** discovery (`https://ncert.nic.in/textbook.php`, Classes 6–10, English/Odia/Hindi mediums) using the OS TLS certificate store, active-entry parsing (ignoring commented-out books), and a 24-hour SQLite cache with manual refresh.
@@ -27,7 +56,7 @@ To use an alternate port after stopping any running instance: `.\studio\start_st
   - Cross-page activity/information box containers (`containers`), figure raster & vector region cropping (`page_images/figures/`), caption linking, separate figure rights & verification statuses, structured 2/3/5-column & multi-line cell table extraction (`tables_structured`), equation/superscript flagging + Studio-only LaTeX field (excluded from Android v1 JSON), and chapter boundary proposals (PDF outline + headings).
 - **Optional local OCR (`ocr.py`)**: detects local Tesseract (`eng`/`ori`) offline without installing system software; stores OCR output separately from original extraction.
 - **Improved PDF Inspector & Quality Dashboard**: collapsible sidebar, sticky toolbar, Fit W / Fit P / zoom, reading-order/figure/table/math overlays, keyboard navigation (`[`/`]` pages, `Alt+Up`/`Alt+Down` unresolved items), manual figure cropping, structured table editor, and separate Dashboard metrics across extraction, inventory, generation, academic review, translation review, and Android rendering readiness.
-- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 2`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
+- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 4`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
 
 ## Original demonstration & synthetic test fixtures
 
@@ -40,7 +69,8 @@ From `studio/`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\ruff.exe check app demo.py fixtures.py tests
+.\.venv\Scripts\ruff.exe check app demo.py fixtures.py launch.py tests
+node tests/browser.cjs
 ```
 
 From the repository root:
@@ -54,8 +84,8 @@ If Windows reports a permission error on an existing `%TEMP%\pytest-of-*` folder
 
 ## Storage & backups
 
-All user data stays private under `studio/workspace/` (excluded from Git): `database/studio.sqlite3`, `database/backups/`, `sources/`, `sources/partial/`, `page_images/`, `page_images/figures/`, `page_images/tables/`, `exports/`, and `logs/`. Stop Studio before copying or restoring the full workspace directory.
+Local workspace data is stored under `studio/workspace/` (excluded from Git): `database/studio.sqlite3`, `database/backups/`, `sources/`, `sources/partial/`, `page_images/`, `page_images/figures/`, `page_images/tables/`, `exports/`, and `logs/`. Stop Studio before copying or restoring the full workspace directory.
 
 ## Dependencies & limits
 
-Uses the existing `studio/.venv` packages (FastAPI, Pydantic, Jinja2, Uvicorn, Starlette, ReportLab, pdfplumber, pypdfium2, Pillow, httpx, pytest, Ruff). No extra runtime dependencies or AI calls were added. Tesseract OCR is optional and never downloaded automatically. Rights verification remains mandatory before publishing any third-party textbook content or illustrations. See [ANDROID_CONTRACT.md](ANDROID_CONTRACT.md).
+Uses the existing `studio/.venv` packages (FastAPI, Pydantic, Jinja2, Uvicorn, Starlette, ReportLab, pdfplumber, pypdfium2, Pillow, httpx, pytest, Ruff). The optional Codex adapter uses a separately installed CLI. Tesseract OCR is optional and never downloaded automatically. Rights verification remains mandatory before publishing any third-party textbook content or illustrations. See [ANDROID_CONTRACT.md](ANDROID_CONTRACT.md).

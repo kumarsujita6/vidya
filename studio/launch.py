@@ -16,7 +16,9 @@ def compatible(info):
     if not isinstance(info, dict) or "studio" not in info:
         return False
     if info["studio"] != STUDIO_VERSION:
-        raise SystemExit(f"Another Studio version ({info['studio']}) is running. Close its console with Ctrl+C before starting {STUDIO_VERSION}, or select another port with -Port.")
+        raise SystemExit(
+            f"Another Studio version ({info['studio']}) is running. Close its console with Ctrl+C before starting {STUDIO_VERSION}, or select another port with -Port."
+        )
     return True
 
 

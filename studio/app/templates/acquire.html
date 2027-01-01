@@ -8,7 +8,7 @@
 <section>
 <div class="between">
 <div><h2>Official Textbook Catalogue</h2>
-<form action="automatic" class="bar"><label><input type="checkbox" name="enabled" {{'checked' if auto}}> Automatically process single chapters after download</label><button class="light">Save preference</button></form>
+<form action="automatic" class="bar"><label><input type="checkbox" name="enabled" {{'checked' if auto}}> Automatically process single chapters after download</label><label><input type="checkbox" name="assign_verified" {{'checked' if assign_verified}}> Auto-assign new chapters only with verified titles and matching checksums</label><button class="light">Save preference</button></form>
 <p>Verified providers: {% for pr in providers %}<strong>{{pr.name}}</strong> (<a href="{{pr.url}}" rel="noreferrer" target="_blank">{{pr.url}}</a>){% endfor %}</p></div>
 <form action="catalogue_refresh" class="bar">{{hidden('provider','ncert')}}{{hidden('force','1')}}<button>Refresh NCERT catalogue</button></form>
 </div>

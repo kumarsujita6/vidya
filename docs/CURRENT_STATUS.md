@@ -1,50 +1,22 @@
-# Studio 0.4.0 · H verified
+# Studio 0.4.0 · Checkpoints A–I verified locally
 
-Six focused export tests passed. All three existing JSON fixtures validated. Android Gradle offline build passed, lint 0 errors / 18 advisories. Fresh JVM run 19 passed including production importer. Android runtime unchanged.
+Branch `feature/vidya-ai-v0.4.0`. Android remains 0.2.0. See the [workflow and safeguards](../studio/README.md). Changes cover the launcher, Studio services, prompts, templates, static assets, tests and docs.
 
-Next · I · full regression, code quality, migration and dashboard checks, documentation
+- I · 67 Studio tests passed with one Starlette TestClient deprecation warning. Ruff, Node syntax and GET/progress checks passed. The loopback launcher reused the current listener. All 12 routes returned HTTP 200. Class 6 CBSE Science English returned Curiosity. Edge opened Dashboard and navigated to Acquisition. Competing user input interrupted browser filter interaction.
+- SQLite schema 4 migration tested on a copy first. Integrity and counts matched the live pre-v4 backup `studio/workspace/database/backups/studio-pre-v4-20270101T014040Z.sqlite3`. The initial backup is listed under A.
+- Provider tests used synthetic data and simulated responses. No live model calls, external textbook transfers or device installs. The Codex execution path still needs an owner-triggered synthetic smoke test. QR and layout classifications are proposals. Review older margin fragments against the new orientation evidence.
+- Next · Teacher checks the chapter title and pages 1–8 in Inspector, then reviews source items and pages before preparing one local packet. Antigravity can independently exercise the manual browser workflow on synthetic data. See [queue](TASK_QUEUE.md).
 
-# Studio 0.4.0 · G verified
+## Checkpoint evidence
 
-Six focused coverage, repair, approval and route tests passed. Quality warnings are advisory. Replacing approved content requires separate confirmation.
-
-Next · H · Android import contract and export regression checks
-
-# Studio 0.4.0 · F verified
-
-Five focused provider and queue checks passed. Synthetic generation, rate limit pause, restart and cancellation tested. No live calls. Codex native CLI pinned to detected version; manual fallback for agy.
-
-Next · G · quality dimensions, candidate comparison, targeted repair and conscious adoption
-
-# Studio 0.4.0 · E verified
-
-Planner, discovery and upgrade tests passed. Setup defaults to Teacher Master, 5 tasks and 1 format retry. Schema 4 additive tables tested in temporary workspace.
-
-Next · F · explicit generation queue, structured results and usage
-
-# Studio 0.4.0 · D verified
-
-Discovery route test passed. Installed Codex CLI 0.180.0 signed in with ChatGPT. agy 1.6.7 status succeeded, manual only. No live generation attempted.
-
-Next · E · versioned prompts and section planner
-
-# Studio 0.4.0 · C verified
-
-11 focused tests passed plus rotation and processing rerun. Live pre-v3 backup studio-pre-v3-20261231T192003Z.sqlite3. Doc 2 processed 6 remaining pages, original 2 retained. 8/8 text, no OCR or failures, all await review. One chapter label and two proposed side-margin groups (4 + 3). Original geometry and extracted text retained.
-
-Next · D · subscription CLI discovery and AI workspace
-
-# Studio 0.4.0 · B verified
-
-Temporary backup copy migrated to schema 3. Real document 2 resumed pages 3–8 with 8 processed, 0 failures, 8 awaiting review. Integrity OK. Four focused tests passed. No live changes yet.
-
-Next · C · orientation and layout evidence, run live remaining pages only after testing
-
-# Studio 0.4.0 · A verified
-
-Five focused tests and Node GET/progress checks passed. SQLite backup workspace/database/backups/studio-v040-start-20261231T191359Z.sqlite3 verified before changes.
-
-Next · B · resumable whole-document processing
+- A · Five focused tests and Node GET/progress checks passed. SQLite backup workspace/database/backups/studio-v040-start-20261231T191359Z.sqlite3 verified before changes.
+- B · Temporary backup copy migrated to schema 3. Real document 2 resumed pages 3–8 with 8 processed, 0 failures, 8 awaiting review. Integrity OK. Four focused tests passed.
+- C · 11 focused tests passed plus rotation and processing rerun. Live pre-v3 backup studio-pre-v3-20261231T192003Z.sqlite3. Doc 2 processed 6 remaining pages, original 2 retained. 8/8 text, no OCR or failures, all await review. One chapter label and two proposed side-margin groups (4 + 3). Original geometry and extracted text retained.
+- D · Discovery route test passed. Installed Codex CLI 0.180.0 signed in with ChatGPT. agy 1.6.7 status succeeded, manual only. No live generation attempted.
+- E · Planner, discovery and upgrade tests passed. Setup defaults to Teacher Master, 5 tasks and 1 format retry. Schema 4 additive tables tested in temporary workspace.
+- F · Five focused provider and queue checks passed. Synthetic generation, rate limit pause, restart and cancellation tested. No live calls. Codex native CLI pinned to detected version; manual fallback for agy.
+- G · Six focused coverage, repair, approval and route tests passed. Quality warnings are advisory. Replacing approved content requires separate confirmation.
+- H · Six focused export tests passed. All three existing JSON fixtures validated. Android Gradle offline build passed, lint 0 errors / 18 advisories. Fresh JVM run 19 passed including production importer. Android runtime unchanged.
 
 # Studio v0.3.1 · Android v0.2.0
 

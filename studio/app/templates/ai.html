@@ -30,7 +30,7 @@
 <small>{% for doc,page in u.pages %}PDF {{doc}} p.{{page}} · {% endfor %} Images: {{loads(u.assets)|join(', ') or 'none'}}</small>
 {% if u.error %}<pre class="error">{{u.error}}</pre>{% endif %}
 {% if u.stale or u.latest!=u.base %}<p>Historical packet · source or teaching draft changed.</p>
-{% elif u.available %}<label><input form="sendPackets" type="checkbox" name="send_{{u.id}}"> Select for external generation / retry</label>{% endif %}
+{% elif u.available %}<label><input form="sendPackets" type="checkbox" name="send_{{u.id}}" data-section="{{u.task}}" data-approved="{{u.academic and u.translated}}"> Select for external generation / retry</label>{% endif %}
 <details><summary>Prompt, evidence &amp; manual response</summary>
 <textarea readonly rows="10" id="prompt{{u.id}}" aria-label="Generation prompt">{{u.prompt}}</textarea>
 <div class="bar"><button type="button" data-copy="prompt{{u.id}}">Copy prompt</button><a href="/ai-packet/{{u.id}}">Download evidence ZIP</a><a href="/ai-schema">Response schema</a></div>
@@ -43,7 +43,7 @@
 {% if u.raw %}<details><summary>Response · {{u.state}}</summary><pre>{{u.raw}}</pre></details>{% endif %}
 </div>{% endfor %}
 {% if packets and not sending %}<form action="ai_send" id="sendPackets">{{hidden('chapter',cid)}}
-<button class="light" type="button" id="selectAll">Select unfinished chapter packets</button>
+<button class="light" type="button" id="selectAll">Select latest unfinished packet per section</button>
 <label><input type="checkbox" name="replace"> Include approved sections for comparison</label>
 <label><input type="checkbox" name="consent" required> I authorize sending the selected prompts and attachments to OpenAI via Codex. Up to {{prefs.limit}} tasks and {{prefs.repairs}} format retries per task. This uses my allowance.</label>
 <button>Generate selected / resume</button></form>{% endif %}

@@ -10,7 +10,20 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import ai_queue, planner, generation, processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
+from . import (
+    STUDIO_VERSION,
+    ai_queue,
+    bulk_import,
+    downloader,
+    generation,
+    jobs,
+    layout,
+    ocr,
+    pdf_service,
+    pipeline,
+    planner,
+    processing,
+)
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
 from .providers import CatalogueService, SourceRegistry
@@ -134,6 +147,7 @@ def context(db, view, cid, page, task, doc, params=None):
         result.update(generation_providers=generation.providers(),**planner.context(db,cid),**ai_queue.context(db,cid))
     if view == "acquire":
         result["auto"]=processing.preference(db,"automatic")=="1"
+        result["assign_verified"]=processing.preference(db,"assign_verified","0")=="1"
         f_provider = params.get("provider", "")
         f_curr = params.get("curriculum", "")
         f_grade = int(params.get("grade") or 0) if str(params.get("grade", "")).isdigit() else 0
@@ -213,7 +227,8 @@ def context(db, view, cid, page, task, doc, params=None):
             tables_struct=db.rows("select * from tables_structured where page=? order by id", page),
             oriented=db.rows("select * from oriented_lines where page=?",page),
             hf_candidates=db.rows("select * from header_footer_candidates where doc=? order by id", p["doc"]),
-            boundaries=db.rows("select * from chapter_boundaries where doc=? order by start_page", p["doc"]),
+            boundaries=db.rows("""select * from chapter_boundaries where doc=? and (confirmed=1 or source!='document_fallback'
+                or not exists(select 1 from chapter_boundaries where doc=? and source like 'Catalogue%')) order by start_page""",p["doc"],p["doc"]),
             containers=db.rows("select * from containers where doc=? order by start_page, id", p["doc"]),
             ocr_status=ocr.detect_ocr().to_dict(),
             history=db.rows(
@@ -317,6 +332,7 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
     if op.startswith("ai_"):
         return ai_queue.action(db,store,op,f,data)
     if op=="automatic":
+        db.execute("insert or replace into preferences values ('assign_verified',?)",("1" if f.get("assign_verified") else "0",))
         db.execute("insert or replace into preferences values ('automatic',?)",("1" if f.get("enabled") else "0",))
         return "/acquire"
     if op=="process":
@@ -334,7 +350,7 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
         pdf_service.extract_intelligent(db, key, int(f.get("dpi") or 130))
         return f"/inspector?page={key}"
     if op == "analyze_doc":
-        pdf_service.analyze_document(db, key)
+        processing.analyze(db, key)
         first = db.one("select min(id) id from pages where doc=?", key)["id"]
         return f"/inspector?page={first}"
     if op == "hf_resolve":
@@ -372,7 +388,7 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
                     "chapter": slug,
                     "book": doc_row["book"],
                     "number": max(1, int(f.get("number") or bnd["chapter_num"] or 1)),
-                    "en": f.get("title") or bnd["title"],
+                    ("odia" if db.get("books",doc_row["book"])["language"]=="or" else "en"): f.get("title") or bnd["title"],
                 },
             )
         inv.assign(db, bnd["doc"], int(f.get("first") or bnd["start_page"]), int(f.get("last") or bnd["end_page"]), slug)

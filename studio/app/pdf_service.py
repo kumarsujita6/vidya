@@ -8,8 +8,7 @@ from uuid import uuid4
 import pdfplumber
 import pypdfium2 as pdfium
 
-from . import orientation
-from . import layout, ocr
+from . import layout, ocr, orientation
 from .database import dump, require
 
 # PDFium does not support simultaneous calls from multiple threads.
@@ -218,8 +217,8 @@ def extract(db, key, dpi=130, intelligent=False):
                 # sorted by vertical position without re-interleaving multi-column text lines.
                 extras = []
                 for row in rotated:
-                    extras.append(dict(kind="other",original=row["reconstructed"],box=row["box"],
-                                       font=row["category"],extraction_method="orientation",confidence="Uncertain"))
+                    extras.append({"kind": "other","original": row["reconstructed"],"box": row["box"],
+                                       "font": row["category"],"extraction_method": "orientation","confidence": "Uncertain"})
                 for tbl in structured_tables:
                     extras.append(
                         {
@@ -272,8 +271,8 @@ def extract(db, key, dpi=130, intelligent=False):
                     structured_tables,
                 )
                 for row in rotated:
-                    overlays.append(dict(kind="orientation",box=json.loads(row["box"]),unresolved=True,
-                                         decorative=row["category"]=="vertical margin"))
+                    overlays.append({"kind": "orientation","box": json.loads(row["box"]),"unresolved": True,
+                                         "decorative": row["category"]=="vertical margin"})
             else:
                 raw, state, blocks = inspect_page(pl_page)
                 layout_mode = "legacy"

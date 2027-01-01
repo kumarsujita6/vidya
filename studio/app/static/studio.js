@@ -267,7 +267,11 @@ for (const button of document.querySelectorAll('[data-copy]')) button.onclick=as
   catch { input.select(); warn('Use Ctrl+C to copy.'); }
 };
 if ($('#selectAll')) $('#selectAll').onclick=()=>{
-  for (const el of document.querySelectorAll('[form="sendPackets"]')) el.checked=true;
+  const seen=new Set();
+  for (const el of document.querySelectorAll('[form="sendPackets"]')) {
+    el.checked=el.dataset.approved!=='1' && !seen.has(el.dataset.section);
+    seen.add(el.dataset.section);
+  }
 };
 async function aiStatus(left) {
   const jobs=await (await fetch('/ai-state')).json();

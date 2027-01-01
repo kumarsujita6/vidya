@@ -1,4 +1,6 @@
 # Decisions
+- 017 · Studio 0.4.0 supersedes the manual-only part of 012. Keep manual packets and allow explicit user-selected Codex calls only with the checked native CLI, ChatGPT login, tool restrictions and temporary working directory. Never trigger external generation on acquisition, processing, restart or quota failure.
+- 018 · Use additive SQLite versions 3 and 4. Checkpoint document processing per page and keep orientation evidence separate from prior corrections. Cache versioned generation packets, validate responses as candidates and require explicit draft adoption. Android v1 JSON stays unchanged.
 - 010 · Studio uses a separate local SQLite workspace and same-origin loopback dashboard. Choose pdfplumber and PDFium for permissive distribution options. Preserve evidence, editable inventory and versioned responses independently.
 - 011 · Android v0.2.0 remains the compatibility authority. Strip all Studio provenance from exports, measure final UTF-8 bytes and test a reproducible draft with the real Kotlin importer.
 - 012 · Keep provider interaction manual. An item mapping establishes structural traceability only. Require separate academic, translation and explicit teacher decisions for approved bilingual export.
