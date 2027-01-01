@@ -59,3 +59,8 @@ Local commit label `Studio 0.5 J - Reserve and measure job session and daily req
 Added factory/scheduler.py. Windows Python lacks IANA data here, so Asia/Kolkata uses UTC+05:30. UTC supported, other zones require installed data. Only positive confirmed Retry-After seconds permit bounded resumption.
 
 Local commit label `Studio 0.5 K - Enforce local windows retry hints and Windows power policy`. Next L.
+
+### L · Bind consent to the immutable plan and final send
+Added factory/authorisation.py. Check account, scope, expiry, compiler, prompt, edition, readiness, lease and schedule. Explicit revoke and smaller cap. Separate publication approval.
+
+Local commit label `Studio 0.5 L - Bind consent to the immutable plan and final send`. Next M.
