@@ -1,3 +1,9 @@
+# Studio 0.4.3 · C
+
+Account-scoped /models discovery, Astra-only builder and explicit request allowlist. Mock catalogue, model and effort checks passed.
+
+Next · D · streamed completion and structured validation
+
 # Studio 0.4.3 · B
 
 Dedicated loopback listener, OAuthlib PKCE, PyJWT verification, DPAPI with memory fallback and account lifecycle. 3 mock tests and Ruff passed.

@@ -131,3 +131,45 @@ def test_memory_only(monkeypatch, tmp_path):
     vault = a.Vault(tmp_path)
     vault.save()
     assert not vault.persistent and not vault.path.exists()
+
+
+from app import chatgpt as g
+
+
+def test_catalogue_and_fields(login):
+    auth, attempt, _ = login
+    assert call(attempt()) == 200
+    ref = auth.vault.selected
+
+    def fake(req):
+        assert str(req.url) == a.API + "/models"
+        return httpx.Response(
+            200,
+            json={
+                "models": [
+                    {"slug": g.ASTRA, "display_name": "Astra", "visibility": "list"},
+                    {"visibility": "hidden"},
+                ]
+            },
+        )
+
+    auth.http = httpx.Client(transport=httpx.MockTransport(fake))
+    provider = g.OpenAIChatGPTProvider(auth)
+    assert provider.id == "openai_siwc" and len(provider.discover()) == 1
+
+    def build(m, e):
+        return provider.build(
+            ref, m, e, "teach", "sample", {"x": b"image"}, g.SMOKE_SCHEMA
+        )
+
+    body = build(g.ASTRA, "medium")
+    assert body["stream"] and not body["store"] and set(body) == g.ALLOWED
+    assert "image_url" in body["input"][0]["content"][-1]
+    with pytest.raises(ValueError):
+        build("helium", "low")
+    with pytest.raises(ValueError):
+        build(g.ASTRA, "unlisted")
+    auth.models = []
+    with pytest.raises(ValueError):
+        build(g.ASTRA, "low")
+    assert "secret" not in str(g.problem(401, {"detail": "secret"}, {}))
