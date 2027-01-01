@@ -213,8 +213,10 @@ def test_rehearse_v3_to_v4(tmp_path):
     with s.transaction(True) as db:
         db.execute("pragma user_version=3")
         db.add("preferences", name="automatic", value="0")
+    from app.migrations import SCHEMA_VERSION
+
     upgraded = Store(tmp_path)
-    assert upgraded.schema_version == 4
+    assert upgraded.schema_version == SCHEMA_VERSION
     with sqlite3.connect(upgraded.last_backup) as backup:
         assert backup.execute("pragma integrity_check").fetchone()[0] == "ok"
     with upgraded.transaction() as db:

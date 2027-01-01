@@ -3,10 +3,21 @@
 <form action="book" class="grid">{{field('title','Textbook title')}}{{pick('curriculum','Curriculum',['CBSE','Odisha'])}}{{pick('grade','Class',range(6,11))}}{{pick('subject','Subject',subjects)}}{{pick('language','Language · English / Odia',['en','or'])}}
 {% for k,n in [('year','Academic year'),('edition','Edition'),('publisher','Publisher'),('reference','Source reference'),('url','Official URL'),('licence','Source licence'),('notes','Notes')] %}{{field(k,n,'','url' if k=='url' else 'text',false)}}{% endfor %}<button>Register textbook</button></form></details>
 {% if books %}<section><div class="between"><h2>Import PDF</h2><a class="pill" href="/acquire?tab=bulk">Bulk folder import</a></div><form action="upload" class="grid">{{bookpick()}}<label>Book or chapter · up to 120 MiB<input required type="file" name="file" accept=".pdf"></label><button>Import &amp; extract</button></form><p id="processing" role="status"></p></section>{% endif %}
-{% for b in books %}<section><em>{{b.curriculum}} · Class {{b.grade}} · {{b.subject}} · {{b.language}}</em><h2>{{b.title}}</h2>
+{% for b in books %}<section><div class="between"><div><em>{{b.curriculum}} · Class {{b.grade}} · {{b.subject}} · {{b.language}}</em><h2>{{b.title}}</h2></div>
+<div class="bar">
+<form action="book_mode" class="bar">{{hidden('key',b.id)}}{{hidden('back','/books')}}<select name="mode" aria-label="Processing mode override"><option value="" {{'selected' if not b.processing_mode}}>Global ({{global_mode}})</option>{% for pm in processing_modes %}<option value="{{pm}}" {{'selected' if b.processing_mode==pm}}>{{pm}}</option>{% endfor %}</select><button class="light btn-sm">Save mode</button></form>
+<form action="prepare_book">{{hidden('key',b.id)}}{{hidden('back','/books')}}<button class="btn-sm">Prepare Entire Book</button></form>
+</div></div>
 <p>{{b.edition}} {{b.publisher}} {{b.year}} · {{b.reference}} {{b.url}} · {{b.licence or 'Licence unrecorded'}} {{b.notes}}</p>
 {% for d in docs if d.book==b.id %}<div class="row"><a href="/inspector?doc={{d.id}}">{{d.name}}</a> {{d.done}} / {{d.pages}} extracted {% if d.modified_flag %}<span class="tag" style="color:var(--warn)">Source modified</span>{% endif %}{% if d.pending %}<a class="btn resume" href="/books?process={{d.id}}">Resume</a>{% endif %}<small>SHA-256 · {{d.digest}}{% if d.source_url %} · {{d.source_url}}{% endif %}</small></div>{% endfor %}
 <details><summary>{{b.alignment}} · Link editions</summary><form class="grid" action="align">{{hidden('key',b.id)}}<label>Related book<select name="linked"><option value="">None</option>{% for x in books if x.id!=b.id %}<option value="{{x.id}}" {{'selected' if x.id==b.linked}}>{{x.title}} · {{x.language}} · {{x.edition}}</option>{% endfor %}</select></label>{{pick('alignment','Alignment',alignments,b.alignment)}}<button>Save link</button></form></details></section>{% endfor %}
+{% if book_jobs %}<section><h2>Full-book preparation jobs</h2>
+{% for bj in book_jobs %}<div class="between row" data-book-job="{{bj.id}}"><div><strong>#{{bj.id}} · {{bj.book_title or 'Book '~bj.book_id}}</strong><small>{{bj.current_step}} · {{bj.completed_chapters}}/{{bj.total_chapters}} done{% if bj.failed_chapters %} · {{bj.failed_chapters}} failed{% endif %}{% if bj.error %} · {{bj.error}}{% endif %}</small></div>
+<div class="bar"><span class="tag">{{bj.state}}</span>
+{% if bj.state in ('Queued','Running') %}<form action="book_job_control">{{hidden('key',bj.id)}}{{hidden('op','pause')}}{{hidden('back','/books')}}<button class="light btn-sm">Pause</button></form><form action="book_job_control">{{hidden('key',bj.id)}}{{hidden('op','cancel')}}{{hidden('back','/books')}}<button class="light btn-sm">Cancel</button></form>
+{% elif bj.state in ('Paused','Failed') %}<form action="book_job_control">{{hidden('key',bj.id)}}{{hidden('op','resume')}}{{hidden('back','/books')}}<button class="btn-sm">Resume</button></form><form action="book_job_control">{{hidden('key',bj.id)}}{{hidden('op','retry')}}{{hidden('back','/books')}}<button class="light btn-sm">Retry failed</button></form>
+{% elif bj.failed_chapters %}<form action="book_job_control">{{hidden('key',bj.id)}}{{hidden('op','retry')}}{{hidden('back','/books')}}<button class="light btn-sm">Retry failed</button></form>{% endif %}
+</div></div>{% endfor %}</section>{% endif %}
 {% for d in docs if request.query_params.get('process')==d.id|string %}<div id="work" data-pages="{{d.pages}}" data-doc="{{d.id}}" data-first="{{d.first}}" data-pending="{{d.pending or 0}}"></div>{% endfor %}
 {% elif view=='chapters' %}
 {% if not books %}<section><a href="/books">Register a textbook first</a></section>{% else %}
@@ -18,6 +29,13 @@
 {% for page in pages %}<a class="pill" href="/inventory?page={{page.id}}">PDF {{page.doc}} · p.{{page.num}}</a>{% endfor %}</section>
 <section><h2>Topics</h2><form class="bar" action="section">{{hidden('chapter',cid)}}{{field('name','Section name')}}<button>Add section</button></form>{% for s in sections %}<p>{{s.name}}</p>{% endfor %}<p>Group source items in <a href="/inventory{{'?page='~pages[0].id if pages}}">Content Inventory</a>.</p></section>{% endif %}{% endif %}
 {% else %}
+<section><h2>Automation &amp; interface modes</h2>
+<p>Machine preparation is strictly separate from human teacher review. Individual textbooks can override the global processing mode under <a href="/books">Textbooks</a>.</p>
+<div class="grid">
+<form action="processing_mode">{{hidden('back','/settings')}}<label>Default processing mode<select name="mode">{% for pm in processing_modes %}<option value="{{pm}}" {{'selected' if global_mode==pm}}>{{pm}}</option>{% endfor %}</select></label><button class="light">Save processing mode</button></form>
+<form action="ui_mode">{{hidden('back','/settings')}}<label>Default interface mode<select name="mode"><option value="SIMPLE" {{'selected' if ui_mode=='SIMPLE'}}>Simple (teacher default)</option><option value="ADVANCED" {{'selected' if ui_mode=='ADVANCED'}}>Advanced (full inspection)</option></select></label><button class="light">Save interface mode</button></form>
+</div>
+</section>
 <section><h2>Local preferences &amp; database</h2><p>Private workspace · {{root}} · Schema v{{schema_version}}</p>
 <div class="bar"><label>Preview DPI · next extraction<input type="number" id="dpi" min="72" max="240"></label><button type="button" id="saveDpi">Save resolution</button>
 <form action="backup_db"><button class="light">Create SQLite backup</button></form>

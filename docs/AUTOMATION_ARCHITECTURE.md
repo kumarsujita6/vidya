@@ -158,3 +158,13 @@ flowchart TD
 - Never log Bearer tokens, refresh tokens, `ext_agent_host_id` secrets, or raw API keys.
 - Never silently substitute Helium or Hydrogen for Astra or Neon in academic generation.
 - Never export `approved` Android chapters without explicit teacher review of coverage, academic accuracy, Odia translation, and redistribution rights.
+
+## v0.4.2 implementation status
+
+Implemented locally in Studio v0.4.2 (schema v5, no external AI calls):
+- Dual-track `machine_status` vs human `status` enforced via shared `eligibility.py` (`AUTOMATIC` default, `ASSISTED`, `MANUAL` + per-book override).
+- Reversible `auto_exclusions` log with Undo / Restore all and persistent reversal memory across re-runs.
+- Canonical `visual_groups` collapsing repeated full-page backgrounds, QR codes, banners, overlapping duplicates, and seamlessly touching tiled raster strips.
+- Dedicated **Needs Attention** (`/attention`) queue covering all 13 exception categories with `Critical` / `Warning` / `Information` severities.
+- One-click **Prepare Chapter** and checkpointed resumable **Prepare Entire Book** (`book_jobs`) plus **Simple Mode** default teacher workflow.
+- Compact checksummed local evidence packages (`evidence_packages`) ready for the v0.4.3 direct ChatGPT (SIWC) provider milestone.

@@ -1,3 +1,30 @@
+{% if c and chapter_readiness %}
+<section>
+<div class="between"><h2>Chapter readiness · {{chapter_readiness.mode}} mode</h2><span class="tag">{{chapter_readiness.readiness_state}}</span></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:10px 0">
+<div><small>Auto-prepared</small><b>{{chapter_readiness.auto_prepared}}</b></div>
+<div><small>Auto-excluded</small><b>{{chapter_readiness.auto_excluded}}</b></div>
+<div><small>Teacher reviewed</small><b>{{chapter_readiness.human_reviewed}}</b></div>
+<div><small>Eligible for draft</small><b>{{chapter_readiness.eligible_draft}}</b></div>
+<div><small>Critical / Warning</small><b>{{chapter_readiness.critical_exceptions}} / {{chapter_readiness.warning_exceptions}}</b></div>
+<div><small>Ready sections</small><b>{{chapter_readiness.ready_sections}}</b></div>
+</div>
+<div class="bar">
+<form action="prepare_chapter">{{hidden('chapter',cid)}}{{hidden('back','/ai?cid='~cid)}}<button>Prepare Chapter</button></form>
+<form action="build_packages">{{hidden('chapter',cid)}}<button class="light">Build compact evidence packages</button></form>
+<a class="pill" href="/attention">Needs Attention</a>
+</div>
+{% if compact_pkgs %}
+<details><summary>Cached compact evidence packages ({{compact_pkgs|length}}) · estimates only</summary>
+<table><thead><tr><th>Task</th><th>Est. tokens</th><th>Canonical images</th><th>Image size</th><th>Checksum</th></tr></thead><tbody>
+{% for pk in compact_pkgs %}<tr><td>#{{pk.task_id}}</td><td>~{{pk.token_estimate}}</td><td>{{pk.image_count}}</td><td>{{(pk.image_bytes/1024)|round(1)}} KiB</td><td><code>{{pk.checksum[:12]}}</code></td></tr>{% endfor %}
+</tbody></table>
+<small>Estimated from UTF-8 size + brief instructions; actual provider token usage is logged separately below after a live call.</small>
+</details>
+{% endif %}
+</section>
+{% endif %}
+
 <section><h2>Provider status</h2>
 {% for x in generation_providers %}<div class="between row"><div><strong>{{x.name}}</strong> {{x.version}}{% if x.authenticated %} · Signed in{% endif %}</div><span class="tag">{{x.status}}</span></div>{% endfor %}
 <p>CLI generation can transmit selected sources to an external service. Manual tasks stay local until you share them. Antigravity lacks a verified tool-free mode here.</p></section>

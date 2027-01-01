@@ -13,12 +13,15 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import (
     STUDIO_VERSION,
     ai_queue,
+    auto_prep,
     bulk_import,
     downloader,
+    eligibility,
     generation,
     jobs,
     layout,
     ocr,
+    packages,
     pdf_service,
     pipeline,
     planner,
@@ -30,6 +33,7 @@ from .providers import CatalogueService, SourceRegistry
 
 NAV = {
     "home": "Dashboard",
+    "attention": "Needs Attention",
     "acquire": "Textbook Acquisition",
     "books": "Textbooks",
     "chapters": "Chapters",
@@ -51,6 +55,8 @@ TEMPLATES.env.globals.update(
     subjects=inv.SUBJECTS,
     figure_statuses=layout.FIGURE_STATUSES,
     chapter_roles=layout.CHAPTER_ROLES,
+    processing_modes=eligibility.PROCESSING_MODES,
+    exception_categories=auto_prep.EXCEPTION_CATEGORIES,
     loads=json.loads,
     dump=dump,
 )
@@ -91,6 +97,9 @@ def context(db, view, cid, page, task, doc, params=None):
     if not cid and chapters:
         cid = chapters[0]["id"]
     chapter = db.get("chapters", cid) if cid else None
+    active_ui_mode = eligibility.ui_mode(db)
+    active_proc_mode = eligibility.global_processing_mode(db)
+    open_exc_total = db.one("select count(*) n from exceptions where status='Open'")["n"]
     result = {
         "view": view,
         "books": books,
@@ -109,12 +118,21 @@ def context(db, view, cid, page, task, doc, params=None):
         "p": None,
         "t": None,
         "version": STUDIO_VERSION,
+        "ui_mode": active_ui_mode,
+        "global_mode": active_proc_mode,
+        "open_exc_total": open_exc_total,
     }
     if view == "home":
         reports = [pipeline.report(db, c["id"]) for c in chapters]
+        readiness_map = {c["id"]: eligibility.compute_chapter_readiness(db, c["id"], persist=False) for c in chapters}
+        book_jobs = db.rows(
+            "select j.*, b.title book_title from book_jobs j left join books b on b.id=j.book_id order by j.id desc limit 10"
+        )
         quality = pipeline.quality_dashboard(db)
         result.update(
             reports=reports,
+            readiness_map=readiness_map,
+            book_jobs=book_jobs,
             quality=quality,
             events=db.rows(
                 "select action,ref,created from events order by id desc limit 7"
@@ -124,11 +142,9 @@ def context(db, view, cid, page, task, doc, params=None):
                 ("Chapters", len(chapters), "chapters"),
                 ("Processed pages", sum(d["done"] for d in docs), "inspector"),
                 (
-                    "Pending items",
-                    db.one(
-                        "select count(*) n from inventory where status in ('Pending','Uncertain')"
-                    )["n"],
-                    "inventory",
+                    "Open exceptions",
+                    open_exc_total,
+                    "attention",
                 ),
                 (
                     "Draft chapters",
@@ -143,8 +159,86 @@ def context(db, view, cid, page, task, doc, params=None):
                 ),
             ],
         )
+    if view == "attention":
+        sev = params.get("severity", "").strip()
+        cat = params.get("category", "").strip()
+        show_status = params.get("status", "Open").strip() or "Open"
+        f_doc = int(params.get("doc") or 0) if str(params.get("doc", "")).isdigit() else 0
+        clauses = ["1=1"]
+        args = []
+        if show_status != "All":
+            clauses.append("e.status=?")
+            args.append(show_status)
+        if sev:
+            clauses.append("e.severity=?")
+            args.append(sev)
+        if cat:
+            clauses.append("e.category=?")
+            args.append(cat)
+        if f_doc:
+            clauses.append("e.doc=?")
+            args.append(f_doc)
+        exc_rows = db.rows(
+            f"""select e.*, p.num page_num, i.kind item_kind, i.original item_orig, i.corrected item_corr, d.name doc_name
+                from exceptions e
+                left join pages p on p.id=e.page
+                left join items i on i.id=e.item_id
+                left join documents d on d.id=e.doc
+                where {' and '.join(clauses)}
+                order by case e.severity when 'Critical' then 0 when 'Warning' then 1 else 2 end, e.doc, p.num, e.id
+                limit 200""",
+            *args,
+        )
+        excl_rows = db.rows(
+            """select a.*, p.num page_num, i.original item_orig, i.corrected item_corr, i.kind item_kind, d.name doc_name
+               from auto_exclusions a
+               left join pages p on p.id=a.page
+               left join items i on i.id=a.item_id
+               left join documents d on d.id=a.doc
+               order by a.reversed asc, a.doc desc, p.num asc, a.id desc limit 200"""
+        )
+        vg_rows = db.rows(
+            """select v.*, p.num page_num, f.image_file, f.width, f.height, d.name doc_name
+               from visual_groups v
+               left join pages p on p.id=v.page
+               left join figures f on f.id=v.canonical_figure_id
+               left join documents d on d.id=v.doc
+               order by case when v.visual_class in ('academic_illustration','instructional_diagram') then 0 when v.visual_class in ('text_image','unknown_visual') then 1 else 2 end, v.doc desc, p.num asc
+               limit 100"""
+        )
+        counts = {
+            "critical": db.one("select count(*) n from exceptions where status='Open' and severity='Critical'")["n"],
+            "warning": db.one("select count(*) n from exceptions where status='Open' and severity='Warning'")["n"],
+            "info": db.one("select count(*) n from exceptions where status='Open' and severity='Information'")["n"],
+            "excluded_active": db.one("select count(*) n from auto_exclusions where reversed=0")["n"],
+            "excluded_reversed": db.one("select count(*) n from auto_exclusions where reversed=1")["n"],
+            "visual_groups": db.one("select count(*) n from visual_groups")["n"],
+            "figures_raw": db.one("select count(*) n from figures")["n"],
+        }
+        result.update(
+            exceptions=exc_rows,
+            exclusions=excl_rows,
+            visual_groups=vg_rows,
+            att_counts=counts,
+            att_filters={"severity": sev, "category": cat, "status": show_status, "doc": f_doc},
+        )
     if view=="ai":
-        result.update(generation_providers=generation.providers(),**planner.context(db,cid),**ai_queue.context(db,cid))
+        readiness = eligibility.compute_chapter_readiness(db, cid, persist=False) if cid else None
+        compact_pkgs = (
+            db.rows(
+                "select id, task_id, checksum, token_estimate, image_count, image_bytes, created from evidence_packages where chapter=? order by task_id, id desc",
+                cid,
+            )
+            if cid
+            else []
+        )
+        result.update(
+            generation_providers=generation.providers(),
+            chapter_readiness=readiness,
+            compact_pkgs=compact_pkgs,
+            **planner.context(db, cid),
+            **ai_queue.context(db, cid),
+        )
     if view == "acquire":
         result["auto"]=processing.preference(db,"automatic")=="1"
         result["assign_verified"]=processing.preference(db,"assign_verified","0")=="1"
@@ -276,6 +370,13 @@ def context(db, view, cid, page, task, doc, params=None):
             schema_version=db.execute("pragma user_version").fetchone() or 0,
             backups=backups,
             proc_jobs=jobs.list_jobs(db, 20),
+            book_jobs=db.rows(
+                "select j.*, b.title book_title from book_jobs j left join books b on b.id=j.book_id order by j.id desc limit 20"
+            ),
+        )
+    if view == "books":
+        result["book_jobs"] = db.rows(
+            "select j.*, b.title book_title from book_jobs j left join books b on b.id=j.book_id order by j.id desc limit 15"
         )
     return result
 
@@ -308,6 +409,66 @@ def _ensure_local_book_for_catalogue(db, cb: dict) -> int:
 def mutate(db, op, f, filename, data, store=None, multi_files=None):
     cid = f.get("chapter", "")
     key = int(f.get("key") or 0)
+    if op == "ui_mode":
+        eligibility.set_ui_mode(db, f.get("mode", "SIMPLE"))
+        return f.get("back") or "/"
+    if op == "processing_mode":
+        eligibility.set_global_processing_mode(db, f.get("mode", "AUTOMATIC"))
+        return f.get("back") or "/settings"
+    if op == "book_mode":
+        mode_val = f.get("mode", "").upper().strip()
+        require(mode_val == "" or mode_val in eligibility.PROCESSING_MODES, "Invalid processing mode.")
+        db.update_row("books", key, processing_mode=mode_val)
+        return f.get("back") or "/books"
+    if op == "prepare_chapter":
+        target_cid = cid or f.get("cid", "")
+        require(target_cid, "Select a chapter to prepare.")
+        auto_prep.AutoPreparationService().prepare_chapter(db, target_cid)
+        return f.get("back") or f"/?cid={target_cid}"
+    if op == "prepare_book":
+        jid = auto_prep.start_book_job(db, key)
+        if store is not None:
+            threading.Thread(
+                target=auto_prep.run_book_job,
+                args=(store, jid),
+                daemon=True,
+                name=f"vidya-book-{jid}",
+            ).start()
+        return f.get("back") or "/books"
+    if op == "book_job_control":
+        state = auto_prep.control_book_job(db, key, f.get("op", "pause"))
+        if state == "Queued" and store is not None:
+            threading.Thread(
+                target=auto_prep.run_book_job,
+                args=(store, key),
+                daemon=True,
+                name=f"vidya-book-{key}",
+            ).start()
+        return f.get("back") or "/books"
+    if op == "excl_undo":
+        auto_prep.undo_exclusion(db, key)
+        return f.get("back") or "/attention#exclusions"
+    if op == "excl_restore_all":
+        auto_prep.restore_all_exclusions(db, key)
+        return f.get("back") or "/attention#exclusions"
+    if op == "item_reclassify":
+        auto_prep.reclassify_item(db, key, f.get("kind", "paragraph"))
+        return f.get("back") or "/attention"
+    if op == "exc_action":
+        sec_val = int(f["section"]) if f.get("section") else None
+        auto_prep.resolve_exception(
+            db,
+            key,
+            f.get("exc_op", "resolve"),
+            note=f.get("note", ""),
+            text=f.get("text"),
+            section=sec_val,
+        )
+        return f.get("back") or "/attention"
+    if op == "build_packages":
+        require(cid, "Select a chapter.")
+        packages.build_chapter_packages(db, cid)
+        return f"/ai?cid={cid}#packets"
     if op == "book":
         inv.book(db, f)
         return "/books"
@@ -473,8 +634,8 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
                 chapter_num=None if ch["is_prelims"] else ch["chapter_num"],
                 allowed_hosts=_registry.allowed_hosts(),
             )
-            if key and not ch["is_prelims"] and processing.preference(db,"automatic")=="1":
-                db.execute("insert or ignore into auto_process values (?)",(jid,))
+            if not ch["is_prelims"] and processing.preference(db, "automatic") == "1":
+                db.execute("insert or ignore into auto_process values (?)", (jid,))
             queued_ids.append(jid)
         if store is not None:
             for jid in queued_ids:
@@ -639,6 +800,7 @@ def create_app(root=WORK):
     with store.transaction(True) as db:
         downloader.recover_interrupted_downloads(db)
         jobs.recover_interrupted_jobs(db)
+        auto_prep.recover_interrupted_book_jobs(db)
         db.execute("update ai_units set state='Paused',error='Interrupted. Check usage before resuming.' where state in ('Running','Queued')")
         db.execute("update processing_jobs set state='Paused' where state='Queued' and task_type='layout_analysis'")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -798,6 +960,34 @@ def create_app(root=WORK):
     def raw_lines_route(page: int):
         with store.transaction() as db:
             return db.rows("select * from raw_lines where page=? order by line_index", page)
+
+    @app.get("/readiness/{chapter_id}")
+    def readiness_route(chapter_id: str):
+        with store.transaction() as db:
+            return eligibility.compute_chapter_readiness(db, chapter_id, persist=False)
+
+    @app.get("/attention-state")
+    def attention_state_route():
+        with store.transaction() as db:
+            return {
+                "open": db.one("select count(*) n from exceptions where status='Open'")["n"],
+                "critical": db.one("select count(*) n from exceptions where status='Open' and severity='Critical'")["n"],
+                "warning": db.one("select count(*) n from exceptions where status='Open' and severity='Warning'")["n"],
+                "excluded_active": db.one("select count(*) n from auto_exclusions where reversed=0")["n"],
+            }
+
+    @app.get("/book-jobs")
+    def book_jobs_route():
+        with store.transaction() as db:
+            return db.rows("select * from book_jobs order by id desc limit 20")
+
+    @app.get("/packages/{chapter_id}")
+    def packages_route(chapter_id: str):
+        with store.transaction() as db:
+            return db.rows(
+                "select id, chapter, task_id, checksum, token_estimate, image_count, image_bytes, created from evidence_packages where chapter=? order by task_id, id desc",
+                chapter_id,
+            )
 
     @app.get("/package/{key}")
     def package(key: int, images: bool = False):

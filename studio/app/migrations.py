@@ -4,7 +4,90 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
+
+BOOK_V5_COLS = [
+    ("processing_mode", "text default ''"),
+]
+
+PAGE_V5_COLS = [
+    ("machine_status", "text default 'Unprocessed'"),
+    ("readiness_state", "text default 'Not processed'"),
+]
+
+ITEM_V5_COLS = [
+    ("machine_status", "text default 'Unprocessed'"),
+    ("machine_class", "text default ''"),
+    ("machine_confidence", "text default ''"),
+    ("policy_version", "text default ''"),
+    ("virtual_group_id", "integer"),
+    ("visual_group_id", "integer"),
+]
+
+FIGURE_V5_COLS = [
+    ("visual_class", "text default 'unknown_visual'"),
+    ("visual_group_id", "integer"),
+    ("is_canonical", "integer default 1"),
+    ("image_phash", "text default ''"),
+    ("page_coverage", "real default 0"),
+]
+
+V5_TABLES_SQL = """
+create table if not exists auto_exclusions(
+ id integer primary key, doc integer references documents, page integer references pages,
+ item_id integer references items, classification text, reason text, evidence text default '',
+ policy_version text, created text default current_timestamp,
+ reversed integer default 0, reversed_at text default ''
+);
+create index if not exists auto_excl_doc on auto_exclusions(doc, reversed);
+create table if not exists exceptions(
+ id integer primary key, doc integer references documents, page integer references pages,
+ item_id integer references items, figure_id integer references figures,
+ chapter text references chapters, category text, severity text,
+ summary text, detail text default '', status text default 'Open',
+ resolution_note text default '', created text default current_timestamp,
+ resolved_at text default ''
+);
+create index if not exists exc_doc_status on exceptions(doc, status, severity);
+create table if not exists virtual_groups(
+ id integer primary key, doc integer references documents, page integer references pages,
+ group_kind text default 'paragraph', label text default '',
+ member_item_ids text default '[]', combined_text text default '',
+ reading_order integer default 0, cross_page integer default 0,
+ confidence text default 'Medium', policy_version text default ''
+);
+create table if not exists visual_groups(
+ id integer primary key, doc integer references documents, page integer references pages,
+ canonical_figure_id integer references figures, member_figure_ids text default '[]',
+ visual_class text default 'unknown_visual', page_coverage real default 0,
+ repeated_pages integer default 1, bbox text default '[]', caption text default '',
+ confidence text default 'Medium', reason text default ''
+);
+create table if not exists chapter_readiness(
+ chapter text primary key references chapters, readiness_state text default 'Not processed',
+ total_items integer default 0, auto_prepared integer default 0,
+ auto_excluded integer default 0, human_reviewed integer default 0,
+ critical_exceptions integer default 0, warning_exceptions integer default 0,
+ pages_processed integer default 0, total_pages integer default 0,
+ ready_sections integer default 0, updated_at text default current_timestamp
+);
+create table if not exists evidence_packages(
+ id integer primary key, chapter text references chapters, task_id integer references tasks,
+ checksum text unique, token_estimate integer default 0,
+ image_count integer default 0, image_bytes integer default 0,
+ payload_json text default '{}', assets_json text default '{}',
+ created text default current_timestamp
+);
+create table if not exists book_jobs(
+ id integer primary key, book_id integer references books,
+ catalogue_book_id integer references catalogue_books,
+ state text default 'Queued', current_step text default '',
+ total_chapters integer default 0, completed_chapters integer default 0,
+ failed_chapters integer default 0, checkpoint text default '{}',
+ error text default '', started_at text default '',
+ updated_at text default '', completed_at text default ''
+);
+"""
 
 DOCUMENT_NEW_COLS = [
     ("source_url", "text default ''"),
@@ -212,6 +295,12 @@ def migrate_database(db_path: Path, base_schema_sql: str) -> tuple[int, int, Pat
               create table if not exists auto_process(job integer primary key references acquisition_jobs);
               create table if not exists oriented_lines(page integer references pages, angle integer, box text, original text, reconstructed text, category text, unique(page,box,original));
             """)
+            # v4 -> v5 additive dual-track preparation, exceptions, visual groups & book automation.
+            _add_columns(conn, "books", BOOK_V5_COLS)
+            _add_columns(conn, "pages", PAGE_V5_COLS)
+            _add_columns(conn, "items", ITEM_V5_COLS)
+            _add_columns(conn, "figures", FIGURE_V5_COLS)
+            conn.executescript(V5_TABLES_SQL)
             # Rebuild inventory view so it exposes newly added item columns cleanly.
             conn.execute("drop view if exists inventory")
             conn.execute(

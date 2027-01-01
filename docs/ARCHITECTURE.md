@@ -19,3 +19,10 @@ Studio is a separate local Python/FastAPI single-user workspace (`studio/app/`) 
 - `pipeline.py` retains traceability checks, approvals, gated v1 JSON export, and honest 6-stage `quality_dashboard` metrics.
 - `processing.py` checkpoints sequential document jobs. `orientation.py` separates rotated evidence and exclusion suggestions from raw extraction and reviewed corrections.
 - `planner.py` groups reviewed source ranges and versions prompts. `generation.py` probes CLI capabilities and executes only the supported, consented Codex path. `ai_queue.py` persists packets, candidates and history, validates manual and CLI responses together and requires explicit adoption before a draft changes.
+
+## Studio v0.4.2 dual-track preparation architecture
+
+- `eligibility.py`: single source of truth for `PROCESSING_MODES` (`AUTOMATIC`, `ASSISTED`, `MANUAL`), `UI_MODES` (`SIMPLE`, `ADVANCED`), dual-track eligibility (`is_item_eligible_for_draft` vs human-only `is_item_eligible_for_approval`), exception blocking sets, and honest `chapter_readiness` states (`persist=False` for read-only views).
+- `visual_intelligence.py`: bbox IoU/containment, Pillow 64-bit perceptual average hash, QR detection, cross-page background/watermark detection, and seamless raster tile grouping (`<= 0.35%` edge gap) into canonical `visual_groups` without removing raw `figures` rows.
+- `auto_prep.py`: `POLICY_VERSION = "v0.4.2-p1"` deterministic `SourceClassifier` (reversible print-metadata exclusions with hard definition/body guards), `EvidenceEvaluator`, `ExceptionDetector` (13 categories, page-level coordinate defect consolidation, faux-bold doubled-glyph warning), conservative `virtual_groups` (within-page + cross-page continuations preserving original item IDs), one-click `prepare_chapter`, and checkpointed resumable `book_jobs`.
+- `packages.py`: deterministic checksummed compact local evidence packages (`evidence_packages`) excluding repeated watermarks, non-academic visuals, and coding-agent instructions.

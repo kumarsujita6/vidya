@@ -1,19 +1,51 @@
+{% if ui_mode=='SIMPLE' %}
+<section class="hero-prep">
+<div class="between">
+<div>
+<em>Simple Teacher Workflow · {{global_mode}} mode</em>
+<h2>Prepare chapters with one click</h2>
+<p>Runs layout analysis, visual deduplication, reversible print-metadata exclusions, exception detection, section planning, and compact local evidence packages. Never marks content as teacher-reviewed.</p>
+</div>
+{% if c %}
+<div class="bar">
+<form action="prepare_chapter">{{hidden('chapter',cid)}}{{hidden('back','/?cid='~cid)}}<button>Prepare Chapter</button></form>
+<form action="prepare_book">{{hidden('key',c.book)}}{{hidden('back','/')}}<button class="light">Prepare Entire Book</button></form>
+</div>
+{% endif %}
+</div>
+</section>
+{% endif %}
+
 <div class="stats">{% for label,n,key in stats[:4] %}<a href="/{{key}}" class="stat"><span class="tile">{{icon(key)}}</span><span>{{label}}<b>{{n}}</b></span></a>{% endfor %}</div>
 <div class="columns">
 <div>
-<section><div class="between"><h2>Chapter progress</h2><a href="/chapters">All chapters {{icon('arrow')}}</a></div>
-<div class="split">{% for label,n,key in stats[4:] %}<a href="/{{key}}"><b>{{n}}</b>{{label}}</a>{% endfor %}</div>
-{% for chapter in chapters[:5] %}{% set report=reports[loop.index0] %}
-<div class="lesson"><div><em>{{chapter.subject}} &nbsp; / &nbsp; Class {{chapter.grade}}</em>
-<h3>{{chapter.en or chapter.odia}}</h3><p>{{chapter.curriculum}} · {{chapter.title}}</p></div>
-<svg class="cover" viewBox="0 0 132 95" aria-hidden="true"><g stroke="#35317d" stroke-width="2" stroke-linejoin="round">
-<path fill="#88e4d1" d="M8 63l63-22 52 18v14L57 94 8 76z"/><path fill="white" d="M57 83l66-23v9L57 91z"/><path fill="#6560ed" d="M15 42l64-22 44 17v15L59 75 15 57z"/><path fill="white" d="M59 64l64-23v8L59 72z"/><path fill="#c3c3ff" d="M8 27L72 5l44 17v11L52 56 8 39z"/><path fill="white" d="M52 45l64-23v10L52 54z"/><path fill="#ffa64b" d="M80 34l12-4v22l-6-3-6 8z"/></g></svg></div>
-<div class="between"><strong>Source coverage</strong><b>{{report.percent|round(1)}}%</b></div><progress value="{{report.covered}}" max="{{report.eligible or 1}}"></progress>
-<div class="between"><small>{{report.covered}} of {{report.eligible}} eligible items mapped</small><a href="/review?cid={{chapter.id}}">Open review {{icon('arrow')}}</a></div>
-{% else %}<p>Register your first textbook or use Textbook Acquisition to begin.</p>{% endfor %}
+<section><div class="between"><h2>Chapters &amp; dual-track readiness</h2><a href="/chapters">All chapters {{icon('arrow')}}</a></div>
+<p><small>Machine preparation and teacher verification are tracked separately. Private drafts can proceed in Automatic mode without repetitive item-by-item review.</small></p>
+{% for chapter in chapters[:6] %}{% set report=reports[loop.index0] %}{% set rd=readiness_map[chapter.id] %}
+<div class="lesson">
+<div><em>{{chapter.subject}} · Class {{chapter.grade}} · {{rd.mode}}</em>
+<h3>{{chapter.en or chapter.odia}}</h3>
+<p>{{chapter.curriculum}} · {{chapter.title}} · <span class="tag">{{rd.readiness_state}}</span></p>
+</div>
+<div class="bar" style="flex-direction:column;align-items:flex-end;gap:6px">
+<form action="prepare_chapter">{{hidden('chapter',chapter.id)}}{{hidden('back','/')}}<button class="btn-sm">Prepare Chapter</button></form>
+<a class="pill" style="margin:0" href="/ai?cid={{chapter.id}}">Open AI Workspace</a>
+</div>
+</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:10px">
+<div><small>Pages processed</small><b>{{rd.pages_processed}} / {{rd.total_pages}}</b></div>
+<div><small>Auto-prepared</small><b>{{rd.auto_prepared}} / {{rd.total_items}}</b></div>
+<div><small>Auto-excluded</small><b>{{rd.auto_excluded}}</b></div>
+<div><small>Teacher reviewed</small><b>{{rd.human_reviewed}} / {{rd.total_items}}</b></div>
+<div><small>Critical / Warning</small><b>{{rd.critical_exceptions}} / {{rd.warning_exceptions}}</b></div>
+<div><small>Ready sections</small><b>{{rd.ready_sections}}</b></div>
+</div>
+<div class="between"><small>Next action: {% if rd.pages_processed==0 %}Extract PDF pages{% elif rd.auto_prepared==0 and rd.human_reviewed==0 %}Click Prepare Chapter{% elif rd.critical_exceptions>0 %}Resolve {{rd.critical_exceptions}} critical issue(s) in Needs Attention{% elif rd.drafted_sections==0 %}Ready for draft generation in AI Workspace{% else %}Review drafts in Review Centre{% endif %}</small><a href="/attention">Needs Attention ({{rd.critical_exceptions + rd.warning_exceptions}}) {{icon('arrow')}}</a></div>
+<hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+{% else %}<p>Register your first textbook or use <a href="/acquire">Textbook Acquisition</a> to begin.</p>{% endfor %}
 </section>
 
-{% if quality %}
+{% if ui_mode=='ADVANCED' and quality %}
 <section>
 <div class="between"><h2>Source quality dashboard</h2><span class="tag">Separate gates</span></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:10px 0">
@@ -37,11 +69,15 @@
 </section>
 {% endif %}
 
-<section><div class="between"><h2>Needs attention</h2><a href="/coverage">Reports {{icon('arrow')}}</a></div>
-{% if loose %}<a class="row" href="/chapters">{{loose|length}} pages without chapters</a>{% endif %}
-{% for r in reports %}{% set chapter=chapters[loop.index0] %}{% if not r.approved %}
-<a class="row" href="/coverage?cid={{chapter.id}}"><span>{{chapter.en or chapter.odia}}</span><small>{{r.missing|length}} missing · {{r.unreviewed}} pages pending · {{r.academic}} blocks awaiting academic review · {{r.translated}} translations pending{% if r.stale %} · {{r.stale}} tasks need attention{% endif %}</small></a>
-{% endif %}{% endfor %}{% if not loose and not reports|rejectattr('approved')|list %}<p>No outstanding chapter issues.</p>{% endif %}</section>
+{% if book_jobs %}
+<section>
+<div class="between"><h2>Full-book automation jobs</h2><a href="/books">Manage {{icon('arrow')}}</a></div>
+{% for bj in book_jobs[:4] %}
+<div class="between row"><div><strong>#{{bj.id}} · {{bj.book_title or 'Book '~bj.book_id}}</strong><small>{{bj.current_step}} · {{bj.completed_chapters}}/{{bj.total_chapters}} done{% if bj.failed_chapters %} · {{bj.failed_chapters}} failed{% endif %}</small></div><span class="tag">{{bj.state}}</span></div>
+{% endfor %}
+</section>
+{% endif %}
 </div>
+
 <section><h2>{{icon('clock')}} Recent activity</h2>
 {% for event in events %}<div class="event">{{icon('review' if 'draft' in event.action else 'exports' if 'Export' in event.action else 'inventory')}}<div><strong>{{event.action}}</strong><small>{{event.ref}}</small><time>{{event.created}} UTC</time></div></div>{% else %}<p>Changes will appear here.</p>{% endfor %}</section></div>

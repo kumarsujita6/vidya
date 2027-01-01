@@ -1,5 +1,8 @@
 # Task queue
 
+- Completed · Antigravity · Studio v0.4.2 on `feature/vidya-automation-v0.4.2`: dual-track `eligibility.py`, `auto_prep.py`, `visual_intelligence.py`, `packages.py`, `/attention` queue, Simple/Advanced modes, one-click `Prepare Chapter` / `Prepare Entire Book` (`book_jobs`), schema v5 migration with verified backups, real NCERT `fecu1-01.pdf` pilot (213 items → 135 `AutoPrepared`, 75 reversible `AutoExcluded`, 3 warnings, 0 critical, 14 ready sections, 14 compact packages), and 75/75 passing tests + Ruff + JS syntax + Android contract + 18/18 HTTP 200 routes. See [V042_PREPARATION_REPORT.md](V042_PREPARATION_REPORT.md).
+- Next · Codex Astra (v0.4.3) · Implement direct ChatGPT plan integration (official OpenAI SIWC OAuth PKCE localhost flow + `GET /v1/models` discovery) consuming cached `evidence_packages` and respecting `eligibility.py` gates; keep `approved` exports strictly human-gated and never substitute Helium for academic content. See [V042_PREPARATION_REPORT.md](V042_PREPARATION_REPORT.md#9-handoff-for-next-milestone-vidya-studio-v043-direct-chatgpt-plan-integration--codex-astra).
+- Completed · Antigravity · Studio v0.4.1 investigation on `feature/vidya-automation-v0.4.1` (`d49894b`): `docs/AI_PROVIDER_AUDIT.md`, `docs/AUTOMATION_ARCHITECTURE.md`.
 - Completed · Codex · Studio v0.4.0 A–I on `feature/vidya-ai-v0.4.0`. See [verified results and limitations](CURRENT_STATUS.md).
 - Next · Antigravity · Check manual packet round trip and review gates on synthetic sources in a disposable workspace. Exercise pause, restart, repair, translation and export through the browser. Leave the private database untouched. Live provider calls require separate user action.
 

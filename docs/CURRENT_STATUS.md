@@ -1,3 +1,12 @@
+# Studio 0.4.2 · Dual-track automatic preparation & Needs Attention
+
+Branch `feature/vidya-automation-v0.4.2`. Android remains 0.2.0 (`versionCode 2`). See [preparation report](V042_PREPARATION_REPORT.md) and [workflow](../studio/README.md).
+
+- Completed dual-track review architecture (`eligibility.py`), deterministic auto-preparation (`auto_prep.py`, `POLICY_VERSION = "v0.4.2-p1"`), canonical visual deduplication (`visual_intelligence.py`), compact checksummed local evidence packages (`packages.py`), dedicated **Needs Attention** queue (`/attention`), **Simple Mode** default teacher workflow with one-click **Prepare Chapter** / **Prepare Entire Book**, and checkpointed resumable `book_jobs` (schema v5).
+- Live DB migrated `v4 → v5` with verified backups (`studio-v042-start-20270101T062517Z.sqlite3` manual + `studio-pre-v5-20270101T062943Z.sqlite3` automatic; `pragma integrity_check = ok`). Real NCERT `fecu1-01.pdf` pilot: **213** items preserved with **0** false human approvals, **135** `AutoPrepared`, **75** reversible `AutoExcluded`, **45 → 16** canonical academic/unknown visuals (`-64.4%`), **3** Warning exceptions (`-98.6%` manual review load), **0** Critical, **14** ready sections, **14** compact packages (`~13,978` estimated tokens / `2.20 MiB` images). `sand_and_salt` untouched (`20` `Reviewed`).
+- Verification: **75/75 pytest passed**, Ruff clean (0 errors), `node --check studio/app/static/studio.js` clean, `tools/validate.py studio/sand_and_salt.json` passed, **18/18** live routes HTTP 200 (`/health` → `0.4.2`, schema `5`). One upstream Starlette `TestClient` `httpx` deprecation warning. No live AI calls, external textbook uploads, or device installs.
+- Next · Studio v0.4.3 direct ChatGPT plan integration (SIWC) consuming cached `evidence_packages`; interactive browser QA on `/attention` and Simple Mode. See [queue](TASK_QUEUE.md).
+
 # Studio 0.4.0 · Checkpoints A–I verified locally
 
 Branch `feature/vidya-ai-v0.4.0`. Android remains 0.2.0. See the [workflow and safeguards](../studio/README.md). Changes cover the launcher, Studio services, prompts, templates, static assets, tests and docs.

@@ -240,6 +240,13 @@ def correct(db, page, op, f):
         else:
             raise ValueError("Unknown item operation.")
         db.update_row("items", key, **fields)
+        # Keep dual-track machine status honest when a teacher saves an explicit decision.
+        if op == "edit":
+            human_st = fields.get("status", "Pending")
+            if human_st == "Reviewed":
+                db.update_row("items", key, machine_status="AutoPrepared", machine_confidence="Human")
+            elif human_st in ("Decorative", "Excluded"):
+                db.update_row("items", key, machine_status="AutoExcluded", machine_confidence="Human")
         for n, k in enumerate(keys, 1):
             db.update_row("items", k, seq=n)
     db.event("Inventory · " + op, changed[0])

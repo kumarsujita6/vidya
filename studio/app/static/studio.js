@@ -280,3 +280,17 @@ async function aiStatus(left) {
   if(left) setTimeout(()=>aiStatus(left-1),3000);
 }
 if ($('#liveAI')) aiStatus(900);
+async function pollBookJobs(left=600, wasActive=false) {
+  if (!left) return;
+  const rows = [...document.querySelectorAll('[data-book-job]')];
+  if (!rows.length) return;
+  try {
+    const res = await fetch('/book-jobs');
+    if (!res.ok) return;
+    const jobs = await res.json();
+    const active = jobs.some(j => ['Queued','Running'].includes(j.state));
+    if (wasActive && !active) return location.reload();
+    if (active) setTimeout(() => pollBookJobs(left - 1, true), 2500);
+  } catch { /* ignore transient poll failure */ }
+}
+if (document.querySelector('[data-book-job]')) pollBookJobs();

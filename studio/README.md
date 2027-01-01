@@ -1,4 +1,4 @@
-# VIDYA Studio 0.4.0
+# VIDYA Studio 0.4.2
 
 A single-user Windows workspace for acquiring authorized textbook PDFs, inspecting layout-aware source extractions, reconstructing paragraphs, and preparing versioned teaching chapters for Android. Studio runs locally on [127.0.0.1:8765](http://127.0.0.1:8765) and requires no AI account. The Android reader remains at **0.2.0**.
 
@@ -42,6 +42,13 @@ Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local pla
 - One active task, five per session and one malformed JSON retry by default. Set retries to zero for a single attempt. Pause after current, cancel or explicitly resume selected unfinished packets. A provider error or rate limit pauses remaining work. Check usage history before resuming after interruption. Cancellation cannot retract data already sent. Studio never switches to paid APIs or infers remaining allowance.
 - Keep the workspace and downloaded packets private. Neither a successful login nor a mock test establishes successful generation. Teacher decisions remain necessary even with all IDs covered.
 
+## Automatic preparation & Needs Attention (v0.4.2)
+
+- **Simple Mode** (default on `/`) provides one-click **Prepare Chapter** and **Prepare Entire Book** actions; switch to **Advanced Mode** in the header or **Settings** for detailed inspection and the source quality dashboard.
+- **Dual-track modes** (`AUTOMATIC` default, `ASSISTED`, `MANUAL` + per-book overrides): machine preparation (`AutoPrepared`, `AutoExcluded`, `Exception`) never sets human verification (`Reviewed`, `reviewed`, `academic`, `translated`, `approved`). `approved` Android exports remain strictly human-gated.
+- **Needs Attention** (`/attention`): displays only actionable exceptions across 13 categories (`Critical`, `Warning`, `Information`), reversible **Automatic Exclusions** (`Undo` / `Restore all`, remembered across re-runs), and canonical **Visual Evidence Groups** (collapsing repeated backgrounds, QR codes, banners, overlapping duplicates, and touching raster tiles).
+- **Compact local evidence packages** (`evidence_packages`): cached, checksummed per-section bundles excluding repeated watermarks and coding-agent instructions, visible inside `/ai`. Token counts are UTF-8 estimates only, separate from measured provider usage.
+
 ## Acquisition and layout foundations
 
 - **Textbook Acquisition (`/acquire`)**:
@@ -56,7 +63,7 @@ Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local pla
   - Cross-page activity/information box containers (`containers`), figure raster & vector region cropping (`page_images/figures/`), caption linking, separate figure rights & verification statuses, structured 2/3/5-column & multi-line cell table extraction (`tables_structured`), equation/superscript flagging + Studio-only LaTeX field (excluded from Android v1 JSON), and chapter boundary proposals (PDF outline + headings).
 - **Optional local OCR (`ocr.py`)**: detects local Tesseract (`eng`/`ori`) offline without installing system software; stores OCR output separately from original extraction.
 - **Improved PDF Inspector & Quality Dashboard**: collapsible sidebar, sticky toolbar, Fit W / Fit P / zoom, reading-order/figure/table/math overlays, keyboard navigation (`[`/`]` pages, `Alt+Up`/`Alt+Down` unresolved items), manual figure cropping, structured table editor, and separate Dashboard metrics across extraction, inventory, generation, academic review, translation review, and Android rendering readiness.
-- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 4`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
+- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 5`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
 
 ## Original demonstration & synthetic test fixtures
 

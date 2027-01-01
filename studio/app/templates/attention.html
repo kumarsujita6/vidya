@@ -1,0 +1,88 @@
+<div class="stats">
+<a href="/attention?severity=Critical" class="stat"><span class="tile tile-crit">{{icon('attention')}}</span><span>Critical<b>{{att_counts.critical}}</b></span></a>
+<a href="/attention?severity=Warning" class="stat"><span class="tile tile-warn">{{icon('attention')}}</span><span>Warnings<b>{{att_counts.warning}}</b></span></a>
+<a href="/attention#exclusions" class="stat"><span class="tile">{{icon('inventory')}}</span><span>Auto-excluded<b>{{att_counts.excluded_active}}</b></span></a>
+<a href="/attention#visuals" class="stat"><span class="tile">{{icon('inspector')}}</span><span>Visual groups<b>{{att_counts.visual_groups}} / {{att_counts.figures_raw}}</b></span></a>
+</div>
+
+<section>
+<div class="between"><h2>Open exceptions</h2>
+<form method="get" action="/attention" class="bar">
+<select name="status" data-jump><option value="Open" {{'selected' if att_filters.status=='Open'}}>Open</option><option value="All" {{'selected' if att_filters.status=='All'}}>All statuses</option><option value="Resolved" {{'selected' if att_filters.status=='Resolved'}}>Resolved</option><option value="Kept" {{'selected' if att_filters.status=='Kept'}}>Kept</option><option value="Excluded" {{'selected' if att_filters.status=='Excluded'}}>Excluded</option><option value="Deferred" {{'selected' if att_filters.status=='Deferred'}}>Deferred</option></select>
+<select name="severity" data-jump><option value="">All severities</option>{% for s in ['Critical','Warning','Information'] %}<option value="{{s}}" {{'selected' if att_filters.severity==s}}>{{s}}</option>{% endfor %}</select>
+<select name="category" data-jump><option value="">All categories</option>{% for c_name in exception_categories %}<option value="{{c_name}}" {{'selected' if att_filters.category==c_name}}>{{c_name}}</option>{% endfor %}</select>
+<select name="doc" data-jump><option value="0">All PDFs</option>{% for d in docs %}<option value="{{d.id}}" {{'selected' if att_filters.doc==d.id}}>PDF #{{d.id}} · {{d.name}}</option>{% endfor %}</select>
+</form></div>
+<p>Machine-flagged issues only. Critical items pause affected sections; warnings may still enter private draft generation. Use Alt+Down / Alt+Up to jump between exceptions.</p>
+{% for e in exceptions %}
+<details class="source exc-row" data-status="{{'Pending' if e.status=='Open' else 'Reviewed'}}" data-severity="{{e.severity}}">
+<summary>
+<span class="tag sev-{{e.severity|lower}}">{{e.severity}}</span>
+<span class="tag">{{e.category}}</span>
+{% if e.page_num %}<strong>p.{{e.page_num}}</strong>{% endif %}
+{% if e.item_id %}#{{e.item_id}}{% endif %}
+· {{e.summary}}
+<small>{{e.doc_name}} · Status: {{e.status}}{% if e.resolution_note %} · {{e.resolution_note}}{% endif %}</small>
+</summary>
+{% if e.detail %}<pre>{{e.detail}}</pre>{% endif %}
+{% if e.item_orig or e.item_corr %}<p><strong>Source text:</strong> {{(e.item_corr or e.item_orig)|truncate(280)}}</p>{% endif %}
+<div class="bar">
+{% if e.page %}<a class="pill" href="/{{'inventory' if e.item_id else 'inspector'}}?page={{e.page}}{{'#item-'~e.item_id if e.item_id else ''}}">Open evidence</a>{% endif %}
+{% if e.status=='Open' %}
+<form action="exc_action">{{hidden('key',e.id)}}{{hidden('exc_op','keep')}}{{hidden('back','/attention')}}<button class="light">Keep item</button></form>
+<form action="exc_action">{{hidden('key',e.id)}}{{hidden('exc_op','resolve')}}{{hidden('back','/attention')}}<button class="light">Mark resolved</button></form>
+<form action="exc_action">{{hidden('key',e.id)}}{{hidden('exc_op','later')}}{{hidden('back','/attention')}}<button class="light">Defer</button></form>
+<form action="exc_action" class="bar">{{hidden('key',e.id)}}{{hidden('exc_op','exclude')}}{{hidden('back','/attention')}}<input type="text" name="note" required placeholder="Exclusion reason" style="width:200px;margin:0"><button class="light">Exclude</button></form>
+{% else %}
+<form action="exc_action">{{hidden('key',e.id)}}{{hidden('exc_op','reopen')}}{{hidden('back','/attention')}}<button class="light">Reopen</button></form>
+{% endif %}
+</div>
+{% if e.status=='Open' and e.item_id %}
+<form action="exc_action" class="bar">{{hidden('key',e.id)}}{{hidden('exc_op','edit')}}{{hidden('back','/attention')}}<input type="text" name="text" value="{{e.item_corr or e.item_orig or ''}}" placeholder="Corrected transcription" style="flex:1;margin:0"><button>Save correction</button></form>
+<form action="item_reclassify" class="bar">{{hidden('key',e.item_id)}}{{hidden('back','/attention')}}<label>Reclassify<select name="kind">{% for k in kinds %}<option value="{{k}}" {{'selected' if k==e.item_kind}}>{{k}}</option>{% endfor %}</select></label><button class="light">Apply type</button></form>
+{% endif %}
+</details>
+{% else %}<p>No exceptions match these filters.</p>{% endfor %}
+</section>
+
+<section id="exclusions">
+<div class="between"><h2>Automatic exclusions (reversible)</h2>
+<div class="bar">
+{% for d in docs %}<form action="excl_restore_all" data-confirm="Restore all active automatic exclusions for {{d.name}}?">{{hidden('key',d.id)}}{{hidden('back','/attention#exclusions')}}<button class="light">Restore all · {{d.name}}</button></form>{% endfor %}
+</div></div>
+<p>Every automatic exclusion keeps its original source item, reason, evidence, and policy version. Reversed exclusions stay protected across re-runs. Active: <strong>{{att_counts.excluded_active}}</strong> · Restored: <strong>{{att_counts.excluded_reversed}}</strong></p>
+{% if exclusions %}
+<div style="overflow:auto">
+<table>
+<thead><tr><th>Page</th><th>Class</th><th>Text / Evidence</th><th>Reason</th><th>Policy</th><th>Action</th></tr></thead>
+<tbody>
+{% for x in exclusions %}
+<tr>
+<td>p.{{x.page_num}} · #{{x.item_id}}</td>
+<td><span class="tag">{{x.classification}}</span></td>
+<td>{{(x.item_corr or x.item_orig or x.evidence)|truncate(110)}}</td>
+<td>{{x.reason}}</td>
+<td>{{x.policy_version}}</td>
+<td>{% if not x.reversed %}<form action="excl_undo">{{hidden('key',x.id)}}{{hidden('back','/attention#exclusions')}}<button class="light btn-sm">Undo</button></form>{% else %}<small>Restored</small>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}<p>No automatic exclusions recorded yet. Run <strong>Prepare Chapter</strong> from the Dashboard.</p>{% endif %}
+</section>
+
+<section id="visuals">
+<div class="between"><h2>Canonical visual evidence groups</h2><span class="tag">{{att_counts.visual_groups}} groups from {{att_counts.figures_raw}} raw crops</span></div>
+<p>Overlapping crops, repeated full-page watermarks, chapter banners, and QR codes are grouped so future AI packages receive only distinct academic visuals.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))">
+{% for vg in visual_groups %}
+<div class="row" style="border:1px solid var(--border);border-radius:12px;padding:12px;margin:0">
+<div class="between"><strong>p.{{vg.page_num}} · #{{vg.id}}</strong><span class="tag">{{vg.visual_class|replace('_',' ')}}</span></div>
+{% if vg.image_file %}<img src="/figure/{{vg.canonical_figure_id}}" alt="Canonical figure" loading="lazy" style="max-width:100%;max-height:130px;border-radius:8px;margin:8px 0;object-fit:contain;background:var(--bg)">{% endif %}
+<small>{{vg.width}}×{{vg.height}} px · {{vg.page_coverage|round(1)}}% page · Repeated {{vg.repeated_pages}}p · {{loads(vg.member_figure_ids)|length}} member(s)</small>
+<small>{{vg.reason}}{% if vg.caption %} · Caption: {{vg.caption|truncate(80)}}{% endif %}</small>
+</div>
+{% else %}<p>No visual groups analyzed yet.</p>{% endfor %}
+</div>
+</section>

@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import jobs, pdf_service
+from . import auto_prep, eligibility, jobs, pdf_service
 from .database import require
 
 worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="layout")
@@ -175,6 +175,13 @@ def analyze(db, doc):
             )
             inventory.assign(db, doc, 1, source["pages"], cid)
             db.update_row("chapter_boundaries", boundary, confirmed=1)
+    # Run non-destructive automatic source preparation when textbook/global mode is AUTOMATIC.
+    source_doc = db.get("documents", doc)
+    if (
+        eligibility.effective_mode(db, book_id=source_doc["book"]) == "AUTOMATIC"
+        and db.rows("select id from pages where doc=? and image is not null", doc)
+    ):
+        auto_prep.AutoPreparationService().prepare_document(db, doc, mode="AUTOMATIC")
 
 
 def run(store, key):

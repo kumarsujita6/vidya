@@ -12,9 +12,10 @@ from uuid import uuid4
 from PIL import Image
 from pydantic import Field
 
-from . import generation, pipeline, planner
+from . import eligibility, generation, pipeline, planner
 from .database import dump, require
 from .models import TYPES, Identifier, Strict, Text, validate_response
+from .visual_intelligence import NON_ACADEMIC_VISUALS
 
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="teaching")
 stops = {}
@@ -82,7 +83,21 @@ def packet(db, key, mode=None, only=None, regenerate=False):
     body = planner.template(db, mode)
     manifest = json.loads(task["manifest"])
     assets = {}
+    seen_visual_groups: set[int] = set()
+    active_mode = eligibility.effective_mode(db, chapter_id=task["chapter"])
     for r in rows:
+        # Skip duplicate or non-academic figures so repeated watermarks/backgrounds are never attached.
+        if r["type"] == "figure" and active_mode in ("AUTOMATIC", "ASSISTED"):
+            figs = db.rows("select visual_class, is_canonical, visual_group_id from figures where item_id=?", r["sourceId"])
+            if figs:
+                fg = figs[0]
+                if not fg.get("is_canonical", 1) or fg.get("visual_class") in NON_ACADEMIC_VISUALS:
+                    continue
+                vgid = fg.get("visual_group_id")
+                if vgid and vgid in seen_visual_groups:
+                    continue
+                if vgid:
+                    seen_visual_groups.add(vgid)
         visual = r["type"] in VISUAL
         if prefs["images"] == "pages" or (visual and prefs["images"] == "crops"):
             crop = (

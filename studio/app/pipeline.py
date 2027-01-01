@@ -4,6 +4,7 @@ import zipfile
 from collections import Counter
 from typing import Protocol
 
+from . import eligibility
 from .database import ROOT, dump, require
 from .inventory import ordered
 from .models import MAX_BYTES, TYPES, validate_response
@@ -30,20 +31,20 @@ def latest(db, task):
     return json.loads(row["response"])["blocks"]
 
 
-def eligible(db, cid):
-    return [
-        r for r in ordered(db, cid) if r["status"] not in ("Decorative", "Excluded")
-    ]
+def eligible(db, cid, mode=None):
+    active_mode = (mode or eligibility.effective_mode(db, chapter_id=cid)).upper()
+    return [r for r in ordered(db, cid) if not eligibility.is_excluded(r, active_mode)]
 
 
 def prepare(db, cid, first, last, provider="", section=None, focus=""):
     c = db.get("chapters", cid)
     book = db.get("books", c["book"])
-    inventory = eligible(db, cid)
+    active_mode = eligibility.effective_mode(db, book_id=c["book"])
+    inventory = eligible(db, cid, mode=active_mode)
     ids = [r["id"] for r in inventory]
     if section:
         matches = [r["id"] for r in inventory if r["section"] == section]
-        require(matches, "Assign reviewed items to this section first.")
+        require(matches, "Assign eligible items to this section first.")
         first, last = matches[0], matches[-1]
     require(
         first in ids and last in ids and ids.index(first) <= ids.index(last),
@@ -51,9 +52,17 @@ def prepare(db, cid, first, last, provider="", section=None, focus=""):
     )
     start, end = ids.index(first), ids.index(last) + 1
     selected = inventory[start:end]
+    crit_ids, _, _, _ = eligibility.open_exception_sets(db, chapter_id=cid)
     require(
-        all(r["reviewed"] and r["status"] == "Reviewed" for r in selected),
-        "Review the selected pages and items first.",
+        all(
+            eligibility.is_item_eligible_for_draft(
+                r, active_mode, crit_ids, has_page_image=bool(r.get("image"))
+            )
+            for r in selected
+        ),
+        "Review or auto-prepare the selected pages and items first."
+        if active_mode != "MANUAL"
+        else "Review the selected pages and items first.",
     )
     require(
         not section or all(r["section"] == section for r in selected),
@@ -290,6 +299,7 @@ def report(db, cid):
         and chapter["en"]
         and chapter["odia"]
     )
+    readiness = eligibility.compute_chapter_readiness(db, cid, persist=False)
     return {
         "total": len(rows),
         "eligible": len(sources),
@@ -310,6 +320,7 @@ def report(db, cid):
         "percent": round(100 * len(counts) / len(sources), 2) if sources else 0,
         "ready": ready,
         "approved": bool(ready and chapter["approved"]),
+        "readiness": readiness,
     }
 
 

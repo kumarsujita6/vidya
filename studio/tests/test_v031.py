@@ -437,8 +437,10 @@ def test_restart_recovery_and_new_routes(tmp_path):
         pj = jobs.create_job(db, "page_extract", label="p1", total=1)
         jobs.update_job(db, pj, state="Running")
 
+    from app import STUDIO_VERSION
+
     client = TestClient(create_app(store.root), base_url=URL)
-    assert client.get("/health").json()["studio"] == "0.4.0"
+    assert client.get("/health").json()["studio"] == STUDIO_VERSION
     for route in NAV:
         assert client.get("/" + route).status_code == 200
     assert "Official Textbook Catalogue" in client.get("/acquire").text

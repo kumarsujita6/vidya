@@ -125,7 +125,7 @@ def plan(db, cid):
 def prepare(db, cid, starts):
     rows = pipeline.eligible(db, cid)
     ids = [r["id"] for r in rows]
-    require(ids and starts.strip(), "Review source items before planning.")
+    require(ids and starts.strip(), "Review or auto-prepare source items before planning.")
     boundaries = [int(s.strip()) for s in starts.split(",")]
     require(all(i in ids for i in boundaries), "Use existing source IDs.")
     indices = [ids.index(i) for i in boundaries]

@@ -98,7 +98,7 @@
 {{pick('verification_status','Status',figure_statuses,fig.verification_status)}}
 {{pick('rights_status','Rights',['restricted_source','permission_verified','original_asset'],fig.rights_status)}}
 <button class="light">Update figure</button></form>
-<small>{{fig.source_kind}} · {{fig.width}}×{{fig.height}} px · Rights kept separate from text export</small>
+<small>{{fig.source_kind}} · {{fig.width}}×{{fig.height}} px · Class: <strong>{{fig.visual_class|replace('_',' ')}}</strong> · {{'Canonical' if fig.is_canonical else 'Duplicate member'}} ({{fig.page_coverage|round(1)}}% page) · Rights kept separate from text export</small>
 </div>
 {% endfor %}</details>
 {% endif %}
@@ -128,8 +128,8 @@
 {% if view=='inventory' and p.image %}
 <details><summary>Add missing item</summary><form action="add">{{hidden('key',p.id)}}<textarea required name="text" aria-label="Missing text"></textarea><button>Add item</button></form></details>
 {% for i in items %}
-<details id="item-{{i.id}}" data-box="{{i.box or ''}}" data-status="{{i.status}}" class="source"><summary><span class="tag">{{i.status}}</span> {{i.seq}} · {{i.kind}} · #{{i.id}}{% if i.header_footer_flag %} · <em>hdr/ftr</em>{% endif %}{% if i.container_id %} · <em>box #{{i.container_id}}</em>{% endif %}<small>{{(i.corrected or i.original)|truncate(95)}}</small></summary>
-<p>Method: {{i.extraction_method or 'pdfplumber'}} · {{i.confidence}} · {{i.font or 'No font'}} · Rev {{i.revision}}{% if i.page_refs and i.page_refs!='[]' %} · Pages {{i.page_refs}}{% endif %}</p>
+<details id="item-{{i.id}}" data-box="{{i.box or ''}}" data-status="{{i.status}}" class="source"><summary><span class="tag">{{i.status}}</span> {% if i.machine_status and i.machine_status!='Unprocessed' %}<span class="tag">{{i.machine_status}}</span> {% endif %}{{i.seq}} · {{i.kind}} · #{{i.id}}{% if i.header_footer_flag %} · <em>hdr/ftr</em>{% endif %}{% if i.virtual_group_id %} · <em>grp #{{i.virtual_group_id}}</em>{% endif %}{% if i.container_id %} · <em>box #{{i.container_id}}</em>{% endif %}<small>{{(i.corrected or i.original)|truncate(95)}}</small></summary>
+<p>Method: {{i.extraction_method or 'pdfplumber'}} · {{i.confidence}} · Machine: {{i.machine_status or 'Unprocessed'}}{% if i.machine_class %} ({{i.machine_class}} · {{i.machine_confidence}}){% endif %} · {{i.font or 'No font'}} · Rev {{i.revision}}{% if i.page_refs and i.page_refs!='[]' %} · Pages {{i.page_refs}}{% endif %}</p>
 <pre>{{i.original}}</pre>
 {% if i.raw_line_ids and i.raw_line_ids!='[]' %}<small>Source raw line IDs: {{i.raw_line_ids}} (<a href="/raw-lines/{{p.id}}" target="_blank">view JSON</a>)</small>{% endif %}
 <form action="edit">{{hidden('key',p.id)}}{{hidden('item',i.id)}}{{hidden('revision',i.revision)}}
