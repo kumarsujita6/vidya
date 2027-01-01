@@ -45,48 +45,52 @@ def main():
             return json.dumps({"sections": [a, b]}), {"output": 77}
 
         session.provider.submit = fake
-        server = uvicorn.Server(
-            uvicorn.Config(app, host="127.0.0.1", port=18942, log_level="error")
-        )
-        thread = threading.Thread(target=server.run, daemon=True)
-        thread.start()
-        profile = root / "edge"
-        proc = subprocess.Popen(
+        exercise(app, root, edge, "reader_browser")
+        assert calls == [1]
+
+
+def exercise(app, root, edge, script):
+    server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=18942, log_level="error")
+    )
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    profile = root / "edge"
+    proc = subprocess.Popen(
+        [
+            str(edge),
+            "--headless",
+            "--no-first-run",
+            "--disable-background-networking",
+            "--disable-sync",
+            "--disable-extensions",
+            "--remote-debugging-port=0",
+            "--user-data-dir=" + str(profile),
+            "about:blank",
+        ],
+        stderr=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+    )
+    try:
+        marker = profile / "DevToolsActivePort"
+        for _ in range(160):
+            if marker.exists() and server.started:
+                break
+            time.sleep(0.1)
+        subprocess.run(
             [
-                str(edge),
-                "--headless",
-                "--no-first-run",
-                "--disable-background-networking",
-                "--disable-sync",
-                "--disable-extensions",
-                "--remote-debugging-port=0",
-                "--user-data-dir=" + str(profile),
-                "about:blank",
+                "node",
+                f"tests/{script}.cjs",
+                marker.read_text(encoding="utf-8").splitlines()[0],
             ],
-            stderr=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
+            timeout=120,
+            check=True,
         )
-        try:
-            marker = profile / "DevToolsActivePort"
-            for _ in range(160):
-                if marker.exists() and server.started:
-                    break
-                time.sleep(0.1)
-            subprocess.run(
-                [
-                    "node",
-                    "tests/reader_browser.cjs",
-                    marker.read_text(encoding="utf-8").splitlines()[0],
-                ],
-                timeout=65,
-                check=True,
-            )
-            assert calls == [1]
-        finally:
-            server.should_exit = True
-            thread.join(5)
-            if proc.poll() is None:
-                proc.terminate()
+    finally:
+        server.should_exit = True
+        thread.join(5)
+        if proc.poll() is None:
+            proc.terminate()
 
 
 if __name__ == "__main__":

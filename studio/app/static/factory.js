@@ -40,7 +40,8 @@
       const budget = {};
       for (const input of form.querySelectorAll('[data-budget]')) budget[input.name] = Number(input.value);
       const minutes = v => Number(v.slice(0,2))*60 + Number(v.slice(3));
-      const {zone,start,begin,end,resume,awake,battery,name,scope,section,task,language,depth,audience,strategy,effort,images,format,hours,priority} = data;
+      const {zone,start,begin,end,resume,awake,battery,name,scope,section,task,language,depth,audience,strategy,effort,format,hours,priority} = data;
+      const images = f.get("images");
       const offset = zone === 'UTC' ? 'Z' : '+05:30';
       const schedule = {zone,start:start ? Date.parse(start+offset)/1000 : 0,begin:minutes(begin),end:minutes(end),resume,awake,battery};
       data = {books:f.getAll('books'),chapters:f.getAll('chapters'),additions:f.getAll('additions'),budget,schedule,name,scope,section,task,language,depth,audience,strategy,effort,images,format,hours,priority};

@@ -124,3 +124,8 @@ Local commit label `Studio 0.5 W - Exercise production safeguards with fixtures 
 Added tests/test_factory_book.py. Both simulations passed in 22.95 s. 12 chapters, 10 done including prior approval, 1 OCR block and 1 ambiguous with local recovery. Attention after 14 mock requests including 3 continuation attempts and rate retry. No resend of interrupted work. 99 of 100 prepared, one scan blocked. Local fixture acquisition only.
 
 Local commit label `Studio 0.5 X - Simulate a textbook and stress a hundred chapter queue`. Next Y.
+
+### Y · Exercise isolated Edge job controls and responsive layouts
+Shared headless runner in tests/reader_browser.py, added factory_browser.py and .cjs. Fixed diagram field collision, table and focus styles. 7 mock calls. New job, presets, consent, pause, resume, live progress, retry, OCR issue, comparison, missing Odia, export and cancellation. Four sizes × two themes, no page overflow. 17 private PNGs in workspace/verification/factory. No device or live provider.
+
+Local commit label `Studio 0.5 Y - Exercise isolated Edge job controls and responsive layouts`. Next Z.
