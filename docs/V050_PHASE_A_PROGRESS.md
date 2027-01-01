@@ -1,0 +1,11 @@
+﻿# Studio 0.5 Phase A • checkpoint ledger
+
+Branch feature/vidya-content-factory-v0.5.0 from 7c60b91. Local only. Entries identify commits by unique subject. Run git log --oneline 7c60b91..HEAD for hashes and git show --stat for exact files. Unless noted each step is implemented with verification tracked in W–Z, no separate test additions or schema change. Never infer live provider verification from fixture results.
+
+## Integration map
+The launcher owns the OS byte lock. Store opens per-operation connections (30 s busy timeout, BEGIN IMMEDIATE writers). Keep rollback journal for local backup compatibility. Add a bounded worker to FastAPI lifespan. Share plan_calls ownership with Sessions and the Codex exclusion check. Reuse the official downloader and processing job records, automatic preparation, eligibility, planner, batching, lesson compiler, Sessions.run, responses stream journal, partials and reader. Existing jobs are independent and the direct queue pauses on restart. No existing durable cross-book dependency, consent or daily cap. Preserve manual workflows, the DPAPI vault and publication checks.
+
+### A · Audit workspace and record integration boundaries
+Verified schema 8, 0.4.4 server on 8765 idle, both PDF digests, requests 11 and 18 with three retained parts, integrity ok, FK clean. SQLite backup and private counts in ignored workspace/database/backups/phase-a-8.*. No migration. Queue ownership recorded.
+
+Local commit label `Studio 0.5 A - Audit workspace and record integration boundaries`. Next B.

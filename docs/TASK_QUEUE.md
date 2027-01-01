@@ -1,5 +1,7 @@
 # Task queue
 
+- Active ? Codex ? Studio 0.5 Phase A. Own studio and related documentation on feature/vidya-content-factory-v0.5.0. See V050_PHASE_A_PROGRESS.md.
+
 - Completed - Antigravity - Studio 0.4.4.1 hotfix on `hotfix/vidya-studio-v0.4.4.1` from `2df5452`: repaired `results.html` Windows-1252/UTF-8 mojibake and BOM (`ï»¿`, `Â·`, `â€”`), enforced UTF-8 launch mode in `start_studio.ps1`, fixed `/package/{key}` positional `media_type` 500 error, fixed `.nav-badge` wrapping/dark contrast and added `'Nirmala UI'` font fallback, added `test_unicode_encoding.py`. `156/156` pytest, Ruff, Node checks, `reader_browser.py`, `tools/validate.py`, and multi-viewport Edge QA passed. No live AI, OAuth, DB writes, or Android edits.
 
 - Completed - Codex - Studio 0.4.4 Textbook Master. See V044_PROGRESS.md and V044_VERIFICATION_REPORT.md.
