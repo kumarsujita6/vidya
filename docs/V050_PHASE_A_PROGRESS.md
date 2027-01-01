@@ -24,3 +24,8 @@ Local commit label `Studio 0.5 C - Migrate to transactional schema nine`. Next D
 Added factory/state.py with explicit transitions, checkpoint and attempt history. Separate job completion and teacher approval.
 
 Local commit label `Studio 0.5 D - Guard job and chapter transitions`. Next E.
+
+### E · Connect catalogue discovery and resumable acquisition
+Added factory/sources.py. Cached edition registration is explicit. Reuse registered chapters and assigned documents. Unassigned local ranges require PDF Inspector. No network tests.
+
+Local commit label `Studio 0.5 E - Connect catalogue discovery and resumable acquisition`. Next F.
