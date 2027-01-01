@@ -1,3 +1,9 @@
+# Studio 0.4.3 · E
+
+Checksum, source eligibility, compact prompt and image checks passed on two synthetic tests. Recheck canonical tiles in G.
+
+Next · F · adaptive grouping and fingerprints
+
 # Studio 0.4.3 · D
 
 Six focused stream and partial validation tests passed. Terminal completion with the selected model is mandatory. No provider reasoning stored.
