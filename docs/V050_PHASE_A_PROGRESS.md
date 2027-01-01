@@ -79,3 +79,8 @@ Local commit label `Studio 0.5 N - Consolidate structural quality and human revi
 Added factory/translation.py and translation-only compiler glossary. Explicit chapter pairing with unmatched sections. Reviewed revisions retained. Number and unit signals require bilingual human review.
 
 Local commit label `Studio 0.5 O - Version Odia terminology and audit aligned lesson blocks`. Next P.
+
+### P · Project the academic library from source and draft history
+Added factory/library.py. Search registered chapters, source items and draft revisions via SQLite text matching. Filter live readiness and approval independently. No duplicated text index.
+
+Local commit label `Studio 0.5 P - Project the academic library from source and draft history`. Next Q.
