@@ -1,0 +1,5 @@
+# Studio 0.4.4 checkpoints
+
+Branch feature/vidya-textbook-master-v0.4.4 from af4eed9. Resume at the first unlisted checkpoint A through M. No live generation or remote Git operations. See the verification report for final evidence.
+
+- A | Verify consistent backup and trace interleaved PDF labels across task boundaries in private audit

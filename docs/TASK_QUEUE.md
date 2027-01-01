@@ -1,5 +1,7 @@
 # Task queue
 
+- Active - Codex - Studio 0.4.4 Textbook Master. See V044_PROGRESS.md.
+
 - Completed - Codex - Studio 0.4.3.2 on `hotfix/vidya-studio-v0.4.3.2`. Direct response journal, offline repair and Generated Content. Legacy failed output unavailable. No resubmission.
 
 - Completed · Antigravity · Studio v0.4.3.1 hotfix on `hotfix/vidya-studio-v0.4.3.1` from `bc61c74`: repaired direct ChatGPT UI visibility (never silently hides controls when `available=False` or `can_send=False`), added persistent local session budget + `plan_new_session`, explicit blocker reasons/actions, per-batch `Generate this batch`, `Select all eligible batches` / `Clear selection` / `Pause` / `Resume` / `Cancel`, unsaved-settings detection, `/queue` cross-link, responsive CSS & AI Usage table wrapping; 107/107 pytest + Ruff + JS checks + 11/11 headless Edge mock browser checks passed. No live AI calls or Android edits.
