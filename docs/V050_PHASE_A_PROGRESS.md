@@ -19,3 +19,8 @@ Local commit label `Studio 0.5 B - Define immutable factory plans and bounded pr
 Changed migrations.py and factory/schema.sql. Jobs, chapter work/checkpoints, grants, attempts, events, lease, backups, glossary, pairs and changes. Verified fresh, private copy 8→9 and reopened 9, integrity OK, zero FK failures, 7,889 stream events retained.
 
 Local commit label `Studio 0.5 C - Migrate to transactional schema nine`. Next D.
+
+### D · Guard job and chapter transitions
+Added factory/state.py with explicit transitions, checkpoint and attempt history. Separate job completion and teacher approval.
+
+Local commit label `Studio 0.5 D - Guard job and chapter transitions`. Next E.
