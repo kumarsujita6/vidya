@@ -104,3 +104,8 @@ Local commit label `Studio 0.5 S - Compare editions using ordered academic evide
 Added factory/publication.py. Inspected production Kotlin importer. Single-language private drafts supported, strict approval and UTF-8 limit retained, package metadata separate. No source assets copied.
 
 Local commit label `Studio 0.5 T - Prepare Android chapter files and private manifests`. Next U.
+
+### U · Group in-app notifications and provide sanitised diagnostics
+Updated factory/routes.py and factory.html. Timestamped grouped activity, filter and download of state counters and actions only. No native notification service.
+
+Local commit label `Studio 0.5 U - Group in-app notifications and provide sanitised diagnostics`. Next V.

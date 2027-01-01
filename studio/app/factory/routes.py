@@ -83,6 +83,27 @@ def install(app, sessions, templates, context):
         )
     )
 
+    @app.get("/factory/diagnostics.json")
+    def diagnostics():
+        with store.transaction() as db:
+            return JSONResponse(
+                {
+                    "schema": store.schema_version,
+                    "jobs": db.rows(
+                        "select state,count(*) n from production_jobs group by state"
+                    ),
+                    "requests": db.rows(
+                        "select state,count(*) n from production_attempts group by state"
+                    ),
+                    "activity": db.rows(
+                        "select created,action,state from production_events order by id desc limit 100"
+                    ),
+                },
+                headers={
+                    "Content-Disposition": "attachment; filename=studio-diagnostics.json"
+                },
+            )
+
     @app.get("/factory/pdf/{doc}")
     def pdf(doc: int):
         try:
@@ -248,6 +269,14 @@ def install(app, sessions, templates, context):
                     )
                     ctx.update(
                         jobs=jobs,
+                        notices=db.rows(
+                            """select job,state,reason,max(created) stamp,count(*) n from production_events
+                          where (?=0 or job=?) and (state in ('Quota','Paused','Attention','Authentication','Provider','Completed','Partial','Ambiguous','Scheduled')
+                          or state like '%Blocked' or state like '%Done' or reason in ('Chapter prepared','Local recovery attempted','Partial response saved','Network unavailable. Check acquisition.'))
+                          group by job,state,reason order by stamp desc,max(id) desc limit 8""",
+                            job,
+                            job,
+                        ),
                         events=db.rows(
                             """select e.*,j.name,c.en,c.odia from production_events e join production_jobs j on e.job=j.id left join production_work w on w.id=e.work left join chapters c on c.id=w.chapter where (?=0 or e.job=?) and (?='' or e.action=?) order by e.id desc limit 100""",
                             job,
