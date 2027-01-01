@@ -1,4 +1,4 @@
-﻿.factory{min-width:0;max-width:100%}
+.factory{min-width:0;max-width:100%}
 .factory .bar,.factory .f-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .factory .f-nav{margin:14px 0 24px;gap:18px}
 .factory .f-grid,.factory .f-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px;margin:16px 0}

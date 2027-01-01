@@ -1,4 +1,4 @@
-﻿<section><h2>1 · Select academic material</h2>
+<section><h2>1 · Select academic material</h2>
 <details><summary>Register an official catalogue edition</summary><form class="bar" data-factory="register"><label>Cached catalogue<select name="catalogue" required>{% for c in catalogue %}<option value="{{c.id}}">{{c.curriculum}} · {{c.grade}} · {{c.subject}} · {{c.title}} · {{c.medium}} · {{c.edition}} {{c.academic_year}} · {{c.chapter_count}} chapters</option>{% endfor %}</select></label><button>Register chapters</button></form><a href="/acquire">Refresh catalogue or import local PDFs</a></details>
 {% if not books %}Register a textbook or <a href="/acquire">import source PDFs</a>.</section>{% else %}
 <form id="production-plan" data-factory="preview">

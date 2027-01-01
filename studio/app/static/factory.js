@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const root = document.querySelector('.factory');
   if (!root) return;
   let busy = false;

@@ -1,4 +1,4 @@
-﻿# Studio 0.5 Phase A • checkpoint ledger
+# Studio 0.5 Phase A • checkpoint ledger
 
 Branch feature/vidya-content-factory-v0.5.0 from 7c60b91. Local only. Entries identify commits by unique subject. Run git log --oneline 7c60b91..HEAD for hashes and git show --stat for exact files. Unless noted each step is implemented with verification tracked in W–Z, no separate test additions or schema change. Never infer live provider verification from fixture results.
 
@@ -114,3 +114,8 @@ Local commit label `Studio 0.5 U - Group in-app notifications and provide saniti
 Hardened factory, migration backup FK checks, reconciliation and UI. Connected notification rendering missed by U template edit. Ruff clean. Initial disposable mock smoke: two teaching sections applied, no approvals. Session records isolated from diagnostics.
 
 Local commit label `Studio 0.5 V - Recheck evidence and budgets at dispatch and bound operational warnings`. Next W.
+
+### W · Exercise production safeguards with fixtures and fake clocks
+Added tests/test_factory.py. 23 new tests and 4 existing Unicode tests passed, then 4 further tests passed, including continuation and revocation after reservation. Initial UTF-8 check caught BOMs on new assets, fixed and reran. Use pytest tests to avoid private recovery directories.
+
+Local commit label `Studio 0.5 W - Exercise production safeguards with fixtures and fake clocks`. Next X.

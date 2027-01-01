@@ -1,4 +1,4 @@
-﻿create table if not exists production_jobs(
+create table if not exists production_jobs(
  id integer primary key, name text not null, config text not null, fingerprint text not null,
  state text not null, reason text default '', priority integer not null, created integer not null,
  updated integer not null, started integer, finished integer, wake integer default 0,

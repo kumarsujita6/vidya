@@ -1,4 +1,4 @@
-﻿<link rel="stylesheet" href="/static/factory.css"><script defer src="/static/factory.js"></script>
+<link rel="stylesheet" href="/static/factory.css"><script defer src="/static/factory.js"></script>
 <div class="factory">
 {% macro command(op,label,work=0) %}<button type="button" class="light" data-command="{{op}}" data-job="{{job}}" data-work="{{work}}">{{label}}</button>{% endmacro %}
 {% macro metrics(data) %}<div class="f-metrics">{% for k,v in data.items() %}<div><strong>{{v}}</strong><small>{{k}}</small></div>{% endfor %}</div>{% endmacro %}

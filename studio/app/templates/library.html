@@ -1,4 +1,4 @@
-﻿{% if current %}
+{% if current %}
 <section><h2>{{current.number}} · {{current.en}} {{current.odia}}</h2>
 <div class="bar">{% for s in siblings %}<a href="/library?read={{s.id}}" {{'aria-current=page' if current.id==s.id}}>Ch. {{s.number}}</a>{% endfor %}</div>
 <p>{{report.status}} · {{report.metrics.Mapped}} / {{report.metrics.Eligible}} structural mappings · {{'Approved' if lesson.approved else 'Private, pending review'}}</p>

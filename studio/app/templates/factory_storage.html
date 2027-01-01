@@ -1,4 +1,4 @@
-﻿<section><h2>Private backups</h2><p>Database {{dbsize}} KiB · {{free}} MiB free · {{location}}</p>
+<section><h2>Private backups</h2><p>Database {{dbsize}} KiB · {{free}} MiB free · {{location}}</p>
 {% if free<1024 %}<strong>Low disk space. Choose a private backup disk before continuing.</strong>{% endif %}
 <p>Database copies include drafts and response history. Workspace copies also include source PDFs, evidence images, recovery files and exports. Neither includes the sign-in vault.</p>
 <form class="bar" data-factory="backup">{{pick('kind','Include',['Database','Workspace'])}}<button>Back up now</button></form>
