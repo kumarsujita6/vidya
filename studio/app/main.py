@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import planner, generation, processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
+from . import ai_queue, planner, generation, processing, STUDIO_VERSION, bulk_import, downloader, jobs, layout, ocr, pdf_service, pipeline
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
 from .providers import CatalogueService, SourceRegistry
@@ -131,7 +131,7 @@ def context(db, view, cid, page, task, doc, params=None):
             ],
         )
     if view=="ai":
-        result.update(generation_providers=generation.providers(),**planner.context(db,cid))
+        result.update(generation_providers=generation.providers(),**planner.context(db,cid),**ai_queue.context(db,cid))
     if view == "acquire":
         result["auto"]=processing.preference(db,"automatic")=="1"
         f_provider = params.get("provider", "")
@@ -312,6 +312,8 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
         else:
             planner.prepare(db,cid,f["starts"])
         return f"/ai?cid={cid}"
+    if op.startswith("ai_"):
+        return ai_queue.action(db,store,op,f,data)
     if op=="automatic":
         db.execute("insert or replace into preferences values ('automatic',?)",("1" if f.get("enabled") else "0",))
         return "/acquire"
@@ -618,6 +620,7 @@ def create_app(root=WORK):
     with store.transaction(True) as db:
         downloader.recover_interrupted_downloads(db)
         jobs.recover_interrupted_jobs(db)
+        db.execute("update ai_units set state='Paused',error='Interrupted. Check usage before resuming.' where state in ('Running','Queued')")
         db.execute("update processing_jobs set state='Paused' where state='Queued' and task_type='layout_analysis'")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
@@ -653,6 +656,20 @@ def create_app(root=WORK):
     def process_status(doc:int):
         with store.transaction() as db:
             return processing.status(db,doc)
+
+    @app.get("/ai-packet/{key}")
+    def ai_zip(key:int):
+        with store.transaction() as db:
+            return Response(ai_queue.package(db,key),media_type="application/zip",headers={"Content-Disposition":f'attachment; filename="unit-{key}.zip"'})
+
+    @app.get("/ai-schema")
+    def ai_schema():
+        return Response(dump(ai_queue.SCHEMA),media_type="application/json",headers={"Content-Disposition":"attachment; filename=response_schema.json"})
+
+    @app.get("/ai-state")
+    def ai_state():
+        with store.transaction() as db:
+            return db.rows("select id,state from ai_units where state in ('Queued','Running')")
 
     @app.get("/health")
     def health():

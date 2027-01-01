@@ -260,3 +260,19 @@ async function refreshProcess(el,left=1800) {
 }
 const processPanel=$('#processingStatus');
 if (processPanel && ['Queued','Running'].includes(processPanel.dataset.state)) refreshProcess(processPanel);
+
+for (const button of document.querySelectorAll('[data-copy]')) button.onclick=async()=>{
+  const input=document.getElementById(button.dataset.copy);
+  try { await navigator.clipboard.writeText(input.value); button.textContent='Copied'; }
+  catch { input.select(); warn('Use Ctrl+C to copy.'); }
+};
+if ($('#selectAll')) $('#selectAll').onclick=()=>{
+  for (const el of document.querySelectorAll('[form="sendPackets"]')) el.checked=true;
+};
+async function aiStatus(left) {
+  const jobs=await (await fetch('/ai-state')).json();
+  if (!jobs.length) return location.reload();
+  $('#liveAI').textContent=jobs.map(j=>'#'+j.id+' '+j.state).join(' · ');
+  if(left) setTimeout(()=>aiStatus(left-1),3000);
+}
+if ($('#liveAI')) aiStatus(900);

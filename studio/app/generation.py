@@ -67,3 +67,84 @@ def discover(bucket):
 
 def providers():
     return discover(int(time.monotonic()/60))
+
+@dataclass
+class GenerationResult:
+    raw: str
+    usage: dict
+
+
+class GenerationError(Exception):
+    pass
+
+
+class RateLimited(GenerationError):
+    pass
+
+
+class Cancelled(GenerationError):
+    pass
+
+
+def command(exe,images):
+    args=[exe,"exec","--ignore-user-config","--ephemeral","--no-read-memories","--no-subagents",
+          "--skip-git-repo-check","--web-search","disabled","--sandbox","read-only","--json",
+          "--output-schema","response.json","--output-last-message","answer.json"]
+    for tool in ("shell_tool","unified_exec","apps","plugins","hooks","browser_use","computer_use",
+                 "view_image","image_generation","multi_agent_v2","multi_agent","code_mode"):
+        args.extend(["--disable",tool])
+    for name in images:
+        args.extend(["--image",name])
+    return [*args,"-"]
+
+
+def cli(prompt,assets,schema,stop,timeout=300):
+    import json
+    from .database import ROOT
+    if not probe("codex").automatic:
+        raise GenerationError("Verified ChatGPT sign-in and supported native Codex CLI required.")
+    with tempfile.TemporaryDirectory(prefix="vidya-") as folder:
+        base=Path(folder)
+        if base.resolve().is_relative_to(ROOT.parent):
+            raise GenerationError("Select a temporary directory outside the repository.")
+        for name,content in assets.items():
+            (base/name).write_bytes(content)
+        (base/"response.json").write_text(json.dumps(schema),encoding="utf8")
+        args=command(native("codex"),list(assets))
+        start=time.monotonic()
+        with subprocess.Popen(args,cwd=folder,env=environment(),stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,stderr=subprocess.PIPE,shell=False,
+                creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)) as proc:
+            data=prompt.encode()
+            while True:
+                if stop.is_set() or time.monotonic()-start>timeout:
+                    proc.kill()
+                    proc.communicate()
+                    if stop.is_set():
+                        raise Cancelled("Cancelled by teacher.")
+                    raise GenerationError("Codex timed out.")
+                try:
+                    stdout,stderr=proc.communicate(data,timeout=.5)
+                    break
+                except subprocess.TimeoutExpired:
+                    data=None
+        usage={}
+        errors=[]
+        for line in stdout.decode(errors="replace").splitlines():
+            try:
+                event=json.loads(line)
+            except ValueError:
+                continue
+            if event.get("type")=="turn.completed":
+                usage=event.get("usage") or {}
+            if event.get("type") in ("error","turn.failed"):
+                errors.append(str(event.get("message") or event.get("error")))
+        result=base/"answer.json"
+        if proc.returncode or not result.exists():
+            import re
+            reason=(" ".join(errors) or stderr.decode(errors="replace") or "No CLI output")[-1500:]
+            reason=re.sub(r"(?i)(bearer |sk-|token=)\S+", "[redacted]",reason)
+            if re.search("rate.limit|quota|usage limit|429|out of credits",reason,re.I):
+                raise RateLimited(reason)
+            raise GenerationError(reason)
+        return GenerationResult(result.read_text(encoding="utf8"),usage)

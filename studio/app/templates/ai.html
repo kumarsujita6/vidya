@@ -12,3 +12,31 @@
 <form action="ai_plan">{{hidden('chapter',cid)}}{{field('starts','First source ID of each section, separated by commas',starts)}}<button>Prepare reviewed sections</button></form>
 <p>Check boundaries for continued activities. Existing ranges are reused. Archive overlapping tasks in <a href="/queue?cid={{cid}}">Generation Queue</a> before changing their boundaries.</p></section>
 {% endif %}
+
+<details><summary>Optional live smoke test</summary><form action="ai_smoke">{{hidden('chapter',cid)}}<label><input required type="checkbox" name="confirm"> Send only “2 plus 3” to Codex using my subscription. This consumes allowance.</label><button>Run synthetic live test</button></form><p>Refresh usage history for the result. No textbook is included.</p></details>
+{% if c %}
+<section id="packets"><div class="between"><h2>Generation queue</h2><a href="/review?cid={{cid}}">Academic review</a></div>
+<form action="ai_preview" class="bar">{{hidden('chapter',cid)}}<label>Prepare evidence<select name="key"><option value="0">All unfinished sections</option>{% for t in active_tasks %}<option value="{{t.id}}">Section #{{t.id}} · {{t.status}}</option>{% endfor %}</select></label><button>Preview packets locally</button></form>
+<p>Each preview lists the source pages and attachments. Full page images can include unrelated material. Inspect prompt context before sending.</p>
+{% if sending %}<div id="liveAI" role="status">Current session · {{sending|length}} queued or running</div><div class="bar">{% for op,label in [('ai_pause','Pause after current'),('ai_cancel','Cancel session')] %}<form action="{{op}}">{{hidden('chapter',cid)}}<button>{{label}}</button></form>{% endfor %}</div>{% endif %}
+{% for u in packets %}
+<div class="row">
+<div class="between"><strong>Section #{{u.task}} · Packet {{u.id}} · {{u.mode}}</strong><span class="tag">{{u.provider}} · {{u.state}}</span></div>
+<p>{{u.language}} · ~{{u.estimate}} text tokens · Prompt {{u.version}} · Source {{u.checksum[:10]}}</p>
+<small>{% for doc,page in u.pages %}PDF {{doc}} p.{{page}} · {% endfor %} Images: {{loads(u.assets)|join(', ') or 'none'}}</small>
+{% if u.error %}<pre class="error">{{u.error}}</pre>{% endif %}
+{% if u.stale or u.latest!=u.base %}<p>Historical packet · source or teaching draft changed.</p>
+{% elif u.available %}<label><input form="sendPackets" type="checkbox" name="send_{{u.id}}"> Select for external generation / retry</label>{% endif %}
+<details><summary>Prompt, evidence &amp; manual response</summary>
+<textarea readonly rows="10" id="prompt{{u.id}}" aria-label="Generation prompt">{{u.prompt}}</textarea>
+<div class="bar"><button type="button" data-copy="prompt{{u.id}}">Copy prompt</button><a href="/ai-packet/{{u.id}}">Download evidence ZIP</a><a href="/ai-schema">Response schema</a></div>
+{% if u.available %}<form action="ai_manual">{{hidden('chapter',cid)}}{{hidden('key',u.id)}}<label>Paste response<textarea name="response" rows="6">{{u.raw or ''}}</textarea></label><input name="file" type="file" accept=".json" aria-label="Upload JSON"><button>Validate response</button></form>{% endif %}</details>
+{% if u.raw %}<details><summary>Response · {{u.state}}</summary><pre>{{u.raw}}</pre></details>{% endif %}
+</div>{% endfor %}
+{% if packets and not sending %}<form action="ai_send" id="sendPackets">{{hidden('chapter',cid)}}
+<button class="light" type="button" id="selectAll">Select unfinished chapter packets</button>
+<label><input type="checkbox" name="replace"> Include approved sections for comparison</label>
+<label><input type="checkbox" name="consent" required> I authorize sending the selected prompts and attachments to OpenAI via Codex. Up to {{prefs.limit}} tasks and {{prefs.repairs}} format retries per task. This uses my allowance.</label>
+<button>Generate selected / resume</button></form>{% endif %}
+</section>{% endif %}
+<details open><summary>Usage history · reported values only</summary>{% for h in ai_history %}<div class="row"><strong>{{h.state}}</strong> · {{h.created}} UTC · {{h.unit or 'Smoke test'}}{% if h.detail %}<pre>{{h.detail}}</pre>{% endif %}</div>{% else %}<p>No provider usage recorded.</p>{% endfor %}</details>

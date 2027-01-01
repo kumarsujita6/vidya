@@ -1,3 +1,9 @@
+# Studio 0.4.0 · F verified
+
+Five focused provider and queue checks passed. Synthetic generation, rate limit pause, restart and cancellation tested. No live calls. Codex native CLI pinned to detected version; manual fallback for agy.
+
+Next · G · quality dimensions, candidate comparison, targeted repair and conscious adoption
+
 # Studio 0.4.0 · E verified
 
 Planner, discovery and upgrade tests passed. Setup defaults to Teacher Master, 5 tasks and 1 format retry. Schema 4 additive tables tested in temporary workspace.

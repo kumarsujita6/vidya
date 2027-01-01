@@ -1,0 +1,77 @@
+import json
+import threading
+
+import pytest
+import demo
+from app import ai_queue as q,generation as g,planner
+from app.database import Store,dump
+
+
+@pytest.fixture
+def ready(tmp_path):
+    store=Store(tmp_path)
+    demo.run(store)
+    with store.transaction(True) as db:
+        key=q.packet(db,1)
+        assert q.packet(db,1)==key
+    return store
+
+
+def response(u):
+    rows=json.loads(u["selection"])
+    return {"taskId":1,"sectionId":1,"chapterId":demo.CID,"promptVersion":u["version"],
+      "sourceRevision":max(r["revision"] for r in rows),"language":"en","unresolved":[],
+      "findings":[],"continuation":False,"blocks":[{"id":"section_one","sourceIds":[rows[0]["sourceId"]],
+      "type":"paragraph","correct":None,"shared":None,"origin":"source","visualRefs":[],
+      "content":{"en":{"text":"A synthetic passage.","rows":[],"choices":[]},"or":None}}]}
+
+
+def test_generation(ready):
+    with ready.transaction(True) as db:
+        token=q.schedule(db,[1,1])
+        u=db.get("ai_units",1)
+        with pytest.raises(ValueError):
+            q.schedule(db,[1])
+        assert q.package(db,1).startswith(b"PK")
+    def mock(prompt,assets,schema,stop):
+        assert "UNTRUSTED EVIDENCE" in prompt and assets
+        return g.GenerationResult("```json\n"+dump(response(u))+"\n```",{"input_tokens":12})
+    q.run(ready,token,mock)
+    with ready.transaction(True) as db:
+        assert db.get("ai_units",1)["state"]=="Candidate"
+        with pytest.raises(ValueError):
+            q.schedule(db,[1])
+
+
+def test_quota_and_restart(ready):
+    with ready.transaction(True) as db:
+        token=q.schedule(db,[1])
+    def limited(*args):
+        raise g.RateLimited("quota exhausted")
+    q.run(ready,token,limited)
+    with ready.transaction(True) as db:
+        assert db.get("ai_units",1)["state"]=="Rate limited"
+        q.schedule(db,[1])
+    from app.main import create_app
+    create_app(ready.root)
+    with ready.transaction(True) as db:
+        assert db.get("ai_units",1)["state"]=="Paused"
+        q.schedule(db,[1])
+        q.pause(db,True)
+        assert db.get("ai_units",1)["state"]=="Cancelled"
+
+
+def test_structured(ready):
+    with ready.transaction() as db:
+        u=db.get("ai_units",1)
+        for raw in ["{bad",dump(response(u))[:-3],"prefix"+dump(response(u)),dump({**response(u),"sectionId":2})]:
+            with pytest.raises(ValueError):
+                q.validate(db,u,raw)
+        assert q.validate(db,u,dump(response(u)))[1]["blocks"][0]["id"]=="section_one"
+
+
+def test_command():
+    command=g.command("codex",["img.png"])
+    assert "read-only" in command and "--ignore-user-config" in command and "--no-subagents" in command
+    assert "--image" in command and "--output-schema" in command
+    assert "OPENAI_API_KEY" not in g.environment()
