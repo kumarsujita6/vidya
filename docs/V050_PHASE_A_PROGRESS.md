@@ -74,3 +74,8 @@ Local commit label `Studio 0.5 M - Execute evidence generation and targeted cont
 Added factory/quality.py. Existing reader heuristics plus applied draft metrics and open exception groups. No academic score or automatic approval.
 
 Local commit label `Studio 0.5 N - Consolidate structural quality and human review signals`. Next O.
+
+### O · Version Odia terminology and audit aligned lesson blocks
+Added factory/translation.py and translation-only compiler glossary. Explicit chapter pairing with unmatched sections. Reviewed revisions retained. Number and unit signals require bilingual human review.
+
+Local commit label `Studio 0.5 O - Version Odia terminology and audit aligned lesson blocks`. Next P.
