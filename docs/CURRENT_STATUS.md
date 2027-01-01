@@ -1,3 +1,9 @@
+# Studio 0.4.0 · G verified
+
+Six focused coverage, repair, approval and route tests passed. Quality warnings are advisory. Replacing approved content requires separate confirmation.
+
+Next · H · Android import contract and export regression checks
+
 # Studio 0.4.0 · F verified
 
 Five focused provider and queue checks passed. Synthetic generation, rate limit pause, restart and cancellation tested. No live calls. Codex native CLI pinned to detected version; manual fallback for agy.

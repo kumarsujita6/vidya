@@ -19,6 +19,10 @@
 <form action="ai_preview" class="bar">{{hidden('chapter',cid)}}<label>Prepare evidence<select name="key"><option value="0">All unfinished sections</option>{% for t in active_tasks %}<option value="{{t.id}}">Section #{{t.id}} · {{t.status}}</option>{% endfor %}</select></label><button>Preview packets locally</button></form>
 <p>Each preview lists the source pages and attachments. Full page images can include unrelated material. Inspect prompt context before sending.</p>
 {% if sending %}<div id="liveAI" role="status">Current session · {{sending|length}} queued or running</div><div class="bar">{% for op,label in [('ai_pause','Pause after current'),('ai_cancel','Cancel session')] %}<form action="{{op}}">{{hidden('chapter',cid)}}<button>{{label}}</button></form>{% endfor %}</div>{% endif %}
+<details><summary>Completed sections, targeted repairs &amp; alternatives</summary>
+{% for t in active_tasks %}<div class="between row"><a href="/review?cid={{cid}}&task={{t.id}}">#{{t.id}} · {{t.status}} · v{{t.version}}</a>
+{% if t.version %}<form action="ai_repair">{{hidden('chapter',cid)}}{{hidden('key',t.id)}}<button class="light">Preview missing IDs only</button></form>{% endif %}
+<form action="ai_again">{{hidden('chapter',cid)}}{{hidden('key',t.id)}}<button class="light">Prepare alternative</button></form></div>{% endfor %}</details>
 {% for u in packets %}
 <div class="row">
 <div class="between"><strong>Section #{{u.task}} · Packet {{u.id}} · {{u.mode}}</strong><span class="tag">{{u.provider}} · {{u.state}}</span></div>
@@ -31,6 +35,11 @@
 <textarea readonly rows="10" id="prompt{{u.id}}" aria-label="Generation prompt">{{u.prompt}}</textarea>
 <div class="bar"><button type="button" data-copy="prompt{{u.id}}">Copy prompt</button><a href="/ai-packet/{{u.id}}">Download evidence ZIP</a><a href="/ai-schema">Response schema</a></div>
 {% if u.available %}<form action="ai_manual">{{hidden('chapter',cid)}}{{hidden('key',u.id)}}<label>Paste response<textarea name="response" rows="6">{{u.raw or ''}}</textarea></label><input name="file" type="file" accept=".json" aria-label="Upload JSON"><button>Validate response</button></form>{% endif %}</details>
+{% if u.state=='Candidate' %}
+{% for issue in u.issues %}<p class="error">{{issue}}</p>{% endfor %}
+<details><summary>Compare current teaching and proposed revision</summary><div class="parallel"><pre>{{u.old}}</pre><pre>{{dump(loads(u.raw).blocks)}}</pre></div></details>
+{% if u.mode!='Academic Verification' and not u.stale and u.base==u.latest %}
+<form action="ai_apply">{{hidden('chapter',cid)}}{{hidden('key',u.id)}}{% if u.academic or u.translated %}<label><input type="checkbox" name="replace" required> Replace approved teaching with this draft and reopen review</label>{% endif %}<button>Apply as new draft</button></form>{% endif %}{% endif %}
 {% if u.raw %}<details><summary>Response · {{u.state}}</summary><pre>{{u.raw}}</pre></details>{% endif %}
 </div>{% endfor %}
 {% if packets and not sending %}<form action="ai_send" id="sendPackets">{{hidden('chapter',cid)}}

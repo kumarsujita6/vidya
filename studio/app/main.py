@@ -222,6 +222,8 @@ def context(db, view, cid, page, task, doc, params=None):
             ),
         )
     if cid and view in ("chapters", "queue", "review", "coverage", "exports"):
+        if view=="coverage":
+            result["quality"]=ai_queue.quality(db,cid,pipeline.report(db,cid))
         tasks = pipeline.active(db, cid)
         t = next(
             (row for row in tasks if row["id"] == task), tasks[-1] if tasks else None
@@ -586,6 +588,7 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
             )
             return f"/queue?cid={cid}&task={key}"
         if op == "accept":
+            require(not (t["academic"] or t["translated"]) or f.get("replace"),"Confirm replacing the reviewed draft.")
             require(
                 int(f["version"]) == t["version"],
                 "Another draft was accepted. Refresh first.",

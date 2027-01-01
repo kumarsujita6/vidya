@@ -75,3 +75,30 @@ def test_command():
     assert "read-only" in command and "--ignore-user-config" in command and "--no-subagents" in command
     assert "--image" in command and "--output-schema" in command
     assert "OPENAI_API_KEY" not in g.environment()
+
+def test_repair(ready):
+    with ready.transaction(True) as db:
+        old=json.loads(db.get("drafts",1)["response"])
+        old["blocks"][1]["sourceIds"]=[1]
+        q.pipeline.accept(db,1,dump(old))
+        task=db.get("tasks",1)
+        key=q.packet(db,1,mode="Missing Content Repair")
+        u=db.get("ai_units",key)
+        assert [r["sourceId"] for r in json.loads(u["selection"])]==[2]
+        q.receive(db,u,dump(response(u)))
+        q.pipeline.review(db,1,"academic")
+        with pytest.raises(ValueError):
+            q.apply(db,key,False)
+        q.apply(db,key,True)
+        assert q.pipeline.report(db,demo.CID)["structural"]
+        assert len(q.pipeline.latest(db,db.get("tasks",1)))==21
+        assert db.get("drafts",2)["response"]==dump(old)
+        assert not db.get("tasks",1)["academic"]
+
+
+def test_quality(ready):
+    with ready.transaction() as db:
+        u=db.get("ai_units",1)
+        flags=q.assess(u,response(u))
+        assert any("missing" in s for s in flags)
+        assert any("visual" in s for s in flags)

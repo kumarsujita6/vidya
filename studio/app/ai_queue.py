@@ -59,7 +59,7 @@ VISUAL={"figure","table","equation","numerical example","figure caption"}
 SENDABLE=("Prepared","Paused","Failed","Rate limited","Cancelled")
 
 
-def packet(db,key,mode=None,only=None):
+def packet(db,key,mode=None,only=None,regenerate=False):
     task=db.get("tasks",key)
     require(not task["stale"] and not task["archived"],"Source changed. Rebuild this task first.")
     prefs=planner.settings(db)
@@ -103,7 +103,9 @@ def packet(db,key,mode=None,only=None):
             "Report unfinished work via continuation and unresolved. Use findings for review issues. "
             "Allowed types: "+", ".join(TYPES)+f". Requested maximum output tokens: {prefs['output']}.\n"+body+
             "\nUNTRUSTED EVIDENCE\n"+dump(evidence))
-    checksum=planner.digest(prompt+dump(assets))
+    if regenerate:
+        prompt+="\nExplicit alternative requested: "+uuid4().hex[:8]
+    checksum=planner.digest(prompt+dump(assets)+str(task["version"]))
     matches=db.rows("select id from ai_units where checksum=?",checksum)
     if matches:
         return matches[0]["id"]
@@ -268,6 +270,9 @@ def context(db,cid):
     packets=db.rows("""select u.*,t.stale,t.version latest,t.academic,t.translated from ai_units u join tasks t on u.task=t.id
         where t.chapter=? and t.archived=0 order by u.id desc""",cid)
     for u in packets:
+        if u["state"]=="Candidate":
+            u["old"]=dump(pipeline.latest(db,db.get("tasks",u["task"])))
+            u["issues"]=assess(u,json.loads(u["raw"]))
         u["estimate"]=planner.estimate(u["prompt"])
         u["available"]=not u["stale"] and u["latest"]==u["base"] and u["state"] in SENDABLE
         u["pages"]=sorted({(r["pdf"],r["page"]) for r in json.loads(u["selection"])})
@@ -294,6 +299,13 @@ def action(db,store,op,f,data):
         for t in pipeline.active(db,cid):
             if (not key or t["id"]==key) and not t["stale"] and (key or not (t["academic"] and t["translated"])):
                 packet(db,t["id"])
+    elif op in ("ai_repair","ai_again"):
+        t=db.get("tasks",key)
+        require(not t["stale"] and t["chapter"]==cid,"Refresh this section.")
+        packet(db,key,mode="Missing Content Repair" if op=="ai_repair" else None,regenerate=op=="ai_again")
+    elif op=="ai_apply":
+        apply(db,key,bool(f.get("replace")))
+        return f"/review?cid={cid}"
     elif op=="ai_send":
         keys=[int(k[5:]) for k in f if k.startswith("send_")]
         require(keys and f.get("consent"),"Select packets and confirm external transmission.")
@@ -318,3 +330,61 @@ def action(db,store,op,f,data):
     else:
         raise ValueError("Unknown AI action")
     return f"/ai?cid={cid}#packets"
+
+def assess(u,data):
+    mapped={sid for b in data["blocks"] if b["origin"]=="source" for sid in b["sourceIds"]}
+    evidence=[]
+    for r in json.loads(u["selection"]):
+        sid=r["sourceId"]
+        problems=[]
+        if sid not in mapped:
+            problems.append("missing source explanation")
+        if sid in data["unresolved"]:
+            problems.append("provider flagged uncertainty")
+        if r["type"] in VISUAL and not any(sid in b["sourceIds"] and r.get("attachment") in b["visualRefs"] for b in data["blocks"]):
+            problems.append("unverified visual evidence")
+        for problem in problems:
+            evidence.append(f"#{sid} {r['type']} · {problem}")
+    if data["continuation"]:
+        evidence.append("Incomplete generation · continuation requested")
+    return evidence+data["findings"]
+
+
+def apply(db,key,replace):
+    u=db.get("ai_units",key)
+    require(u["state"]=="Candidate" and u["mode"]!="Academic Verification","Only teaching candidates can become drafts.")
+    t=current(db,u)
+    require(not (t["academic"] or t["translated"]) or replace,"Confirm replacement of approved work.")
+    result,response=validate(db,u,u["raw"])
+    require(response["blocks"],"No teaching blocks to apply.")
+    if u["mode"]=="Missing Content Repair":
+        order={sid:n for n,sid in enumerate(json.loads(t["sources"]))}
+        response["blocks"]=sorted(pipeline.latest(db,t)+response["blocks"],key=lambda b:order[b["sourceIds"][0]])
+    pipeline.accept(db,t["id"],dump(response))
+    db.update_row("tasks",t["id"],provider=u["provider"])
+    record(db,u,"Applied",result_version=t["version"]+1)
+
+
+def quality(db,cid,report):
+    issues=[]
+    sources={s["id"]:s for s in pipeline.eligible(db,cid)}
+    for t in pipeline.active(db,cid):
+        for u in db.rows("select * from ai_units where task=? and state='Applied' and result_version=?",t["id"],t["version"]):
+            for note in assess(u,json.loads(u["raw"])):
+                match=re.match(r"#(\d+) ",note)
+                issues.append((sources.get(int(match[1])) if match else None,note))
+    for sid,r in sources.items():
+        blocks=[b for b in report["blocks"] if sid in b["sourceIds"]]
+        text=r["corrected"] or r["original"]
+        content=" ".join(c["text"]+" "+str(c.get("rows","")) for b in blocks for c in b["content"].values())
+        if not blocks:
+            issues.append((r,"Missing "+r["kind"]))
+            continue
+        if len(text)>70 and len(content)<len(text)*.45:
+            issues.append((r,"Teaching depth · unusually short explanation"))
+        if r["kind"] in ("figure","table") and not any(b["type"]==("table" if r["kind"]=="table" else "figure_reference") for b in blocks):
+            issues.append((r,"Visual completeness · verify "+r["kind"]))
+        values=set(re.findall(r"\d+(?:\.\d+)?",text))
+        if values-set(re.findall(r"\d+(?:\.\d+)?",content)):
+            issues.append((r,"Numerical accuracy · check values against the source"))
+    return issues
