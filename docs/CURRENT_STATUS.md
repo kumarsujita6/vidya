@@ -1,3 +1,9 @@
+# Studio 0.4.3 · H
+
+Schema 6 temporary migration preserved all counts. Direct plan UI, usage, bounded sessions, review and private export passed 5 synthetic queue tests plus 17 existing AI/preparation regressions. CLI separate and Astra pinned. No live inference.
+
+Next · I · verify real migration, regression, dashboard, guides and handoff
+
 # Studio 0.4.3 · G
 
 Four compiler/recovery tests passed. All 11 secondary tiles recovered in four projected group crops. Two repeated masks on eight pages. Figure 14 shows a caterpillar on a leaf. Item 126 has 267 coincident glyphs. Page 7 has 20 off-page runs, 19 unique page-6 matches and one ligature mismatch. All warnings retained.

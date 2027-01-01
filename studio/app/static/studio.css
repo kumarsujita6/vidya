@@ -139,3 +139,8 @@ table{border-collapse:collapse;width:100%}
 :root[data-theme=dark] .sev-information{background:#1b3252!important;color:#a8ceff!important}
 code{font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);padding:2px 6px;border-radius:6px}
 @media(max-width:700px){.parallel,.panels{grid-template-columns:1fr}.sticky{position:static}.stat{padding:12px;gap:7px;font-size:12px}.tile{width:32px;height:32px}.tile svg{width:18px}.lesson svg,header .tag{display:none}.lesson,section{padding:16px}.jump select{width:100%}.viewer{max-height:46vh}}
+
+.plan .siwc{background:#151515;color:white;border:1px solid #888;border-radius:24px;padding-inline:22px}
+.usage-scroll{overflow:auto}
+#welcomePlan{max-width:min(440px,90vw);border:0;border-radius:18px;padding:28px}
+#welcomePlan::backdrop{background:#10193288}

@@ -20,6 +20,7 @@ from app import (
 )
 from app.database import Store, dump
 from app.main import create_app
+from app.migrations import SCHEMA_VERSION
 
 
 def _seed_book_doc(store: Store, *, title="Science Fixture", grade=6, mode="") -> tuple[int, int, str]:
@@ -285,7 +286,7 @@ def test_legacy_v4_migration_and_android_export_compatibility(tmp_path):
     with store.transaction(True) as db:
         db.execute("pragma user_version=4")
     migrated = Store(tmp_path)
-    assert migrated.current_schema_version == 5
+    assert migrated.current_schema_version == SCHEMA_VERSION
     assert migrated.last_backup is not None and migrated.last_backup.is_file()
     with sqlite3.connect(migrated.last_backup) as bk:
         assert bk.execute("pragma integrity_check").fetchone()[0] == "ok"
@@ -299,8 +300,8 @@ def test_legacy_v4_migration_and_android_export_compatibility(tmp_path):
         with pytest.raises(ValueError, match="teacher approval"):
             pipeline.export(db, demo.CID, "approved")
 
-    # Verify new routes return 200 and report STUDIO_VERSION = 0.4.2 / schema 5.
+    # Verify new routes return 200 and report the current Studio and schema versions.
     client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
-    assert client.get("/health").json() == {"studio": STUDIO_VERSION, "schema_version": 5}
+    assert client.get("/health").json() == {"studio": STUDIO_VERSION, "schema_version": SCHEMA_VERSION}
     for route in ("/", "/attention", "/ai", "/books", "/settings", "/attention-state", "/book-jobs"):
         assert client.get(route).status_code == 200

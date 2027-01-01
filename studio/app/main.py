@@ -15,6 +15,7 @@ from . import (
     ai_queue,
     auto_prep,
     bulk_import,
+    chat_auth,
     downloader,
     eligibility,
     generation,
@@ -24,6 +25,7 @@ from . import (
     packages,
     pdf_service,
     pipeline,
+    plan_queue,
     planner,
     processing,
 )
@@ -233,7 +235,7 @@ def context(db, view, cid, page, task, doc, params=None):
             else []
         )
         result.update(
-            generation_providers=generation.providers(),
+            generation_providers=generation.providers() if plan_queue.selected(db)=="codex" else [],
             chapter_readiness=readiness,
             compact_pkgs=compact_pkgs,
             **planner.context(db, cid),
@@ -797,13 +799,16 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
 
 def create_app(root=WORK):
     store = Store(root)
+    sessions = plan_queue.Sessions(store,chat_auth.ChatGPTAuthService(store.root))
     with store.transaction(True) as db:
+        plan_queue.recover(db)
         downloader.recover_interrupted_downloads(db)
         jobs.recover_interrupted_jobs(db)
         auto_prep.recover_interrupted_book_jobs(db)
         db.execute("update ai_units set state='Paused',error='Interrupted. Check usage before resuming.' where state in ('Running','Queued')")
         db.execute("update processing_jobs set state='Paused' where state='Queued' and task_type='layout_analysis'")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.sessions=sessions
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
     app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")
 
@@ -847,10 +852,15 @@ def create_app(root=WORK):
     def ai_schema():
         return Response(dump(ai_queue.SCHEMA),media_type="application/json",headers={"Content-Disposition":"attachment; filename=response_schema.json"})
 
+    @app.get("/plan-image/{key}/{name}")
+    def plan_image(key:int,name:str):
+        with store.transaction() as db:
+            return Response(plan_queue.preview_image(db,key,name),media_type="image/png")
+
     @app.get("/ai-state")
     def ai_state():
         with store.transaction() as db:
-            return db.rows("select id,state from ai_units where state in ('Queued','Running')")
+            return plan_queue.active(db)+db.rows("select id,state from ai_units where state in ('Queued','Running')")
 
     @app.get("/health")
     def health():
@@ -859,7 +869,11 @@ def create_app(root=WORK):
     @app.post("/action/{op}")
     async def action(op: str, request: Request):
         def run(fields, filename, data, multi_files):
+            if op.startswith("plan_"):
+                return sessions.action(op,fields)
             with store.transaction(True) as db:
+                if op in ("ai_send","ai_smoke"):
+                    require(plan_queue.selected(db)=="codex" and not plan_queue.active(db),"Select Codex CLI explicitly and finish other sessions first.")
                 return mutate(db, op, fields, filename, data, store=store, multi_files=multi_files)
 
         try:
@@ -1047,6 +1061,8 @@ def create_app(root=WORK):
         try:
             with store.transaction() as db:
                 ctx = context(db, view, cid, page, task, doc, params=dict(request.query_params))
+                if view=="ai":
+                    ctx.update(sessions.context(db,ctx["cid"]))
             return TEMPLATES.TemplateResponse(
                 request=request, name="base.html", context=ctx
             )

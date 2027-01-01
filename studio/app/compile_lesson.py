@@ -131,7 +131,12 @@ def load_section(db, task, prefs):
             raw = asset(db, desc, prefs["images"] == "efficient")
             digest = hashlib.sha256(raw).hexdigest()
             label = "figure-" + digest[:16] + ".png"
-            assets[label] = {**desc, "sha": digest, "size": len(raw)}
+            assets[label] = {
+                **desc,
+                "efficient": prefs["images"] == "efficient",
+                "sha": digest,
+                "size": len(raw),
+            }
             row["attachment"] = s["img"] = label
         elif s["t"] in ("figure", "table", "equation"):
             warnings.append(s["id"])

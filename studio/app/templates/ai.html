@@ -1,3 +1,4 @@
+{% include 'chatgpt.html' %}
 {% if c and chapter_readiness %}
 <section>
 <div class="between"><h2>Chapter readiness · {{chapter_readiness.mode}} mode</h2><span class="tag">{{chapter_readiness.readiness_state}}</span></div>
@@ -25,12 +26,12 @@
 </section>
 {% endif %}
 
-<section><h2>Provider status</h2>
+{% if provider=='codex' %}<section><h2>Codex CLI · GPT-6.3 Astra</h2>
 {% for x in generation_providers %}<div class="between row"><div><strong>{{x.name}}</strong> {{x.version}}{% if x.authenticated %} · Signed in{% endif %}</div><span class="tag">{{x.status}}</span></div>{% endfor %}
-<p>CLI generation can transmit selected sources to an external service. Manual tasks stay local until you share them. Antigravity lacks a verified tool-free mode here.</p></section>
+<p>CLI generation can transmit selected sources to an external service. Manual tasks stay local until you share them. Antigravity lacks a verified tool-free mode here.</p></section>{% endif %}
 {% if not c %}<section><a href="/chapters">Create a chapter</a> and review the source inventory first.</section>{% endif %}
 
-<section><h2>Generation setup</h2><form class="grid" action="ai_setup">{{hidden('chapter',cid)}}{{pick('mode','Mode',modes,prefs.mode)}}{{pick('language','Teaching language',['en','or','both'],prefs.language)}}{{pick('images','Visual evidence',['none','crops','pages'],prefs.images)}}
+<section><h2>Teaching instructions and manual packets</h2><small>Teaching mode, language and budgets also apply to direct previews. Visual evidence, task count and retries below apply to the CLI and manual workflow.</small><form class="grid" action="ai_setup">{{hidden('chapter',cid)}}{{pick('mode','Mode',modes,prefs.mode)}}{{pick('language','Teaching language',['en','or','both'],prefs.language)}}{{pick('images','Visual evidence',['none','crops','pages'],prefs.images)}}
 {{field('budget','Estimated input token limit',prefs.budget,'number')}}{{field('output','Requested output tokens',prefs.output,'number')}}{{field('limit','Tasks per session',prefs.limit,'number')}}{{field('repairs','Format retries',prefs.repairs,'number')}}<button>Save setup</button></form><small>One active generation at a time. Estimates are based on UTF-8 size. Output length is a prompt request.</small></section>
 <details><summary>Prompt management · {{prefs.mode}} · {{brief_id}}</summary><form action="ai_prompt">{{hidden('chapter',cid)}}{{hidden('mode',prefs.mode)}}<textarea name="body" rows="13" aria-label="Teaching instructions">{{brief}}</textarea><button>Save new version</button></form>{% for v in prompt_history %}<details><summary>Revision {{v.id}} · {{v.created}}</summary><pre>{{v.body}}</pre></details>{% endfor %}</details>
 {% if c %}
@@ -40,9 +41,9 @@
 <p>Check boundaries for continued activities. Existing ranges are reused. Archive overlapping tasks in <a href="/queue?cid={{cid}}">Generation Queue</a> before changing their boundaries.</p></section>
 {% endif %}
 
-<details><summary>Optional live smoke test</summary><form action="ai_smoke">{{hidden('chapter',cid)}}<label><input required type="checkbox" name="confirm"> Send only “2 plus 3” to Codex using my subscription. This consumes allowance.</label><button>Run synthetic live test</button></form><p>Refresh usage history for the result. No textbook is included.</p></details>
+{% if provider=='codex' %}<details><summary>Optional live smoke test</summary><form action="ai_smoke">{{hidden('chapter',cid)}}<label><input required type="checkbox" name="confirm"> Send only “2 plus 3” to Codex using my subscription. This consumes allowance.</label><button>Run synthetic live test</button></form><p>Refresh usage history for the result. No textbook is included.</p></details>{% endif %}
 {% if c %}
-<section id="packets"><div class="between"><h2>Generation queue</h2><a href="/review?cid={{cid}}">Academic review</a></div>
+<section id="packets"><div class="between"><h2>Review candidates and manual packets</h2><a href="/review?cid={{cid}}">Academic review</a></div>
 <form action="ai_preview" class="bar">{{hidden('chapter',cid)}}<label>Prepare evidence<select name="key"><option value="0">All unfinished sections</option>{% for t in active_tasks %}<option value="{{t.id}}">Section #{{t.id}} · {{t.status}}</option>{% endfor %}</select></label><button>Preview packets locally</button></form>
 <p>Each preview lists the source pages and attachments. Full page images can include unrelated material. Inspect prompt context before sending.</p>
 {% if sending %}<div id="liveAI" role="status">Current session · {{sending|length}} queued or running</div><div class="bar">{% for op,label in [('ai_pause','Pause after current'),('ai_cancel','Cancel session')] %}<form action="{{op}}">{{hidden('chapter',cid)}}<button>{{label}}</button></form>{% endfor %}</div>{% endif %}
@@ -57,7 +58,7 @@
 <small>{% for doc,page in u.pages %}PDF {{doc}} p.{{page}} · {% endfor %} Images: {{loads(u.assets)|join(', ') or 'none'}}</small>
 {% if u.error %}<pre class="error">{{u.error}}</pre>{% endif %}
 {% if u.stale or u.latest!=u.base %}<p>Historical packet · source or teaching draft changed.</p>
-{% elif u.available %}<label><input form="sendPackets" type="checkbox" name="send_{{u.id}}" data-section="{{u.task}}" data-approved="{{u.academic and u.translated}}"> Select for external generation / retry</label>{% endif %}
+{% elif u.available and provider=='codex' %}<label><input form="sendPackets" type="checkbox" name="send_{{u.id}}" data-section="{{u.task}}" data-approved="{{u.academic and u.translated}}"> Select for external generation / retry</label>{% endif %}
 <details><summary>Prompt, evidence &amp; manual response</summary>
 <textarea readonly rows="10" id="prompt{{u.id}}" aria-label="Generation prompt">{{u.prompt}}</textarea>
 <div class="bar"><button type="button" data-copy="prompt{{u.id}}">Copy prompt</button><a href="/ai-packet/{{u.id}}">Download evidence ZIP</a><a href="/ai-schema">Response schema</a></div>
@@ -69,7 +70,7 @@
 <form action="ai_apply">{{hidden('chapter',cid)}}{{hidden('key',u.id)}}{% if u.academic or u.translated %}<label><input type="checkbox" name="replace" required> Replace approved teaching with this draft and reopen review</label>{% endif %}<button>Apply as new draft</button></form>{% endif %}{% endif %}
 {% if u.raw %}<details><summary>Response · {{u.state}}</summary><pre>{{u.raw}}</pre></details>{% endif %}
 </div>{% endfor %}
-{% if packets and not sending %}<form action="ai_send" id="sendPackets">{{hidden('chapter',cid)}}
+{% if packets and not sending and provider=='codex' %}<form action="ai_send" id="sendPackets">{{hidden('chapter',cid)}}
 <button class="light" type="button" id="selectAll">Select latest unfinished packet per section</button>
 <label><input type="checkbox" name="replace"> Include approved sections for comparison</label>
 <label><input type="checkbox" name="consent" required> I authorize sending the selected prompts and attachments to OpenAI via Codex. Up to {{prefs.limit}} tasks and {{prefs.repairs}} format retries per task. This uses my allowance.</label>

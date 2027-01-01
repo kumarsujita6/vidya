@@ -294,3 +294,21 @@ async function pollBookJobs(left=600, wasActive=false) {
   } catch { /* ignore transient poll failure */ }
 }
 if (document.querySelector('[data-book-job]')) pollBookJobs();
+
+const welcomePlan = $('#welcomePlan');
+if (welcomePlan) welcomePlan.showModal();
+if ($('#planSend')) {
+  const choices = [...document.querySelectorAll('input[form="planSend"]')];
+  const select = $('#pickPlan');
+  function countPlan() {
+    const n = choices.filter(x => x.checked).length;
+    $('#planCount').textContent = n + ' selected · maximum ' + select.dataset.max;
+    $('#planSend').querySelector('button:last-child').disabled = !n || n > Number(select.dataset.max);
+  }
+  select.onclick = () => {
+    choices.forEach((x,i) => { x.checked = i < Number(select.dataset.max); });
+    countPlan();
+  };
+  choices.forEach(x => x.addEventListener('change', countPlan));
+  countPlan();
+}

@@ -137,6 +137,8 @@ def command(exe, images):
     args = [
         exe,
         "exec",
+        "--model",
+        "gpt-6.3-astra",
         "--ignore-user-config",
         "--ephemeral",
         "--no-read-memories",

@@ -182,6 +182,13 @@ def packet(db, key, mode=None, only=None, regenerate=False):
 def pictures(db, u):
     data = {}
     for name, a in json.loads(u["assets"]).items():
+        if "sha" in a:
+            import hashlib
+
+            from .compile_lesson import asset
+            data[name]=asset(db,a,a.get("efficient",False))
+            require(hashlib.sha256(data[name]).hexdigest()==a["sha"],"Direct evidence has changed.")
+            continue
         path = db.root / "page_images" / a["image"]
         if not a["crop"]:
             data[name] = path.read_bytes()
