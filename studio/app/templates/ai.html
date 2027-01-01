@@ -52,7 +52,7 @@
 {% if t.version %}<form action="ai_repair">{{hidden('chapter',cid)}}{{hidden('key',t.id)}}<button class="light">Preview missing IDs only</button></form>{% endif %}
 <form action="ai_again">{{hidden('chapter',cid)}}{{hidden('key',t.id)}}<button class="light">Prepare alternative</button></form></div>{% endfor %}</details>
 {% for u in packets %}
-<div class="row">
+<div class="row" id="candidate-{{u.id}}">
 <div class="between"><strong>Section #{{u.task}} · Packet {{u.id}} · {{u.mode}}</strong><span class="tag">{{u.provider}} · {{u.state}}</span></div>
 <p>{{u.language}} · ~{{u.estimate}} text tokens · Prompt {{u.version}} · Source {{u.checksum[:10]}}</p>
 <small>{% for doc,page in u.pages %}PDF {{doc}} p.{{page}} · {% endfor %} Images: {{loads(u.assets)|join(', ') or 'none'}}</small>

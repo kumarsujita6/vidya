@@ -51,16 +51,25 @@ def validate_response(raw, task):
     previous = -1
     blocks = response.blocks
     for i, b in enumerate(blocks):
-        require(b.id not in seen, f"Duplicate or reserved block ID: {b.id}")
-        seen.add(b.id)
-        require(b.type in TYPES, f"{b.id}: unsupported type {b.type}")
         require(
-            len(set(b.sourceIds)) == len(b.sourceIds), f"{b.id}: duplicate source ID"
+            b.id not in seen, f"blocks[{i}].id: Duplicate or reserved block ID: {b.id}"
         )
-        for sid in b.sourceIds:
-            require(sid in allowed, f"{b.id}: source {sid} outside selected task")
+        seen.add(b.id)
+        require(b.type in TYPES, f"blocks[{i}].type: {b.id}: unsupported type {b.type}")
+        require(
+            len(set(b.sourceIds)) == len(b.sourceIds),
+            f"blocks[{i}].sourceIds: {b.id}: duplicate source ID",
+        )
+        for j, sid in enumerate(b.sourceIds):
+            require(
+                sid in allowed,
+                f"blocks[{i}].sourceIds[{j}]: {b.id}: source {sid} outside selected task",
+            )
             pos = allowed[sid]
-            require(pos >= previous, f"{b.id}: out-of-order mapping for source {sid}")
+            require(
+                pos >= previous,
+                f"blocks[{i}].sourceIds[{j}]: {b.id}: out-of-order mapping for source {sid}",
+            )
             previous = pos
         copies = list(b.content.values())
         if b.type == "question":
@@ -68,7 +77,7 @@ def validate_response(raw, task):
                 i + 1 < len(blocks)
                 and blocks[i + 1].type == "answer"
                 and blocks[i + 1].content.keys() == b.content.keys(),
-                f"{b.id}: follow with a matching answer",
+                f"blocks[{i}].type: {b.id}: follow with a matching answer",
             )
             n = len(copies[0].choices)
             require(
@@ -76,23 +85,29 @@ def validate_response(raw, task):
                 and all(len(c.choices) == n for c in copies)
                 and b.correct is not None
                 and 0 <= b.correct < n,
-                f"{b.id}: check choices and zero-based correct index",
+                f"blocks[{i}].correct: {b.id}: check choices and zero-based correct index",
             )
         else:
             require(
                 b.correct is None and not any(c.choices for c in copies),
-                f"{b.id}: only questions take choices",
+                f"blocks[{i}].correct: {b.id}: only questions take choices",
             )
         if b.type == "answer":
-            require(i and blocks[i - 1].type == "question", f"{b.id}: orphan answer")
+            require(
+                i and blocks[i - 1].type == "question",
+                f"blocks[{i}].type: {b.id}: orphan answer",
+            )
         if b.type == "table":
             sizes = {(len(c.rows), len(row)) for c in copies for row in c.rows}
             require(
                 all(c.rows and c.rows[0] for c in copies) and len(sizes) == 1,
-                f"{b.id}: table rows must be rectangular and aligned",
+                f"blocks[{i}].content: {b.id}: table rows must be rectangular and aligned",
             )
         else:
-            require(not any(c.rows for c in copies), f"{b.id}: rows require a table")
+            require(
+                not any(c.rows for c in copies),
+                f"blocks[{i}].content: {b.id}: rows require a table",
+            )
         if b.type == "expression":
-            require(b.shared, f"{b.id}: supply a shared expression")
+            require(b.shared, f"blocks[{i}].shared: {b.id}: supply a shared expression")
     return response.model_dump(exclude_none=True, exclude_defaults=True)

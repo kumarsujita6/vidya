@@ -1,3 +1,10 @@
+# Studio 0.4.3.2 - Direct response recovery
+
+- The legacy incomplete attempt reached the completed collector and passed envelope parsing. The old code skipped invalid sections and rolled back candidate rows without retaining output or errors. Exact failing fields cannot be established. No original teaching blocks were recovered. No provider request, authentication flow or Android edit.
+- Studio schema 7 adds a private attempt journal and check history in `app/responses.py`. The direct queue stores events and assembled text before validation. Generated Content at `/results` supports offline checks, explicit recovery, raw download and candidate review. Earlier prompts require fresh local previews because the contract changed.
+- Verified all prior live rows against an ignored SQLite backup, integrity and foreign keys, all nine request pages on a copy and the failed attempt on loopback port 8766. 124 pytest passes including 107 existing tests, one upstream TestClient warning. Ruff, JS syntax, Node handler checks, headless Edge desktop/mobile synthetic results, portable validation and offline Gradle unit, lint and assembly passed.
+- Handoff - Use the new server only. Retire the previous server before further generation. Live provider acceptance and streaming latency remain untested. Do not resend the failed batch.
+
 # Studio 0.4.3.1 · Direct ChatGPT UI audit and hotfix
 
 Branch `hotfix/vidya-studio-v0.4.3.1` from `bc61c74` (`feature/vidya-chatgpt-v0.4.3`). Android remains 0.2.0.

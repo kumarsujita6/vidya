@@ -188,3 +188,8 @@ code{font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);padding:
 @media(max-width:700px){.batch-meta,.batch-reason,.batch-actions{margin-left:0}.batch-gen-wrap{align-items:stretch;width:100%}.batch-btn-hint{text-align:left;max-width:none}.control-panel{padding:14px}.control-actions,.control-runtime{flex-direction:column;align-items:stretch}.control-actions button,.control-runtime button{width:100%}}
 #welcomePlan{max-width:min(440px,90vw);border:0;border-radius:18px;padding:28px}
 #welcomePlan::backdrop{background:#10193288}
+
+.lesson-result{overflow-wrap:anywhere}
+.lesson-result .teaching{font-size:1.05rem;line-height:1.75;white-space:pre-wrap;max-width:76ch;color:inherit}
+.lesson-result .scroll{overflow-x:auto}
+.lesson-result pre{max-height:28rem;overflow:auto}

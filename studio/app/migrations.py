@@ -4,7 +4,7 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 BOOK_V5_COLS = [
     ("processing_mode", "text default ''"),
@@ -310,6 +310,19 @@ def migrate_database(db_path: Path, base_schema_sql: str) -> tuple[int, int, Pat
                 id integer primary key, call_id integer references plan_calls,
                 state text, usage text default '{}', duration real, detail text default '',
                 created text default current_timestamp);
+              create table if not exists responses(
+                id integer primary key references plan_attempts, state text not null,
+                raw text, terminal text, verified integer default 0);
+              create table if not exists stream_events(
+                id integer primary key, attempt integer references responses,
+                event text not null);
+              create index if not exists stream_by_attempt on stream_events(attempt,id);
+              create table if not exists response_checks(
+                id integer primary key, attempt integer references responses,
+                operation text, errors text, recovered text, created text default current_timestamp);
+              create table if not exists response_units(
+                attempt integer references responses, task integer references tasks,
+                unit integer unique references ai_units, primary key(attempt,task));
             """)
             # Rebuild inventory view so it exposes newly added item columns cleanly.
             conn.execute("drop view if exists inventory")

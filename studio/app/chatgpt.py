@@ -146,6 +146,8 @@ class OpenAIChatGPTProvider:
         return body
 
     def submit(self, ref, options, stop):
+        options = options.copy()
+        capture = options.pop("capture", None)
         body = self.build(ref, **options)
         try:
             token = self.auth.token(ref)
@@ -169,7 +171,7 @@ class OpenAIChatGPTProvider:
                     except ValueError:
                         error = {}
                     raise problem(r.status_code, error, r.headers)
-                return collect(r.iter_lines(), stop, r.headers)
+                return collect(r.iter_lines(), stop, r.headers, capture)
         except (httpx.HTTPError, UnicodeError):
             raise Issue(
                 "Connection interrupted. Check usage before retrying.", "Ambiguous"
@@ -188,7 +190,7 @@ def counters(response):
     return {k: v for k, v in reported.items() if type(v) is int and v >= 0}
 
 
-def collect(lines, stop, headers):
+def collect(lines, stop, headers, capture=None):
     start = time.monotonic()
     parts = []
     size = 0
@@ -208,6 +210,8 @@ def collect(lines, stop, headers):
             data = []
             if raw == "[DONE]":
                 break
+            if capture:
+                capture(raw)
             event = json.loads(raw)
             kind = event["type"]
             response = event.get("response") or {}

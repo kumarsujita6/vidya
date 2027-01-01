@@ -36,11 +36,11 @@ class Generated(Strict):
     id: Identifier
     type: str
     content: Pair
-    sourceIds: list[int]
+    sourceIds: list[int] = Field(min_length=1)
     visualRefs: list[str]
     origin: Literal["source", "enrichment"]
     correct: int | None
-    shared: str | None
+    shared: Text | None
 
 
 class Result(Strict):
@@ -57,6 +57,7 @@ class Result(Strict):
 
 
 SCHEMA = Result.model_json_schema(by_alias=True)
+SCHEMA["$defs"]["Generated"]["properties"]["type"]["enum"] = TYPES
 VISUAL = {"figure", "table", "equation", "numerical example", "figure caption"}
 SENDABLE = ("Prepared", "Paused", "Failed", "Rate limited", "Cancelled")
 

@@ -48,6 +48,7 @@
 {% if c %}
 <section id="chapter-generation"><div class="between"><h2>Chapter generation</h2><a href="/attention">Needs Attention · {{chapter_critical}} critical / {{chapter_warnings}} warnings</a></div>
 <p>{{c.en or c.odia}} · {{prefs.mode}} · {{prefs.language}} · ChatGPT</p>
+<a class="btn light" href="/results">Generated Content and recovery</a>
 <form action="plan_preview" id="batch-preview" class="bar">{{hidden('chapter',cid)}}<label>Scope<select name="one"><option value="0">All unfinished sections</option>{% for t in active_tasks %}<option value="{{t.id}}">Section #{{t.id}}</option>{% endfor %}</select></label><button>Preview batches locally</button></form>
 {% if chapter_critical %}<div class="blocker-box" role="alert"><div class="between"><div><strong>Blocking source issues</strong><p>{{chapter_critical}} critical source exception(s) must be resolved before generating teaching notes.</p></div><a class="btn light" href="/attention?severity=Critical">Resolve blocking source issues</a></div></div>
 {% elif chapter_warnings %}<p class="advisory-note">{{chapter_warnings}} warning-level source check(s) open (non-blocking). Private draft generation is allowed; review warnings before final approval.</p>{% endif %}
@@ -114,7 +115,7 @@
 <span class="tag status-{{r.state|lower|replace(' ','-')}}">{{r.state}}</span>
 </div>
 <p class="batch-meta">{{loads(p.prompt).book}} · {{p.mode}} · {{p.language}} · {{r.config.strategy}} · <strong>~{{p.estimated}} input tokens</strong> · <strong>{{p.images|length}} image{{'s' if p.images|length != 1}}</strong> · ~{{p.depth}} output complexity</p>
-{% if r.detail %}<p>{{r.detail}}</p>{% endif %}
+{% if r.detail %}<p>{{r.detail}} <a href="/results?call={{r.id}}">View result</a></p>{% endif %}
 {% if r.state=='Rate limited' %}<p><a class="btn light btn-sm" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage ↗</a></p>{% endif %}
 {% for w in r.batch_warnings %}<p class="advisory-note">Advisory (non-blocking): {{w}}</p>{% endfor %}
 {% if not r.can_send and r.effective_blockers %}
@@ -139,7 +140,7 @@
 
 <section id="usage"><h2>AI Usage</h2><p>Direct ChatGPT · Latest {{plan_usage|length}} attempts. A dash means unavailable. Cached and reasoning counts are included in input and output respectively.</p>
 <div class="usage-scroll"><table class="usage-table"><thead><tr><th>Request</th><th>Model / effort</th><th>State</th><th>Est.</th><th>Input</th><th>Cached</th><th>Output</th><th>Reasoning</th><th>Total</th><th>Seconds</th><th>Retry</th></tr></thead><tbody>
-{% for a in plan_usage %}{% set u=loads(a.usage) %}<tr><td class="nowrap">{{a.kind}} #{{a.call_id}}</td><td>{{loads(a.prefs).model}} · {{loads(a.prefs).effort}}</td><td class="wrap-cell">{{a.state}}{% if a.detail %} · {{a.detail}}{% endif %}</td><td class="num">{{a.estimate or '—'}}</td>{% for k in ['input','cached','output','reasoning','total'] %}<td class="num">{{u.get(k,'—')}}</td>{% endfor %}<td class="num">{{a.duration if a.duration!=none else '—'}}</td><td class="num">{{a.retry}}</td></tr>{% else %}<tr><td colspan="11">No direct ChatGPT attempts recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+{% for a in plan_usage %}{% set u=loads(a.usage) %}<tr><td class="nowrap"><a href="/results?call={{a.call_id}}&amp;attempt={{a.id}}">{{a.kind}} #{{a.call_id}}</a></td><td>{{loads(a.prefs).model}} · {{loads(a.prefs).effort}}</td><td class="wrap-cell">{{a.state}}{% if a.detail %} · {{a.detail}}{% endif %}</td><td class="num">{{a.estimate or '—'}}</td>{% for k in ['input','cached','output','reasoning','total'] %}<td class="num">{{u.get(k,'—')}}</td>{% endfor %}<td class="num">{{a.duration if a.duration!=none else '—'}}</td><td class="num">{{a.retry}}</td></tr>{% else %}<tr><td colspan="11">No direct ChatGPT attempts recorded yet.</td></tr>{% endfor %}</tbody></table></div>
 <details open><summary>Arithmetic comparison</summary><div class="usage-scroll"><table class="usage-table"><thead><tr><th>Path</th><th>Input</th><th>Output</th><th>Direct input minus CLI</th></tr></thead><tbody>
 {% for a in previous_smokes %}{% set b=loads(a.detail) %}<tr><td>Codex CLI</td><td class="num">{{b.get('input_tokens','—')}}</td><td class="num">{{b.get('output_tokens','—')}}</td><td>Baseline</td></tr>{% endfor %}
 {% for a in plan_usage if a.kind=='Smoke' and a.state=='Completed' %}{% set u=loads(a.usage) %}<tr><td>ChatGPT</td><td class="num">{{u.get('input','—')}}</td><td class="num">{{u.get('output','—')}}</td><td class="num">{% for prior in previous_smokes if 'input_tokens' in loads(prior.detail) and 'input' in u %}{{u.input-loads(prior.detail).input_tokens}} {% else %}—{% endfor %}</td></tr>{% else %}<tr><td>ChatGPT · untested</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>{% endfor %}</tbody></table></div>

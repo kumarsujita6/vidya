@@ -28,6 +28,7 @@ from . import (
     plan_queue,
     planner,
     processing,
+    responses,
 )
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
@@ -43,6 +44,7 @@ NAV = {
     "inventory": "Content Inventory",
     "ai": "AI Workspace",
     "queue": "Generation Queue",
+    "results": "Generated Content",
     "review": "Review Centre",
     "coverage": "Coverage Reports",
     "exports": "Exports",
@@ -224,6 +226,8 @@ def context(db, view, cid, page, task, doc, params=None):
             att_counts=counts,
             att_filters={"severity": sev, "category": cat, "status": show_status, "doc": f_doc},
         )
+    if view=="results":
+        result.update(responses.context(db,params))
     if view=="ai":
         readiness = eligibility.compute_chapter_readiness(db, cid, persist=False) if cid else None
         compact_pkgs = (
@@ -859,6 +863,16 @@ def create_app(root=WORK):
         with store.transaction() as db:
             return Response(plan_queue.preview_image(db,key,name),media_type="image/png")
 
+    @app.get("/response/{aid}")
+    def download_response(aid:int):
+        with store.transaction() as db:
+            if not db.rows("select id from responses where id=?",aid):
+                return Response(status_code=404)
+            raw=responses.body(db,aid)
+            if not raw:
+                return Response(status_code=404)
+            return Response(raw,media_type="application/json",headers={"Content-Disposition":f'attachment; filename="private-attempt-{aid}.json"'})
+
     @app.get("/ai-state")
     def ai_state():
         with store.transaction() as db:
@@ -874,6 +888,8 @@ def create_app(root=WORK):
             if op.startswith("plan_"):
                 return sessions.action(op,fields)
             with store.transaction(True) as db:
+                if op in ("local_check","local_recover"):
+                    return plan_queue.local_check(db,int(fields["attempt"]),op=="local_recover")
                 if op in ("ai_send","ai_smoke"):
                     require(plan_queue.selected(db)=="codex" and not plan_queue.active(db),"Select Codex CLI explicitly and finish other sessions first.")
                 return mutate(db, op, fields, filename, data, store=store, multi_files=multi_files)

@@ -16,6 +16,7 @@ from . import (
     eligibility,
     pipeline,
     planner,
+    responses,
 )
 from . import compile_lesson as lesson
 from .database import dump, require
@@ -141,6 +142,11 @@ def _blocker(code, reason, action="", href="", op=""):
 
 
 def recover(db):
+    for r in db.rows("""select r.id from responses r join plan_attempts a on a.id=r.id
+                        where a.state='Running' and r.state in ('Receiving','Received','Parsing')"""):
+        responses.interrupted(
+            db, r["id"], "Interrupted before validation finished. Recover locally."
+        )
     db.execute("update plan_calls set state='Paused' where state='Queued'")
     for table in ("plan_calls", "plan_attempts"):
         db.execute(
@@ -243,35 +249,78 @@ def sections_for(db, call):
     return sections
 
 
-def adopt(db, call, sections, text):
+def adopt(db, call, sections, text, aid, operation="Validate"):
     p = json.loads(call["packet"])
-    valid = academic.unpack(text, p["keys"])
+    rows, errors = academic.decode(text, operation == "Recover")
+    if operation == "Recover":
+        # Restore whole sections only when their identities are unambiguous.
+        keys = [r.get("sectionId") for r in rows if isinstance(r, dict)]
+        if (
+            len(keys) == len(rows)
+            and all(type(k) is int for k in keys)
+            and sorted(keys) == sorted(p["keys"])
+        ):
+            rows.sort(key=lambda r: p["keys"].index(r["sectionId"]))
+    valid = academic.inspect_rows(rows, p["keys"], errors)
+    if not db.get("responses", aid)["verified"]:
+        errors.append(
+            "$: stream completion unconfirmed. Verify recovered material against the sources."
+        )
+    saved = {
+        r["task"]: r["unit"]
+        for r in db.rows("select task,unit from response_units where attempt=?", aid)
+    }
+    occupied = {
+        b["id"]: t["id"]
+        for t in pipeline.active(db, call["chapter"])
+        for b in pipeline.latest(db, t)
+    }
+    for u in db.rows(
+        """select u.raw,u.task from ai_units u join tasks t on t.id=u.task where t.chapter=?
+        and u.base=t.version and u.state='Candidate'""",
+        call["chapter"],
+    ):
+        occupied.update({b["id"]: u["task"] for b in json.loads(u["raw"])["blocks"]})
     missing = []
     for s in sections:
         key = s["key"]
         if key not in valid:
             missing.append(key)
             continue
+        path, section = valid[key]
+        issues = academic.check_links(s, section, p["language"], p["mode"], path)
+        for j, b in enumerate(section["blocks"]):
+            if occupied.get(b["id"], key) != key:
+                issues.append(
+                    f"{path}.blocks[{j}].id: {b['id']} already belongs to another section."
+                )
+        if issues:
+            errors.extend(issues)
+            missing.append(key)
+            continue
         # Never let a bad section invalidate its siblings.
         db.execute("savepoint candidate")
         try:
             data = {
-                **valid[key],
+                **section,
                 "taskId": key,
                 "chapterId": call["chapter"],
                 "language": p["language"],
                 "sourceRevision": max(r["revision"] for r in s["rows"]),
                 "promptVersion": p["version"],
             }
-            mapped = {
-                i
-                for block in data["blocks"]
-                if block["origin"] == "source"
-                for i in block["sourceIds"]
-            }
-            expected = {r["sourceId"] for r in s["rows"]}
-            if p["mode"] != "Academic Verification":
-                require(mapped == expected, "Missing sources")
+            if key in saved:
+                ai_queue.validate(db, db.get("ai_units", saved[key]), dump(data))
+                continue
+            require(
+                not db.rows(
+                    "select id from ai_units where task=? and mode=? and base=? and state='Candidate'",
+                    key,
+                    p["mode"],
+                    s["base"],
+                ),
+                "blocks: another candidate awaits review.",
+            )
             data["findings"].extend(academic.audit(s["data"], data["blocks"]))
             uid = db.add(
                 "ai_units",
@@ -292,14 +341,28 @@ def adopt(db, call, sections, text):
                 provider="ChatGPT",
             )
             ai_queue.receive(db, db.get("ai_units", uid), dump(data))
-        except (ValueError, TypeError, KeyError):
+            db.add("response_units", attempt=aid, task=key, unit=uid)
+        except (ValueError, TypeError, KeyError) as exc:
+            errors.append(f"{path}.{exc}")
             db.execute("rollback to candidate")
             missing.append(key)
         finally:
             db.execute("release candidate")
+    responses.record(
+        db,
+        aid,
+        operation,
+        errors,
+        {"sections": rows} if operation == "Recover" else None,
+    )
     if missing:
         if len(missing) == len(sections):
-            return "Incomplete", "No complete valid sections. Check schema and sources."
+            return (
+                "Incomplete",
+                "No complete valid sections. See Generated Content for field errors.",
+            )
+        if operation != "Validate":
+            return "Partial", f"Review recovered sections. Missing {missing}."
         remaining = [s for s in sections if s["key"] in missing]
         prefs = json.loads(call["prefs"])
         new = [
@@ -314,7 +377,62 @@ def adopt(db, call, sections, text):
             "Partial",
             f"Valid candidates retained. Preview remaining sections {missing}.",
         )
+    if errors:
+        return "Partial", "Review additional response errors in Generated Content."
     return "Completed", "Review candidates below."
+
+
+def local_check(db, aid, repair):
+    attempt = db.get("plan_attempts", aid)
+    call = db.get("plan_calls", attempt["call_id"])
+    response = db.get("responses", aid)
+    require(
+        not active(db) and call["kind"] == "Lesson", "Finish current generation first."
+    )
+    raw = responses.body(db, aid)
+    require(raw, "No retained response.")
+    require(
+        response["verified"]
+        or response["terminal"]
+        in (
+            None,
+            "response.incomplete",
+            "response.output_text.delta",
+            "response.output_text.done",
+            "response.content_part.done",
+            "response.output_item.done",
+        ),
+        "Unverified provider completion or protocol error. Inspect raw output.",
+    )
+    operation = "Recover" if repair else "Revalidate"
+    db.execute("savepoint offline")
+    try:
+        state, detail = adopt(db, call, sections_for(db, call), raw, aid, operation)
+    except (ValueError, RecursionError) as exc:
+        db.execute("rollback to offline")
+        responses.record(db, aid, operation, [f"$: {exc}"])
+    else:
+        if not repair:
+            errors = json.loads(
+                db.one(
+                    "select errors from response_checks where attempt=? order by id desc limit 1",
+                    aid,
+                )["errors"]
+            )
+            db.execute("rollback to offline")
+            responses.record(db, aid, operation, errors)
+        elif (
+            call["state"] != "Ambiguous"
+            and state in ("Completed", "Partial")
+            and aid
+            == db.one(
+                "select max(id) n from plan_attempts where call_id=?", call["id"]
+            )["n"]
+        ):
+            db.update_row("plan_calls", call["id"], state=state, detail=detail)
+    finally:
+        db.execute("release offline")
+    return f"/results?call={call['id']}&attempt={aid}"
 
 
 class Sessions:
@@ -495,9 +613,7 @@ class Sessions:
                     )
                 )
             elif state == "Running":
-                b_blockers.append(
-                    _blocker("running", "Batch is currently generating.")
-                )
+                b_blockers.append(_blocker("running", "Batch is currently generating."))
             elif state == "Queued":
                 b_blockers.append(
                     _blocker("queued", "Batch is queued in the active session.")
@@ -521,9 +637,7 @@ class Sessions:
                     )
                 )
             elif state not in READY:
-                b_blockers.append(
-                    _blocker("not_ready", f"Batch is in state {state}.")
-                )
+                b_blockers.append(_blocker("not_ready", f"Batch is in state {state}."))
 
             if state in READY:
                 if row["account"] != ref:
@@ -593,14 +707,25 @@ class Sessions:
                         msg = str(exc)
                         is_stale = any(
                             w in msg.lower()
-                            for w in ("evidence", "stale", "rebuild", "revision", "corrupt", "source")
+                            for w in (
+                                "evidence",
+                                "stale",
+                                "rebuild",
+                                "revision",
+                                "corrupt",
+                                "source",
+                            )
                         )
                         b_blockers.append(
                             _blocker(
                                 "stale_evidence",
                                 msg,
-                                "Review stale evidence" if "exception" in msg.lower() else "Preview batches again",
-                                href="/attention" if "exception" in msg.lower() else "#batch-preview",
+                                "Review stale evidence"
+                                if "exception" in msg.lower()
+                                else "Preview batches again",
+                                href="/attention"
+                                if "exception" in msg.lower()
+                                else "#batch-preview",
                             )
                             if is_stale
                             else _blocker(
@@ -644,7 +769,9 @@ class Sessions:
 
             batch_eligible = bool(not b_blockers and not crit_n)
             effective_blockers = b_blockers + [
-                b for b in panel_blockers if b["code"] not in {x["code"] for x in b_blockers}
+                b
+                for b in panel_blockers
+                if b["code"] not in {x["code"] for x in b_blockers}
             ]
             can_send = bool(batch_eligible and not panel_blockers)
             calls.append(
@@ -888,6 +1015,7 @@ class Sessions:
                 key = call["id"]
                 db.update_row("plan_calls", key, state="Running")
                 aid = db.add("plan_attempts", call_id=key, state="Running")
+                db.add("responses", id=aid, state="Receiving")
             start = time.monotonic()
             usage = {}
             submitted = False
@@ -898,7 +1026,7 @@ class Sessions:
                 images = {}
                 if not smoke:
                     with self.store.transaction() as db:
-                        sections_for(db, call)
+                        sections = sections_for(db, call)
                         for name, d in p["images"].items():
                             raw = lesson.asset(db, d, cfg["images"] == "efficient")
                             require(
@@ -920,22 +1048,45 @@ class Sessions:
                     "prompt": chatgpt.SMOKE if smoke else p["prompt"],
                     "schema": chatgpt.SMOKE_SCHEMA
                     if smoke
-                    else academic.SCHEMA
+                    else academic.request_schema(sections, p["language"])
                     if cfg["format"] == "native"
                     else None,
                 }
+                opts["capture"] = lambda raw, aid=aid: responses.capture(
+                    self.store, aid, raw
+                )
                 submitted = True
                 text, usage = self.provider.submit(call["account"], opts, stop)
                 submitted = False
                 with self.store.transaction(True) as db:
+                    db.update_row(
+                        "responses",
+                        aid,
+                        state="Received",
+                        raw=text,
+                        terminal="response.completed",
+                        verified=1,
+                    )
+                    db.update_row(
+                        "plan_attempts",
+                        aid,
+                        usage=dump(usage),
+                        duration=round(time.monotonic() - start, 2),
+                    )
+                with self.store.transaction(True) as db:
+                    db.update_row("responses", aid, state="Parsing")
+                with self.store.transaction(True) as db:
                     if smoke:
+                        db.update_row("responses", aid, state="Received")
                         require(
                             json.loads(text) == {"answer": 5},
                             "Unexpected smoke result.",
                         )
                         state, detail = "Completed", "2 plus 3 verified."
                     else:
-                        state, detail = adopt(db, call, sections_for(db, call), text)
+                        state, detail = adopt(
+                            db, call, sections_for(db, call), text, aid
+                        )
             except chatgpt.Issue as exc:
                 state, detail, usage = exc.state, str(exc), exc.usage
             except ValueError:
@@ -950,6 +1101,13 @@ class Sessions:
                 )
             with self.store.transaction(True) as db:
                 db.update_row("plan_calls", key, state=state, detail=detail)
+                if state != "Completed" and db.get("responses", aid)["state"] in (
+                    "Receiving",
+                    "Received",
+                    "Parsing",
+                ):
+                    responses.interrupted(db, aid, detail)
+                    usage = usage or json.loads(db.get("plan_attempts", aid)["usage"])
                 db.update_row(
                     "plan_attempts",
                     aid,
