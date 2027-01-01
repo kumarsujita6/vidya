@@ -1,8 +1,9 @@
 import json
 import threading
 import time
-from uuid import uuid4
 from dataclasses import dataclass
+from uuid import uuid4
+
 from ..database import require
 from . import state
 from .models import Plan
@@ -134,6 +135,7 @@ class Worker:
         from .backups import daily
 
         last = 0
+        warned = 0
         while not self.shutdown.is_set():
             try:
                 if self.now() - last > 3600:
@@ -141,12 +143,14 @@ class Worker:
                     daily(self.store, last)
                 if self.tick():
                     continue
-            except Exception:
+            except Exception:  # noqa: BLE001 - keep the scheduler alive without disclosing input
                 import logging
 
-                logging.getLogger("studio").warning(
-                    "Production checkpoint unavailable. Check disk and database."
-                )
+                if self.now() - warned >= 300:
+                    logging.getLogger("studio").warning(
+                        "Production checkpoint unavailable. Check disk and database."
+                    )
+                    warned = self.now()
             self.signal.wait(3)
             self.signal.clear()
 
@@ -228,7 +232,7 @@ class Worker:
             )
         except ValueError as e:
             step = Step(w["stage"], str(e)[:240], "Blocked")
-        except Exception:
+        except Exception:  # noqa: BLE001 - isolate a failed chapter and redact the cause
             step = Step(
                 w["stage"],
                 "Step interrupted. Check evidence and recovery history.",

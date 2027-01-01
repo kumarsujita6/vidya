@@ -1,4 +1,3 @@
-import json
 from .. import ai_queue, plan_queue, profiles
 from ..database import require
 from . import (
@@ -15,7 +14,7 @@ from .worker import Step
 
 
 def execute(worker, w, plan):
-    from . import quality, publication
+    from . import publication, quality
 
     store = worker.store
     cid = w["chapter"]

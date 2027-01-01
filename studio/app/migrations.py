@@ -237,6 +237,8 @@ def backup_sqlite(db_path: Path, reason: str = "manual") -> Path:
     try:
         with dst:
             src.backup(dst)
+            if dst.execute("pragma foreign_key_check").fetchone():
+                raise RuntimeError("Backup foreign key check failed")
             if dst.execute("pragma integrity_check").fetchone()[0] != "ok":
                 raise RuntimeError("Backup integrity check failed")
     finally:

@@ -1,7 +1,8 @@
 import json
-from .. import pipeline, plan_queue, eligibility, chatgpt, compile_lesson, planner
-from ..database import require, dump
-from . import sources, preparation, state
+
+from .. import chatgpt, compile_lesson, eligibility, pipeline, plan_queue, planner
+from ..database import dump, require
+from . import preparation, sources, state
 from .models import digest
 
 
@@ -39,7 +40,7 @@ def existing(db, cid, plan):
 
 def packets(db, cid, plan, ref):
     cfg = plan.settings()
-    tasks, candidates, parts = existing(db, cid, plan)
+    tasks, _candidates, parts = existing(db, cid, plan)
     if plan.task == "Translate":
         require(
             tasks and all(t["version"] and t["academic"] for t in tasks),
@@ -99,11 +100,11 @@ def summary(db, c, plan, ref):
     cat = sources.catalogue_row(db, cid)
     r = eligibility.compute_chapter_readiness(db, cid, False)
     tasks, candidates, parts = existing(db, cid, plan)
-    counts = dict(
-        reused=sum(bool(t["version"] or t["id"] in candidates) for t in tasks),
-        partial=len(parts),
-        missing_ids=sum(len(json.loads(p["missing"])) for p in parts),
-    )
+    counts = {
+        "reused": sum(bool(t["version"] or t["id"] in candidates) for t in tasks),
+        "partial": len(parts),
+        "missing_ids": sum(len(json.loads(p["missing"])) for p in parts),
+    }
     estimates = []
     issue = ""
     if not docs and not cat:
@@ -116,14 +117,14 @@ def summary(db, c, plan, ref):
             planned, problems = packets(db, cid, plan, ref)
             issue = " ".join(problems)
             estimates = [
-                dict(
-                    input=p["estimated"],
-                    output=p["depth"],
-                    images=len(p["images"]),
-                    keys=p["keys"],
-                    continuation=bool(p.get("parent")),
-                    fingerprint=p["fingerprint"],
-                )
+                {
+                    "input": p["estimated"],
+                    "output": p["depth"],
+                    "images": len(p["images"]),
+                    "keys": p["keys"],
+                    "continuation": bool(p.get("parent")),
+                    "fingerprint": p["fingerprint"],
+                }
                 for p in planned
             ]
         except ValueError as e:
@@ -154,6 +155,10 @@ def summary(db, c, plan, ref):
         processed=r["pages_processed"],
         provisional=not tasks or not docs,
         source=evidence(db, cid) if tasks else "",
+        ranges=db.rows(
+            "select doc,num from pages where chapter=? order by doc,num", cid
+        ),
+        task_scope=[t["id"] for t in tasks],
         estimates=estimates,
         issue=issue,
         **counts,
@@ -195,14 +200,14 @@ def create(db, plan, ref, now):
             rows.append(row)
     require(rows, "No matching chapter work. Check the scope.")
     cfg = plan.settings()
-    config = dict(
-        plan=plan.model_dump(mode="json"),
-        account=ref,
-        provider=chatgpt.PROVIDER,
-        settings=cfg,
-        compiler=compile_lesson.VERSION,
-        brief=digest(planner.template(db, planner.brief_name(cfg))),
-    )
+    config = {
+        "plan": plan.model_dump(mode="json"),
+        "account": ref,
+        "provider": chatgpt.PROVIDER,
+        "settings": cfg,
+        "compiler": compile_lesson.VERSION,
+        "brief": digest(planner.template(db, planner.brief_name(cfg))),
+    }
     fp = digest([config, rows])
     match = db.rows(
         "select id from production_jobs where fingerprint=? and state not in ('Cancelled','Completed','Attention')",

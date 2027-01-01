@@ -109,3 +109,8 @@ Local commit label `Studio 0.5 T - Prepare Android chapter files and private man
 Updated factory/routes.py and factory.html. Timestamped grouped activity, filter and download of state counters and actions only. No native notification service.
 
 Local commit label `Studio 0.5 U - Group in-app notifications and provide sanitised diagnostics`. Next V.
+
+### V · Recheck evidence and budgets at dispatch and bound operational warnings
+Hardened factory, migration backup FK checks, reconciliation and UI. Connected notification rendering missed by U template edit. Ruff clean. Initial disposable mock smoke: two teaching sections applied, no approvals. Session records isolated from diagnostics.
+
+Local commit label `Studio 0.5 V - Recheck evidence and budgets at dispatch and bound operational warnings`. Next W.

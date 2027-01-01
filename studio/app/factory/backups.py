@@ -1,17 +1,18 @@
-import json
 import hashlib
-import shutil
+import json
 import os
-import time
+import shutil
 import sqlite3
 import threading
+import time
 from contextlib import closing
 from pathlib import Path
 from uuid import uuid4
-from ..database import require, dump, Store
+
+from ..database import Store, dump, require
 from ..eligibility import set_pref
-from ..processing import preference
 from ..migrations import SCHEMA_VERSION
+from ..processing import preference
 from .scheduler import local
 
 lock = threading.Lock()
@@ -219,11 +220,11 @@ def daily(store, now):
 
 def overview(store, db):
     root = directory(store)
-    return dict(
-        location=root,
-        free=shutil.disk_usage(root).free // 1048576,
-        dbsize=store.path.stat().st_size // 1024,
-        backups=db.rows("select * from production_backups order by id desc"),
-        enabled=preference(db, "daily_backup", "0"),
-        keep=preference(db, "daily_keep", "0"),
-    )
+    return {
+        "location": root,
+        "free": shutil.disk_usage(root).free // 1048576,
+        "dbsize": store.path.stat().st_size // 1024,
+        "backups": db.rows("select * from production_backups order by id desc"),
+        "enabled": preference(db, "daily_backup", "0"),
+        "keep": preference(db, "daily_keep", "0"),
+    }

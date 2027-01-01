@@ -1,5 +1,6 @@
 import hashlib
 import json
+
 from .. import downloader, inventory
 from ..database import require
 from ..providers import SourceRegistry

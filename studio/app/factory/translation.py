@@ -1,7 +1,8 @@
-import re
 import json
-from ..database import require, dump
+import re
+
 from .. import pipeline
+from ..database import dump, require
 from .models import digest
 
 
@@ -9,9 +10,11 @@ def pair(db, cid, other):
     a, b = [db.get("chapters", k) for k in (cid, other)]
     require(a["book"] != b["book"], "Choose separate editions.")
     sections = [[t["id"] for t in pipeline.active(db, k)] for k in (cid, other)]
-    data = dict(
-        english=sections[0], odia=sections[1], status="Review unmatched sections"
-    )
+    data = {
+        "english": sections[0],
+        "odia": sections[1],
+        "status": "Review unmatched sections",
+    }
     db.execute(
         "insert or replace into production_pairs values(?,?,?)",
         (cid, other, dump(data)),
@@ -99,16 +102,16 @@ def alignment(db, cid):
             ):
                 issues.append("Source changed. Check retained translation.")
             rows.append(
-                dict(
-                    section=task["id"],
-                    block=block["id"],
-                    en=en,
-                    odia=odia,
-                    shared=block.get("shared"),
-                    version=task["version"],
-                    revision=digest(block["content"].get("en")),
-                    issues=issues,
-                    reviewed=task["translated"],
-                )
+                {
+                    "section": task["id"],
+                    "block": block["id"],
+                    "en": en,
+                    "odia": odia,
+                    "shared": block.get("shared"),
+                    "version": task["version"],
+                    "revision": digest(block["content"].get("en")),
+                    "issues": issues,
+                    "reviewed": task["translated"],
+                }
             )
     return rows

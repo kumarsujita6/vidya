@@ -40,7 +40,7 @@
 {{metrics({'Local requests used':used.requests,'Job remaining':cap-used.requests,'Daily remaining':[plan.budget.daily-used.daily,0]|max,'Session remaining':[plan.budget.session-used.session,0]|max,'Completed requests':history|selectattr('state','equalto','Completed')|list|length})}}
 <div class="bar">{% if j.state in ['Queued','Running','Scheduled'] %}{{command('pause','Pause')}}{% elif j.state in ['Paused','Authentication','Quota','Network','Provider'] %}{{command('resume','Resume')}}{% endif %}
 {% if j.state not in ['Cancelled','Completed','Cancelling'] %}{{command('cancel','Cancel')}}{{command('revoke','Revoke authorisation')}}{% endif %}
-<a href="/results">Generated Content</a><a href="/ai">AI Workspace</a></div>
+{% if cap>1 and j.state not in ['Cancelled','Completed','Cancelling'] %}<form class="bar" data-factory="reduce">{{hidden('job',job)}}<label>Lower job cap<input name="cap" type="number" min="1" max="{{cap-1}}" required></label><button class="light">Reduce budget</button></form>{% endif %}<a href="/results">Generated Content</a><a href="/ai">AI Workspace</a></div>
 </section>
 {% if tab in ['dashboard','chapters'] %}
 <section><h2>Chapter progress</h2><div class="f-scroll"><table><thead><tr><th>Chapter</th><th>Acquisition</th><th>Preparation</th><th>Generation</th><th>Coverage</th><th>Translation</th><th>Review</th><th>Status and actions</th></tr></thead><tbody>
@@ -56,7 +56,8 @@
 {% if tab=='usage' or (job and history) %}<section><h2>Request usage</h2><p>Provider-reported totals include cached input and reasoning where applicable. Local estimates do not measure your subscription.</p>
 <div class="f-scroll"><table><thead><tr>{% for label in ['Day','Book and chapter','Provider / model','Task','State','Estimated input','Input','Cached','Output','Reasoning','Total','Seconds'] %}<th>{{label}}</th>{% endfor %}</tr></thead><tbody>
 {% for h in history %}{% set u=loads(h.usage or '{}') %}<tr><td>{{h.day}}</td><td><a href="/factory/jobs/{{h.job}}">{{h.title}} · {{h.en or h.odia}}</a></td><td>Direct ChatGPT · {{h.model}}</td><td>{{h.kind}} · {{h.language}}</td><td>{{h.state}}</td><td>{{h.estimate}}</td>{% for key in ['input','cached','output','reasoning','total'] %}<td>{{u.get(key,'—')}}</td>{% endfor %}<td>{{h.duration if h.duration!=none else '—'}}</td></tr>{% else %}<tr><td colspan="12">No provider requests recorded.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
-{% if tab in ['dashboard','history'] %}<section><h2>Recent activity · IST</h2>
+{% if tab in ['dashboard','history'] %}<section><h2>Notifications</h2><div aria-live="polite">{% for e in notices %}<div class="f-line"><a href="/factory/jobs/{{e.job}}">{{e.state}}</a> {{e.reason}} {{'× '~e.n if e.n>1}} <small>{{localtime(e.stamp)}} IST</small></div>{% else %}No recent production alerts.{% endfor %}</div>
+<h2>Recent activity · IST</h2><a href="/factory/diagnostics.json">Download sanitised diagnostics</a>
 {% if tab=='history' %}<form class="bar" method="get">{{pick('filter','Action',['','worker','request','recovery','preview','start','pause','resume','retry','cancel','revoke'],params.filter)}}<button>Filter</button></form>{% endif %}
 {% for e in events[:100 if tab=='history' else 8] %}<div class="f-line"><small>{{localtime(e.created)}}</small><a href="/factory/jobs/{{e.job}}">{{e.name}} {{e.en or e.odia or ''}}</a><b>{{e.state}}</b>{{e.reason}}</div>{% else %}Production history will appear here.{% endfor %}</section>{% endif %}
 </div>{% endif %}</div>

@@ -1,5 +1,6 @@
 import json
-from ..database import require, dump
+
+from ..database import dump, require
 from . import state
 
 

@@ -1,4 +1,5 @@
 import json
+
 from ..database import require
 
 WAIT = {"Paused", "Authentication", "Quota", "Provider", "Network", "Attention"}

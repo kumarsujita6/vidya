@@ -1155,6 +1155,7 @@ class Sessions:
                     state="Paused",
                     detail="Reviewed by owner. Requires new consent.",
                 )
+                db.execute("update production_attempts set state='Reconciled' where request=? and state='Ambiguous'", (call["id"],))
             elif op == "plan_welcome":
                 self.auth.vault.welcomed = True
                 self.auth.vault.save()

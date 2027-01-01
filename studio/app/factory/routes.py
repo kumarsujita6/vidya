@@ -2,23 +2,25 @@ import json
 import sqlite3
 from contextlib import asynccontextmanager
 from urllib.parse import urlencode
+
 from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse, Response
-from starlette.concurrency import run_in_threadpool
 from pydantic import ValidationError
-from .. import chatgpt, profiles, batching, plan_queue
+from starlette.concurrency import run_in_threadpool
+
+from .. import batching, chatgpt, plan_queue, profiles
 from ..database import require
 from . import (
-    planning,
     authorisation,
-    library,
-    translation,
-    sources,
     budgets,
+    library,
+    planning,
     quality,
     scheduler,
+    sources,
+    translation,
 )
-from .models import Plan, PRESETS
+from .models import PRESETS, Plan
 from .worker import Worker, config, recover
 
 
@@ -61,17 +63,17 @@ def details(db, worker, job):
     )
     g = grants[0] if grants else {}
     reports = [w["outcome"] for w in work if "metrics" in w["outcome"]]
-    return dict(
-        j=j,
-        plan=plan,
-        work=work,
-        grant=g,
-        used=budgets.usage(db, job, worker.owner, worker.now(), plan.schedule.zone),
-        estimates=estimates,
-        aggregate=quality.aggregate(reports),
-        done=sum(w["state"] == "Done" for w in work),
-        cap=g.get("cap", plan.budget.requests),
-    )
+    return {
+        "j": j,
+        "plan": plan,
+        "work": work,
+        "grant": g,
+        "used": budgets.usage(db, job, worker.owner, worker.now(), plan.schedule.zone),
+        "estimates": estimates,
+        "aggregate": quality.aggregate(reports),
+        "done": sum(w["state"] == "Done" for w in work),
+        "cap": g.get("cap", plan.budget.requests),
+    }
 
 
 def install(app, sessions, templates, context):
@@ -120,6 +122,9 @@ def install(app, sessions, templates, context):
     @app.post("/factory/action/{op}")
     def action(op: str, data: dict):
         try:
+            require(
+                len(json.dumps(data)) < 100000, "Shorten the production configuration."
+            )
             job = int(data.get("job", 0))
             url = "/factory/jobs/" + str(job)
             if op in ("backup", "retention"):

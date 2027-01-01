@@ -1,5 +1,6 @@
 import json
 from uuid import uuid4
+
 from .. import plan_queue
 from ..database import require
 from . import state
@@ -18,6 +19,14 @@ def queue(db, w, ref, cfg, packet):
         require(
             not set(json.loads(r["packet"])["keys"]).intersection(packet["keys"]),
             "Reconcile the interrupted request in AI Workspace first.",
+        )
+    if db.rows(
+        "select id from plan_calls where fingerprint=? and state='Failed' and detail like 'ChatGPT HTTP 401 %'",
+        packet["fingerprint"],
+    ):
+        db.execute(
+            "update plan_calls set state='Paused' where fingerprint=?",
+            (packet["fingerprint"],),
         )
     key = plan_queue.save_plan(db, w["chapter"], ref, cfg, packet)
     call = db.get("plan_calls", key)
@@ -47,7 +56,16 @@ def run(worker, w, plan, key, batch, execution):
     def boundary(aid, call):
         with store.transaction(True) as db:
             now = worker.now()
-            guard(db, worker, w, plan, now)
+            grant = guard(db, worker, w, plan, now)
+            from .budgets import usage
+
+            counts = usage(db, w["job"], worker.owner, now, plan.schedule.zone)
+            require(
+                counts["requests"] <= grant["cap"]
+                and counts["daily"] <= plan.budget.daily,
+                "Budget reduced before dispatch.",
+            )
+            plan_queue.sections_for(db, call)
             require(
                 not worker.stop.is_set()
                 and not worker.shutdown.is_set()

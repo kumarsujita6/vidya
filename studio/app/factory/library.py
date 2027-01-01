@@ -1,5 +1,5 @@
-from . import quality, translation, sources
 from .. import pipeline
+from . import quality, sources, translation
 
 
 def library(db, filters):
@@ -75,31 +75,31 @@ def library(db, filters):
             )
         if items:
             groups.append(
-                dict(
-                    book=book,
-                    chapters=items,
-                    counts={
+                {
+                    "book": book,
+                    "chapters": items,
+                    "counts": {
                         k: sum(i["flags"][k] for i in items) for k in items[0]["flags"]
                     },
-                    updated=max(
+                    "updated": max(
                         (v["created"] for i in items for v in i["versions"]),
                         default=None,
                     ),
-                )
+                }
             )
     return groups
 
 
 def reading(db, cid):
     c = db.get("chapters", cid)
-    return dict(
-        current=c,
-        alignment=translation.alignment(db, cid),
-        lesson=pipeline.report(db, cid),
-        report=quality.chapter(db, cid),
-        siblings=db.rows(
+    return {
+        "current": c,
+        "alignment": translation.alignment(db, cid),
+        "lesson": pipeline.report(db, cid),
+        "report": quality.chapter(db, cid),
+        "siblings": db.rows(
             "select * from chapters where book=? order by number,id", c["book"]
         ),
-        pairs=db.rows("select * from production_pairs where chapter=?", cid),
-        terms=translation.glossary(db, cid),
-    )
+        "pairs": db.rows("select * from production_pairs where chapter=?", cid),
+        "terms": translation.glossary(db, cid),
+    }

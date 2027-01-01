@@ -1,7 +1,8 @@
 import json
-from .. import chatgpt, plan_queue, planner, compile_lesson
+
+from .. import chatgpt, compile_lesson, plan_queue, planner
 from ..database import require
-from . import state, scheduler, planning, preparation, sources
+from . import planning, preparation, scheduler, sources, state
 from .models import digest
 from .worker import config
 
@@ -75,6 +76,17 @@ def guard(db, worker, w, plan, now):
         snap["docs"] and snap["docs"] == sources.documents(db, cid),
         "New PDF acquired. Preview verified evidence before transmission.",
     )
+    require(
+        snap["ranges"]
+        == db.rows("select doc,num from pages where chapter=? order by doc,num", cid),
+        "Page range changed. Re-plan.",
+    )
+    if snap["task_scope"]:
+        tasks, _, _ = planning.existing(db, cid, plan)
+        require(
+            [t["id"] for t in tasks] == snap["task_scope"],
+            "Section scope changed. Re-plan.",
+        )
     source = snap["source"] or json.loads(
         db.get("production_work", w["id"])["result"]
     ).get("source")

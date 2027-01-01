@@ -1,6 +1,6 @@
 from ..database import dump, require
-from .sources import documents
 from .models import digest
+from .sources import documents
 
 
 def signature(db, cid):
@@ -17,14 +17,14 @@ def signature(db, cid):
         "select t.rows_json from tables_structured t join pages p on t.page=p.id where p.chapter=? order by p.relative,t.id",
         cid,
     )
-    return dict(
-        title=(c["en"], c["odia"]),
-        pdf=[d["digest"] for d in documents(db, cid)],
-        tokens=[(r["kind"], r["body"].split()) for r in items],
-        text=digest(items),
-        figs=figs,
-        tables=tables,
-    )
+    return {
+        "title": (c["en"], c["odia"]),
+        "pdf": [d["digest"] for d in documents(db, cid)],
+        "tokens": [(r["kind"], r["body"].split()) for r in items],
+        "text": digest(items),
+        "figs": figs,
+        "tables": tables,
+    }
 
 
 def classify(a, b):

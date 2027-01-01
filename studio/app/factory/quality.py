@@ -1,4 +1,5 @@
 from collections import Counter
+
 from .. import pipeline, quality
 from .sources import documents
 
@@ -9,11 +10,11 @@ def chapter(db, cid):
     tasks = pipeline.active(db, cid)
     ready = r["readiness"]
     notes = [
-        dict(
-            blocks=[dict(b, category="Core lesson") for b in r["blocks"]],
-            status="Applied",
-            outstanding=[],
-        )
+        {
+            "blocks": [dict(b, category="Core lesson") for b in r["blocks"]],
+            "status": "Applied",
+            "outstanding": [],
+        }
     ]
     signals = quality.report(db, cid, notes, db.get("books", c["book"])["grade"])
     metrics = signals["metrics"]
@@ -84,13 +85,13 @@ def chapter(db, cid):
         if r["blocks"] or parts
         else "Ready for draft"
     )
-    return dict(
-        status=status,
-        complete=complete,
-        metrics=metrics,
-        issues=signals["issues"],
-        exceptions=open_issues,
-    )
+    return {
+        "status": status,
+        "complete": complete,
+        "metrics": metrics,
+        "issues": signals["issues"],
+        "exceptions": open_issues,
+    }
 
 
 def aggregate(reports):
