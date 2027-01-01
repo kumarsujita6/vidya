@@ -101,6 +101,16 @@ def install(app, sessions, templates, context):
         try:
             job = int(data.get("job", 0))
             url = "/factory/jobs/" + str(job)
+            if op in ("backup", "retention"):
+                from . import backups
+
+                if op == "backup":
+                    backups.create(store, data["kind"], worker.now())
+                else:
+                    backups.configure(
+                        store, int(data["keep"]), data.get("enabled") is True
+                    )
+                return {"url": "/factory/storage"}
             if op == "start":
                 with store.transaction() as db:
                     j = db.get("production_jobs", job)
@@ -109,7 +119,9 @@ def install(app, sessions, templates, context):
                         "Confirm the plan first.",
                     )
                 if config(j).external and config(j).budget.requests > 1:
-                    store.backup("before-production")
+                    from .backups import create
+
+                    create(store, "Before production", worker.now())
             with store.transaction(True) as db:
                 if op == "preview":
                     plan = Plan.model_validate(data)

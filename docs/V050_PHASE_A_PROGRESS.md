@@ -89,3 +89,8 @@ Local commit label `Studio 0.5 P - Project the academic library from source and 
 Integrated main.py, factory/routes.py, Jinja templates, factory.js and CSS. Node syntax and TestClient dashboard, wizard, private copy preview, job, issues, history, usage, library and reading passed. Browser checks pending Y. Storage connection follows R.
 
 Local commit label `Studio 0.5 Q - Open the factory and library in the Studio interface`. Next R.
+
+### R · Verify private snapshots and restore into isolated directories
+Added factory/backups.py, storage UI, routes and restore.py. Daily retention affects only configured managed daily database copies. Restores require an idle OS lock, confirmation and new target. No in-place restore.
+
+Local commit label `Studio 0.5 R - Verify private snapshots and restore into isolated directories`. Next S.

@@ -1,0 +1,7 @@
+﻿<section><h2>Private backups</h2><p>Database {{dbsize}} KiB · {{free}} MiB free · {{location}}</p>
+{% if free<1024 %}<strong>Low disk space. Choose a private backup disk before continuing.</strong>{% endif %}
+<p>Database copies include drafts and response history. Workspace copies also include source PDFs, evidence images, recovery files and exports. Neither includes the sign-in vault.</p>
+<form class="bar" data-factory="backup">{{pick('kind','Include',['Database','Workspace'])}}<button>Back up now</button></form>
+<form class="bar" data-factory="retention"><label><input type="checkbox" name="enabled" {{'checked' if enabled=='1'}}> Daily database copy while Studio is open</label><label>Keep daily copies (0 keeps all)<input name="keep" type="number" min="0" max="365" value="{{keep}}"></label><button>Save retention</button></form>
+<p>Close Studio before restoring. Use restore.py with the backup number to preview and verify checksums first. Restore always creates a separate workspace.</p>
+{% for b in backups %}<div class="f-line"><strong>#{{b.id}} · {{b.kind}}</strong>{{localtime(b.created)}} IST · {{b.bytes}} bytes · Verified when created · {{b.name}}</div>{% endfor %}</section>
