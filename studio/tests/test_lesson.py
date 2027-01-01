@@ -42,3 +42,52 @@ def test_visual(tmp_path):
         assert len(lesson.asset(db, d, True)) < len(lesson.asset(db, d))
         with pytest.raises(ValueError):
             lesson.asset(db, {**d, "bytes": 2})
+
+
+def test_batching(tmp_path):
+    from app import batching as b
+
+    with Store(tmp_path).transaction() as db:
+        prefs = b.settings(db)
+
+        def sample(n, kind, text):
+            return {
+                "key": n,
+                "base": 0,
+                "checksum": "abc",
+                "assets": {},
+                "context": {"subject": "Science", "grade": 6},
+                "data": {"sources": [{"t": kind, "txt": text}]},
+                "rows": [
+                    {
+                        "page": 1,
+                        "sourceId": n,
+                        "type": kind,
+                        "order": n,
+                        "text": text,
+                        "revision": 1,
+                    }
+                ],
+            }
+
+        items = [
+            sample(1, "activity", "Measure"),
+            sample(2, "observation", "Heat"),
+            sample(3, "heading", "Electricity"),
+            sample(4, "paragraph", "current"),
+        ]
+        plans = b.plan(db, items, prefs, "account")
+        assert [p["keys"] for p in plans] == [[1, 2], [3, 4]]
+        for changed in ({"effort": "high"}, {"language": "or"}):
+            assert (
+                b.plan(db, items, {**prefs, **changed}, "account")[0]["fingerprint"]
+                != plans[0]["fingerprint"]
+            )
+        assert (
+            b.plan(db, items, prefs, "other")[0]["fingerprint"]
+            != plans[0]["fingerprint"]
+        )
+        assert b.plan(db, items, {**prefs, "output": 50}, "account")[0]["keys"] == [
+            1,
+            2,
+        ]

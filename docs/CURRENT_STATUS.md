@@ -1,3 +1,9 @@
+# Studio 0.4.3 · F
+
+Planner and fingerprint test passed. Read-only pilot preview maps 14 sections to 8 Balanced requests before recovery. Estimates only.
+
+Next · G · verify tile unions, backgrounds and extraction warnings locally
+
 # Studio 0.4.3 · E
 
 Checksum, source eligibility, compact prompt and image checks passed on two synthetic tests. Recheck canonical tiles in G.
