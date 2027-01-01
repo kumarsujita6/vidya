@@ -54,3 +54,8 @@ Local commit label `Studio 0.5 I - Journal factory dispatch through the direct r
 Added factory/budgets.py. Count retained reservations across restarts. Session is worker lifetime. Daily is Factory-wide, direct/manual sessions retain their existing controls. Provider allowance unavailable.
 
 Local commit label `Studio 0.5 J - Reserve and measure job session and daily requests`. Next K.
+
+### K · Enforce local windows retry hints and Windows power policy
+Added factory/scheduler.py. Windows Python lacks IANA data here, so Asia/Kolkata uses UTC+05:30. UTC supported, other zones require installed data. Only positive confirmed Retry-After seconds permit bounded resumption.
+
+Local commit label `Studio 0.5 K - Enforce local windows retry hints and Windows power policy`. Next L.
