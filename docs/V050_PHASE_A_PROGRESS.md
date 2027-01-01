@@ -39,3 +39,8 @@ Local commit label `Studio 0.5 F - Prepare missing pages through existing layout
 Added factory/planning.py and pure snapshot path in plan_queue.py. Each chapter advances independently. Incompatible and stale work requires review. Estimates exclude unknown evidence.
 
 Local commit label `Studio 0.5 G - Plan ordered chapter pipelines and reuse existing candidates`. Next H.
+
+### H · Lease one durable chapter step per turn
+Added factory/worker.py with claim, heartbeat, cooperative control, fair turns and expired lease recovery. Startup connection deferred to routes. Network work runs outside write transactions.
+
+Local commit label `Studio 0.5 H - Lease one durable chapter step per turn`. Next I.
