@@ -32,3 +32,11 @@ Studio is a separate local Python/FastAPI single-user workspace (`studio/app/`) 
 - `chat_auth.py` owns host identity, per-registration sessions, callback verification, protected storage and refresh. `chatgpt.py` owns the account catalogue, bounded HTTP stream and reported counters. Its only inference path is the OAuth plan route.
 - `compile_lesson.py` and `recovery.py` validate current source revisions and derive text suggestions and group crops without overwriting private evidence. `batching.py` estimates compatible groups. `academic.py` expands compact section responses for validation through `ai_queue.py`.
 - `plan_queue.py` shares the single teaching executor and human review workflow. SQLite v6 adds `plan_calls` for checksummed previews, selection and states and `plan_attempts` for private submission diagnostics. On restart queued calls pause and running calls require owner reconciliation. No token enters SQLite.
+
+## Studio 0.4.4
+
+`profiles.py` resolves operation, depth, subject, grade, resource, language and preferences into an immutable packet snapshot. `compile_lesson.py` hashes the instructions, subject module, concrete schema and settings. The batch fingerprint also covers evidence, section revisions, image digests, model, reasoning and account reference. `continuity.py` derives bounded projections without changing ownership.
+
+Schema 7 journals stream payloads, raw output, checks and candidate links. Schema 8 adds `lesson_parts`, keyed by attempt and task with an optional parent attempt. `partials.py` projects complete blocks independently of approval. `reader.py` and `quality.py` derive presentation and advisory metrics. Human application and Android conversion still go through the existing teaching validator, review and export path. Private figures, annotations and separate resources stay in Studio. All applied blocks remain in the v1 export regardless of the classroom filter.
+
+The supported launcher holds a file lock for the lifetime of the worker and checks the legacy ports. The single teaching executor serialises provider calls. Never point a second development server directly at a live workspace.

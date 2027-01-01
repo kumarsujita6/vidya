@@ -1,4 +1,8 @@
-# VIDYA Studio 0.4.3
+# VIDYA Studio 0.4.4
+
+[Teacher workflow](../docs/TEXTBOOK_MASTER.md) · [Chapter boundaries](../docs/CHAPTER_CONTINUITY.md) · [Recovery](../docs/GENERATION_RECOVERY.md) · [Verified limitations](../docs/V044_VERIFICATION_REPORT.md)
+
+Daily workflow · Select a book and chapter, choose Teach a lesson and Textbook Master, save direct settings, prepare, preview, inspect and explicitly authorise. Use Generated Content to teach, compare, search and continue. Review before applying and exporting. The OS workspace lock prevents two launchers running workers on different ports. Never remove the lock file while Studio runs.
 
 A single-user Windows workspace for acquiring authorized textbook PDFs, inspecting layout-aware source extractions, reconstructing paragraphs, and preparing versioned teaching chapters for Android. Studio runs locally on [127.0.0.1:8765](http://127.0.0.1:8765) and requires no AI account. The Android reader remains at **0.2.0**.
 
@@ -33,7 +37,7 @@ Start with one request per session. Check Needs Attention and **Preview batches 
 
 Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local planning, manual validation and export work without an account.
 
-1. Start with **Teacher Master**, English (`en`) and crops. Save setup. Use Prompt management to version instructions privately. The seven base prompts live under `studio/prompts/`. Input estimates use UTF-8 length and exclude visual token cost. Requested output length is advisory.
+1. Start with **Textbook Master** for new teaching. For the separate manual workflow select the teaching task, English (`en`) and crops. Save setup. Use Prompt management to version instructions privately. The base prompts live under `studio/prompts/`. Input estimates use UTF-8 length and exclude visual token cost. Requested output length is advisory.
 2. Check proposed first source IDs against the source sequence, especially activities spanning pages. Choose **Prepare reviewed sections**. Existing ranges can be reused. Archive overlapping tasks before changing boundaries.
 3. Select one section and **Preview packets locally**. Check the prompt, source IDs, previous context and every attachment. Full-page images expose other material on the page. Use crops where sufficient. Review unresolved visuals against the original.
 4. For manual work use **Copy prompt**, **Download evidence ZIP** and **Response schema**. Share only authorized evidence. Paste or upload the JSON and choose **Validate response**. For Codex select one packet, read the consent text and choose **Generate selected / resume** only if authorized to transmit that material to OpenAI and use allowance.
@@ -69,7 +73,7 @@ Open [AI Workspace](http://127.0.0.1:8765/ai) and select your chapter. Local pla
   - Cross-page activity/information box containers (`containers`), figure raster & vector region cropping (`page_images/figures/`), caption linking, separate figure rights & verification statuses, structured 2/3/5-column & multi-line cell table extraction (`tables_structured`), equation/superscript flagging + Studio-only LaTeX field (excluded from Android v1 JSON), and chapter boundary proposals (PDF outline + headings).
 - **Optional local OCR (`ocr.py`)**: detects local Tesseract (`eng`/`ori`) offline without installing system software; stores OCR output separately from original extraction.
 - **Improved PDF Inspector & Quality Dashboard**: collapsible sidebar, sticky toolbar, Fit W / Fit P / zoom, reading-order/figure/table/math overlays, keyboard navigation (`[`/`]` pages, `Alt+Up`/`Alt+Down` unresolved items), manual figure cropping, structured table editor, and separate Dashboard metrics across extraction, inventory, generation, academic review, translation review, and Android rendering readiness.
-- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 6`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
+- **Database safety**: consistent online SQLite backups (`workspace/database/backups/`) before versioned migrations (`PRAGMA user_version = 8`), plus manual backup in Settings and safe restart recovery for interrupted downloads/jobs.
 
 ## Original demonstration & synthetic test fixtures
 

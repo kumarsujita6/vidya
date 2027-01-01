@@ -1,3 +1,11 @@
+# Studio 0.4.4 - Textbook Master
+
+Branch `feature/vidya-textbook-master-v0.4.4` from af4eed9. Android remains 0.2.0. [Teacher guide](TEXTBOOK_MASTER.md), [recovery](GENERATION_RECOVERY.md), [checkpoint log](V044_PROGRESS.md) and [verification](V044_VERIFICATION_REPORT.md).
+
+- Studio now defaults to textbook-focused teaching. Local profile snapshots, subject rules, semantic planning, evidence overlays, a partial draft journal, a continuous reader and quality signals live under `studio/app`. The Windows launcher holds an OS workspace lock.
+- Private pilot recovered both partial sections. No approval, generation or account exchange. The old incomplete attempt without output remains unavailable. Schema 8 migration and preservation checked against the private backup.
+- Next action - Compare uncertain PDF margins and off-page text in Generated Content and PDF Inspector before deciding whether to authorise missing material. Re-preview old plans under the new profile. No unattended sends.
+
 # Studio 0.4.3.2 - Direct response recovery
 
 - The legacy incomplete attempt reached the completed collector and passed envelope parsing. The old code skipped invalid sections and rolled back candidate rows without retaining output or errors. Exact failing fields cannot be established. No original teaching blocks were recovered. No provider request, authentication flow or Android edit.

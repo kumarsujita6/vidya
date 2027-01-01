@@ -1,6 +1,7 @@
 # Task queue
 
-- Active - Codex - Studio 0.4.4 Textbook Master. See V044_PROGRESS.md.
+- Completed - Codex - Studio 0.4.4 Textbook Master. See V044_PROGRESS.md and V044_VERIFICATION_REPORT.md.
+- Proposed - Antigravity Helium - Synthetic layout QA for side labels, off-page bleed, multi-column diagrams and Odia shaping. No live teaching generation or private evidence transfer.
 
 - Completed - Codex - Studio 0.4.3.2 on `hotfix/vidya-studio-v0.4.3.2`. Direct response journal, offline repair and Generated Content. Legacy failed output unavailable. No resubmission.
 

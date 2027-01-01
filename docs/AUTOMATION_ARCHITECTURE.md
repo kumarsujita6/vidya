@@ -172,3 +172,9 @@ Implemented locally in Studio v0.4.2 (schema v5, no external AI calls):
 - Dedicated **Needs Attention** (`/attention`) queue covering all 13 exception categories with `Critical` / `Warning` / `Information` severities.
 - One-click **Prepare Chapter** and checkpointed resumable **Prepare Entire Book** (`book_jobs`) plus **Simple Mode** default teacher workflow.
 - Compact checksummed local evidence packages (`evidence_packages`) ready for the v0.4.3 direct ChatGPT (SIWC) provider milestone.
+
+## Implemented 0.4.4 boundaries
+
+This section supersedes earlier aspirational milestone rows. The release implements bounded classroom generation, not an unattended book pipeline. There is no Gemini or paid API fallback. The user saves the profile, prepares the chapter and explicitly selects calls. A second opt-in permits up to two targeted continuation attempts per section in that run, subject to the remaining local request budget. Only verified partial responses with identified gaps and unchanged evidence can enter that path. Review ambiguous submissions before retrying. No background sign-in, restart submission, automatic approval or automatic publication.
+
+The request journal is the recovery authority. Rebuild private section projections from the stored packet and response. Validate combined proposals against full evidence. Separate practice, revision, teacher resources and audits cannot replace a core draft. See [the recovery guide](GENERATION_RECOVERY.md).
