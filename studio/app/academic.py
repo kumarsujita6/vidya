@@ -48,6 +48,18 @@ def request_schema(sections, language):
         block["visualRefs"]["items"]["enum"] = names
     else:
         block["visualRefs"]["maxItems"] = 0
+
+    # Titles are annotations, never validation constraints.
+    def compact(node):
+        if isinstance(node, dict):
+            node.pop("title", None)
+            for child in node.values():
+                compact(child)
+        elif isinstance(node, list):
+            for child in node:
+                compact(child)
+
+    compact(schema)
     return schema
 
 

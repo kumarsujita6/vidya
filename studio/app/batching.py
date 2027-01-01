@@ -38,6 +38,16 @@ def configure(db, f):
     )
     if "profile" in f:
         profiles.save(db, f)
+        if "task_mode" in f:
+            require(
+                f["task_mode"] in planner.MODES
+                and f["language"] in ("en", "or", "both"),
+                "Check task or language.",
+            )
+            db.executemany(
+                "insert or replace into preferences values(?,?)",
+                [("mode", f["task_mode"]), ("language", f["language"])],
+            )
     db.executemany(
         "insert or replace into preferences values(?,?)",
         [("direct_" + k, f[k]) for k in DEFAULTS],

@@ -325,6 +325,10 @@ if ($('#planSend') && $('#planControlPanel')) {
       const inp = form.querySelector(`input[name="${key}"]`);
       if (inp) fd.set(key, inp.value);
     }
+    if (form.elements.allow_continue?.checked) {
+      fd.set('allow_continue','on');
+      fd.set('continuations',form.elements.continuations.value);
+    }
     if (consent && consent.checked) fd.set('consent', 'on');
     for (const [id, fp] of selectedEntries) fd.set('run_' + id, fp);
     return fd;
