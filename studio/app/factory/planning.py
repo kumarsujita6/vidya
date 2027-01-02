@@ -184,6 +184,14 @@ def summary(db, c, plan, ref):
 
 def create(db, plan, ref, now):
     rows = []
+    if plan.chapters:
+        selected = set(plan.chapters)
+        valid = {
+            row["id"]
+            for book in set(plan.books)
+            for row in db.rows("select id from chapters where book=?", book)
+        }
+        require(selected <= valid, "A selected chapter no longer belongs to these books. Check your selection.")
     for book in sorted(set(plan.books)):
         chapters = db.rows(
             "select * from chapters where book=? order by number,id", book

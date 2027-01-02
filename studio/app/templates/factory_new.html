@@ -1,26 +1,37 @@
-<section><h2>1 · Select academic material</h2>
-<details><summary>Register an official catalogue edition</summary><form class="bar" data-factory="register"><label>Cached catalogue<select name="catalogue" required>{% for c in catalogue %}<option value="{{c.id}}">{{c.curriculum}} · {{c.grade}} · {{c.subject}} · {{c.title}} · {{c.medium}} · {{c.edition}} {{c.academic_year}} · {{c.chapter_count}} chapters</option>{% endfor %}</select></label><button>Register chapters</button></form><a href="/acquire">Refresh catalogue or import local PDFs</a></details>
+<script defer src="/static/wizard.js"></script><ol class="steps" aria-label="Production steps">{% for title in ['Textbook','Teaching style','Automation','Review','Authorise'] %}<li>{{loop.index}} · {{title}}</li>{% endfor %}</ol>
+<section><div id="official"><h2>1 · Choose a textbook</h2>
+<p>Use a registered book below, <a href="/acquire">import local PDFs</a> or <a href="/chapters">assign chapter pages</a>.</p>
+<details><summary>Register an official catalogue edition</summary><form class="bar" data-factory="register"><label>Filter catalogue<input type="search" id="catalogueSearch"></label><label>Cached catalogue<select name="catalogue" required>{% for c in catalogue %}<option value="{{c.id}}">{{c.curriculum}} · {{c.grade}} · {{c.subject}} · {{c.title}} · {{c.medium}} · {{c.edition}} {{c.academic_year}} · {{c.chapter_count}} chapters</option>{% endfor %}</select></label><button>Register chapters</button></form><a href="/acquire">Refresh catalogue or import local PDFs</a></details></div>
 {% if not books %}Register a textbook or <a href="/acquire">import source PDFs</a>.</section>{% else %}
-<form id="production-plan" data-factory="preview">
-{{field('name','Job name','Private teaching drafts')}}
+<form id="production-plan" data-saved='{{saved|tojson}}' data-factory="preview">
+<div data-step="1">
+{{field('name' ,'Job name','Private teaching drafts')}}
 <label>Filter by curriculum, class, subject, medium or edition<input id="material-filter" type="search"></label>
-{% for b in books %}<details class="material" {{'open' if b.id|string==params.book or books|length==1}}><summary>{{b.curriculum}} · Class {{b.grade}} · {{b.subject}} · {{b.title}} · {{b.language}} · {{b.edition}} {{b.year}}</summary>
-<label><input type="checkbox" name="books" value="{{b.id}}" {{'checked' if b.id|string==params.book or books|length==1}}> Select textbook</label>
-{% for ch in chapters|sort(attribute='number') if ch.book==b.id %}<label><input type="checkbox" name="chapters" value="{{ch.id}}" {{'checked' if ch.id==params.cid}}> {{ch.number}} · {{ch.en or ch.odia}} {{'· approved' if ch.approved}}</label>{% else %}<a href="/chapters">Assign source pages to chapters</a>{% endfor %}</details>{% endfor %}
-<p>Leave chapter boxes empty for entire selected books. Selecting individual chapters narrows production to those chapters only.</p>
-<div class="f-grid">{{pick('scope','Selection',['All','Missing','Failed','Changed'],params.scope)}}<label>Single section<select name="section"><option value="0">All eligible sections</option>{% for s in sections %}<option value="{{s.id}}">{{s.chapter}} · Section {{s.id}}</option>{% endfor %}</select></label></div>
-<h2>2 · Teaching requirements</h2>
+<div class="f-grid" id="facets"></div>
+{% for b in books %}<details class="material" data-facets='{{[b.curriculum,b.grade,b.subject,b.language,b.edition,b.title]|tojson}}'  {{'open' if b.id|string==params.book or books|length==1}}><summary>{{b.curriculum}} · Class {{b.grade}} · {{b.subject}} · {{b.title}} · {{b.language}} · {{b.edition}} {{b.year}}</summary>
+<label><input type="checkbox" name="books" value="{{b.id}}" {{'checked' if b.id|string==params.book or books|length==1}}> Include this book</label>
+<div class="bar">{% for value,text in [('all','Select entire book'),('unfinished','Select unfinished chapters'),('missing','Select missing chapters'),('clear','Clear selection')] %}<button type="button" class="light" data-choose="{{value}}">{{text}}</button>{% endfor %}</div>
+{% for ch in chapters|sort(attribute='number') if ch.book==b.id %}{% set rd=readiness[ch.id] %}{% set complete=rd.sections and rd.applied==rd.sections and not rd.changed %}<label><input type="checkbox" name="chapters" data-unfinished="{{0 if complete else 1}}" data-missing="{{0 if rd.applied or rd.partial else 1}}" value="{{ch.id}}" {{'checked' if ch.id==params.cid}}> {{ch.number}} · {{ch.en or ch.odia}} · {{'Approved' if ch.approved else 'Check source changes' if rd.changed else 'Draft available' if complete else 'Partial or pending review' if rd.partial or rd.applied else 'Prepared · no notes' if rd.sections else 'Needs preparation'}}</label>{% else %}<a href="/chapters">Assign source pages to chapters</a>{% endfor %}</details>{% endfor %}
+<p><output id="selection" aria-live="polite"></output> Individual selections apply across books. A book with no selected chapters is excluded when you select any individual chapters.</p>
+<div class="f-grid">{{pick('scope','Selection',['All','Missing','Failed','Changed'],params.scope)}}<label>Single section<select name="section"><option value="0">All eligible sections</option>{% for s in sections %}<option data-cid="{{s.chapter}}" value="{{s.id}}">{{s.number}} {{s.en or s.odia}} · Section {{s.id}}</option>{% endfor %}</select></label></div>
+<button data-next type="button">Next · Teaching style</button></div>
+<div data-step="2" hidden><h2>2 · Teaching requirements</h2>
+<div class="profiles">{% for name,desc in depths.items() %}<button type="button" class="light" data-profile="{{name}}"><strong>{{name}}</strong><span>{{desc|capitalize}}{{' · Recommended' if loop.first}}</span></button>{% endfor %}</div>
 <div class="f-grid">{{pick('task','Task',['Lesson','English then Odia','Prepare','Validate','Continue','Repair','Translate','Practice','Revision','Teacher resources','Academic audit','Export'],params.task)}}{{pick('depth','Teaching depth',depths)}}{{pick('audience','Audience',['Classroom','Student','Teacher'])}}
 <label>Lesson language<select name="language"><option value="en">English</option><option value="or">Odia</option><option value="both">English and Odia</option></select></label>
 {{pick('images','Diagram evidence',['original','efficient','none'])}}{{pick('format','Structured response',['native','prompt'])}}</div>
-<p>Lesson creates core teaching. English then Odia waits for academic review between languages. Translate uses academically reviewed English and creates bilingual candidates. Export prepares approved content or a private draft. Existing reviewed content stays protected.</p>
+<p>Lesson keeps original examples, questions and activities. Optional additions are separate. Prepare acquires and processes PDFs locally without sending academic material to AI. English then Odia waits for academic review between languages. Translate uses academically reviewed English and creates bilingual candidates. Export prepares approved content or a private draft. Existing reviewed content stays protected.</p>
 <details><summary>Optional additions</summary>{% for k,v in options.items() %}<label><input name="additions" type="checkbox" value="{{k}}"> {{v}}</label>{% endfor %}</details>
-<h2>3 · Automation and limits</h2>
-<p>Direct ChatGPT · GPT-6.3 Astra · {{auth.reason if auth else 'Available'}} <a href="/ai">Manage provider</a></p>
+<div class="bar"><button type="button" class="light" data-prev>Back</button><button type="button" data-next>Next · Automation and limits</button></div></div>
+<div data-step="3" hidden><h2>3 · Automation and limits</h2>
+<p id="taskHint"></p><div id="providerOptions">
+<p>Direct ChatGPT · GPT-6.3 Astra · {{auth.reason if auth else 'Available'}} <a href="/ai">Manage provider</a> {{'· Select Direct ChatGPT first' if provider!=direct}}</p>
+{% if registration %}<button type="button" id="refreshModels" data-ref="{{registration}}" class="light">Refresh available models</button>{% endif %}
+<p>Every continuation counts towards all three limits. Set follow-ups to zero to stop after the initial attempt. The session resets on restart. The day resets at midnight in the chosen zone.</p>
 <div class="f-grid">{{pick('effort','Reasoning',efforts)}}{{pick('strategy','Batching',strategies,'Balanced')}}
 <label>Budget preset<select id="preset" data-presets='{{presets|tojson}}'><option>Balanced</option><option>Cautious</option><option>Custom</option></select></label>
-{% for k,v in presets.Balanced.items() %}<label>{{dict(requests='Requests per job',daily='Daily factory requests',session='Requests per session',continuations='Continuations per section',repairs='Repairs per section',input_tokens='Estimated input per request',images='Images per request',minutes='Active minutes before pause',failures='Consecutive failures',concurrency='Concurrent requests')[k]}}<input type="number" name="{{k}}" data-budget min="0" value="{{v}}" required {{'readonly' if k=='concurrency'}}></label>{% endfor %}
-<label>Execution priority<input type="number" name="priority" min="0" max="3" value="0"></label>
+</div><div class="f-grid">{% for k,v in presets.Balanced.items() %}{% if loop.index==4 %}</div><details><summary>Advanced limits and stop conditions</summary><div class="f-grid">{% endif %}<label>{{dict(requests='Requests per job',daily='Daily factory requests',session='Requests per session',continuations='Continuations per section',repairs='Repairs per section',input_tokens='Estimated input per request',images='Images per request',minutes='Active minutes before pause',failures='Consecutive failures',concurrency='Concurrent requests')[k]}}<input type="number" name="{{k}}" data-budget min="0" value="{{v}}" required {{'readonly' if k=='concurrency'}}></label>{% endfor %}
+</div></details></div><h3>Schedule</h3><div class="f-grid"><label>Execution priority<input type="number" name="priority" min="0" max="3" value="0"></label>
 <label>Authorisation hours<input name="hours" type="number" min="1" max="168" value="24" required></label>
 {{pick('zone','Time zone',['Asia/Kolkata','UTC'])}}
 <label>Start (blank for immediate)<input name="start" type="datetime-local"></label>
@@ -29,5 +40,5 @@
 <label><input name="resume" type="checkbox"> Permit unattended restart and confirmed timed retries within this grant</label>
 <label><input name="awake" type="checkbox"> Keep Windows awake during work, allow screen sleep</label>
 <label><input name="battery" type="checkbox"> Pause on low battery</label>
-<div class="bar"><button>Preview production plan</button><button class="light">Save as draft</button></div>
-</form></section>{% endif %}
+<div class="bar"><button type="button" data-prev class="light">Back</button><button>Preview production plan</button><button class="light">Save as draft</button></div>
+</div></form></section>{% endif %}

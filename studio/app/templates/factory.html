@@ -3,8 +3,8 @@
 {% macro command(op,label,work=0) %}<button type="button" class="light" data-command="{{op}}" data-job="{{job}}" data-work="{{work}}">{{label}}</button>{% endmacro %}
 {% macro metrics(data) %}<div class="f-metrics">{% for k,v in data.items() %}<div><strong>{{v}}</strong><small>{{k}}</small></div>{% endfor %}</div>{% endmacro %}
 {% macro links(cid) %}<div class="bar"><a href="/library?read={{cid}}">Read lesson</a><a href="/inventory?cid={{cid}}">Evidence</a><a href="/review?cid={{cid}}">Review</a><a href="/coverage?cid={{cid}}">Coverage</a><a href="/exports?cid={{cid}}">Export</a></div>{% endmacro %}
-<div class="bar f-nav"><a class="btn" href="/factory/new">Create production job</a>
-{% for path,label in [('/factory','Dashboard'),('/library','Academic Library'),('/factory/issues','Issues'),('/factory/usage','Usage'),('/factory/schedules','Schedules'),('/factory/history','History'),('/factory/storage','Backups')] %}<a href="{{path}}">{{label}}</a>{% endfor %}</div>
+{% if tab!='new' %}<div class="bar f-nav"><a class="btn" href="/factory/new">Create production job</a>
+{% for path,label in [('/factory','All jobs'),('/library','Academic Library'),('/factory/issues','Issues'),('/factory/usage','Usage'),('/factory/schedules','Schedules'),('/factory/history','History'),('/factory/storage','Backups')] %}<a href="{{path}}">{{label}}</a>{% endfor %}</div>{% endif %}
 {% if view=='library' %}{% include 'library.html' %}
 {% elif tab=='new' %}{% include 'factory_new.html' %}
 {% elif tab=='storage' %}{% include 'factory_storage.html' %}
@@ -13,7 +13,8 @@
 <h2>{{j.name}}</h2>
 <div class="bar">{% for dest,label in [('chapters','Chapters'),('issues','Issues'),('usage','Usage'),('history','History')] %}<a href="/factory/jobs/{{job}}/{{dest}}">{{label}}</a>{% endfor %}</div>
 {% if j.state=='Draft' %}
-<section><h2>4 · Review production plan</h2>
+<section><h2>4 · Review production plan</h2><p><b>{{work|map(attribute='title')|unique|join(', ')}}</b> · {{work[0].snap.edition.curriculum}} · Class {{work[0].snap.edition.grade}}</p>
+{% if plan.external and work|selectattr('snap.provisional')|list %}<p class="reader-warning">Unprepared chapters have no reliable cost estimate. <a href="/factory/new?book={{work[0].book}}&task=Prepare">Prepare this book first</a> and check the evidence again.</p>{% endif %}
 <p>{{plan.task}} · {{plan.depth}} · {{plan.audience}} · {{plan.language if plan.task not in ['Translate','English then Odia'] else 'English → Odia'}} · {{plan.strategy}} · {{plan.images}} images · {{plan.format}} JSON</p>
 <p>{{'Direct ChatGPT · GPT-6.3 Astra · '~plan.effort~' reasoning' if plan.external else 'Local academic processing'}} · Optional additions {{plan.additions|join(', ') or 'none'}}. Existing work stays in place.</p>
 {{metrics({'Chapters':work|length,'Need acquisition or assignment':work|selectattr('snap.docs','equalto',[])|list|length,'Reused sections':work|sum(attribute='snap.reused'),'Partial sections':work|sum(attribute='snap.partial'),'New requests (estimate)':estimates|length,'Estimated input tokens':estimates|sum(attribute='input'),'Images':estimates|sum(attribute='images'),'Output planning target':estimates|sum(attribute='output'),'Warnings':work|selectattr('snap.issue')|list|length})}}
@@ -25,15 +26,17 @@
 {% for part in w.snap.outstanding %}<p>Section {{part.task}} · check source explanations {{part.sources|join(', ') or 'with the teacher'}}</p>{% endfor %}
 <p>{{w.snap.issue}}</p>{{links(w.chapter)}}</details>{% endfor %}
 </section>
-<section><h2>5 · Confirm production</h2>
+<section id="consent"><h2>5 · Confirm production</h2>
+{% if plan.external %}<p>Direct ChatGPT · {{'registration ending '~registration[-4:] if registration else 'Sign-in required'}} · Up to {{plan.budget.requests}} requests including {{plan.budget.continuations}} continuations per section. {{'Odia translation included.' if plan.task in ['Translate','English then Odia'] else 'No separate translation step.'}}</p>{% endif %}
 {% if plan.external %}{{metrics(plan.budget.model_dump())}}{% endif %}
 <p>{{plan.schedule.zone}} · Start {{localtime(plan.schedule.start,plan.schedule.zone) if plan.schedule.start else 'when authorised'}} · Window {{'%02d:%02d'|format(plan.schedule.begin//60,plan.schedule.begin%60)}} – {{'%02d:%02d'|format(plan.schedule.end//60,plan.schedule.end%60)}} (equal means all day) · Expires {{plan.hours}} hours after approval · Unattended resumption {{'allowed' if plan.schedule.resume else 'off'}}</p>
 {% if plan.external and auth %}<p>{{auth.reason}} <a href="/ai">Open AI Workspace</a>. Preview again after selecting the account.</p>{% endif %}
 <form data-factory="start"><input type="hidden" name="job" value="{{job}}"><input type="hidden" name="token" value="{{j.fingerprint}}">
-<label><input name="confirm" type="checkbox" required> I have permission to use these sources. I authorise {% if plan.external %}sending the selected evidence, context, glossary, relevant lesson text and selected images to Direct ChatGPT for this task and its bounded follow-ups{% else %}local processing and listed official downloads{% endif %}. No publication.</label>
-<div class="bar"><button>{{'Schedule production' if plan.schedule.start>now else 'Start production'}}</button><a href="/factory">Keep saved draft</a>{{command('cancel','Discard plan')}}</div></form></section>
+<label><input autocomplete="off" name="confirm" type="checkbox" required> I have permission to use these sources. I authorise {% if plan.external %}sending the selected evidence, context, glossary, relevant lesson text and selected images to Direct ChatGPT for this task and its bounded follow-ups{% else %}local processing and listed official downloads{% endif %}. No publication.</label>
+<div class="bar"><button>{{'Schedule production' if plan.schedule.start>now else 'Start production'}}</button><a href="/factory/new?edit={{job}}">Go back and edit</a><a href="/factory">Keep saved draft</a>{{command('cancel','Discard plan')}}</div></form></section>
 {% endif %}
 {% endif %}
+{% if not job and tab=='dashboard' %}<div class="bar filters"><label>Find a job<input id="jobQuery" type="search" placeholder="Book, class or subject"></label><label>Status<select id="jobState">{% for option in ['All jobs','Running','Scheduled','Paused','Needs attention','Draft','Completed','Cancelled'] %}<option>{{option}}</option>{% endfor %}</select></label><output id="jobCount" role="status"></output></div>{% endif %}
 <div id="production-live" {% if (job and j.state in ['Running','Queued','Scheduled','Cancelling','Pausing']) or (not job and tab=='dashboard') %}data-poll{% endif %}>
 {% if job and j.state!='Draft' %}
 <section><div class="between"><h2 role="status">{{j.state}} · {{done}} / {{work|length}} chapters</h2><span>{{j.reason}}</span></div>
@@ -45,14 +48,26 @@
 {% if cap>1 and j.state not in ['Cancelled','Completed','Cancelling'] %}<form class="bar" data-factory="reduce">{{hidden('job',job)}}<label>Lower job cap<input name="cap" type="number" min="1" max="{{cap-1}}" required></label><button class="light">Reduce budget</button></form>{% endif %}<a href="/results">Generated Content</a><a href="/ai">AI Workspace</a></div>
 </section>
 {% if tab in ['dashboard','chapters'] %}
-<section><h2>Chapter progress</h2><div class="f-scroll"><table><thead><tr><th>Chapter</th><th>Acquisition</th><th>Preparation</th><th>Generation</th><th>Coverage</th><th>Translation</th><th>Review</th><th>Status and actions</th></tr></thead><tbody>
-{% for w in work %}<tr><td>{{w.title}} · {{w.number}} {{w.snap.title}}</td><td>{{'Local' if w.snap.docs or w.stage in ['Extract','Prepare','Plan','Generate'] else 'Check PDF'}}</td><td>{{w.snap.mode}} · {{w.stage}}</td><td>{% if w.request %}<a href="/results?call={{w.request}}&view=chapter">View request {{w.request}}</a>{% else %}{{w.snap.reused}} reused{% endif %}</td><td>{% if w.outcome.metrics %}{{w.outcome.metrics.Mapped}} / {{w.outcome.metrics.Eligible}} mapped{% else %}Pending{% endif %}</td><td><a href="/library?read={{w.chapter}}">Alignment</a></td><td>{{'Approved' if w.approved else 'Unapproved'}}</td><td><strong>{{w.state}}</strong> {{w.reason}}{% if w.state=='Blocked' and j.state=='Attention' %}{{command('retry','Retry chapter',w.id)}}{% endif %}{{links(w.chapter)}}</td></tr>{% endfor %}</tbody></table></div></section>
+<section><h2>Chapter progress</h2>
+{% for w in work if w.state=='Running' %}<p role="status">{{w.title}} · {{w.snap.title}} · {{w.stage}}</p><progress aria-label="Current step in progress"></progress>{% endfor %}
+<p>{{work|length-done}} unfinished · {{work|selectattr('state','in',['Blocked','Ambiguous'])|list|length}} need attention · {{history|selectattr('state','equalto','Dispatching')|list|length}} requests in flight</p>
+<details><summary>Stage history</summary>{% for e in events|reverse %}<p>{{localtime(e.created)}} · {{e.en or e.odia or ''}} · {{e.state}} · {{e.reason}}</p>{% endfor %}</details>
+<div class="f-scroll chapter-grid" tabindex="0"><table><thead><tr><th>Chapter</th><th>Acquisition</th><th>Preparation</th><th>Generation</th><th>Coverage</th><th>Translation</th><th>Review</th><th>Status and actions</th></tr></thead><tbody>
+{% for w in work %}<tr><td>{{w.title}} · {{w.number}} {{w.snap.title}}</td><td>{{'Local' if w.snap.docs or w.stage in ['Extract','Prepare','Plan','Generate'] else 'Check PDF'}}</td><td>{{w.snap.mode}} · {{w.stage}}</td><td>{% if w.request %}<a href="/results?call={{w.request}}&view=chapter">Read notes</a>{% else %}{{w.snap.reused}} reused{% endif %}</td><td>{% if w.outcome.metrics %}{{w.outcome.metrics.Mapped}} / {{w.outcome.metrics.Eligible}} mapped{% else %}Pending{% endif %}</td><td><a href="/library?read={{w.chapter}}">Alignment</a></td><td>{{'Approved' if w.approved else 'Unapproved'}}</td><td><strong>{{w.state}}</strong> {{w.reason}}{% if w.state=='Blocked' and j.state=='Attention' %}{{command('retry','Retry chapter',w.id)}}{% endif %}{{links(w.chapter)}}{% for d in w.snap.docs %}<a href="/factory/pdf/{{d.id}}">Original PDF</a>{% endfor %} <a href="/factory/new?book={{w.book}}&cid={{w.chapter}}&task=Repair">Plan repair</a></td></tr>{% endfor %}</tbody></table></div></section>
 {% if aggregate %}<details><summary>Quality totals for validated chapters</summary>{{metrics(aggregate)}}</details>{% endif %}
 {% endif %}{% elif not job and tab in ['dashboard','schedules'] %}
 <section><h2>{{'Schedules' if tab=='schedules' else 'Production overview'}}</h2>
 {{metrics({'Active':jobs|selectattr('state','equalto','Running')|list|length,'Queued':jobs|selectattr('state','equalto','Queued')|list|length,'Paused':jobs|selectattr('state','equalto','Paused')|list|length,'Books fully approved':stats.books,'Chapters with drafts':stats.drafted,'Need attention':stats.attention,'Await review':stats.review})}}
-{% for r in remaining %}<p><a href="/factory/jobs/{{r.id}}">{{r.name}}</a> · {{r.n}} authorised requests left before daily and session caps</p>{% endfor %}<p>Keep Studio open. Production stops while the computer is off. Open a job for its remaining local limits.</p>
-{% for item in jobs if tab!='schedules' or item.state=='Scheduled' %}<div class="f-line"><a href="/factory/jobs/{{item.id}}">{{item.name}}</a><span class="tag">{{item.state}}</span><span>{{item.done}} / {{item.total}} chapters · {{item.reason}}</span><small>{{localtime(item.wake if item.state=="Scheduled" else item.updated)}} IST</small></div>{% else %}<p>No matching jobs. Select a textbook to preview your first plan.</p>{% endfor %}</section>{% endif %}
+<p>Keep Studio open during production. Requests left are subject to session and daily limits.</p>
+{% for item in jobs if tab!='schedules' or item.state=='Scheduled' %}<div class="job-entry" data-state="{{item.state}}">
+<div class="between"><h3>{{item.titles}}</h3><span class="tag">{{item.state}}</span></div>
+<small>{{item.editions}} · {{item.task}} · {{item.depth}}</small>
+<p>{{item.name}} · {{item.current or item.reason}}</p>
+<progress value="{{item.done}}" max="{{item.total}}" aria-label="Finished chapters"></progress>
+<p>{{item.done}} of {{item.total}} chapters finished · {{item.total-item.done-item.blocked}} remaining · {{item.blocked}} blocked
+{% for r in remaining if r.id==item.id %} · {{r.n}} authorised requests left{% endfor %}</p>
+<div class="between"><a href="/factory/jobs/{{item.id}}">{{{'Draft':'Review plan','Attention':'Resolve problem','Completed':'Review work','Paused':'Continue job'}.get(item.state,'View progress')}} →</a>
+<small>Updated {{localtime(item.updated)}} IST</small></div></div>{% else %}<p>No matching jobs. Select a textbook to preview your first plan.</p>{% endfor %}</section>{% endif %}
 {% if tab=='issues' %}<section><h2>Issues centre</h2><a href="/attention">Open page and source exceptions</a>
 {% for e in exceptions %}<div class="f-line"><b>{{e.severity}} · {{e.category}} × {{e.n}}</b>{{e.title}} · {{e.en or e.odia}} · page {{e.num or 'unknown'}} <a href="/inventory?cid={{e.id}}">Check evidence</a></div>{% endfor %}
 {% for i in issues %}<div class="f-line"><a href="/factory/jobs/{{i.job}}">{{i.title}} · {{i.en or i.odia}}</a><b>{{i.stage}} · {{i.state}}</b>{{i.reason}}{{links(i.chapter)}}</div>{% else %}<p>No blocked production chapters.</p>{% endfor %}</section>{% endif %}

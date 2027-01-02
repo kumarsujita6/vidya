@@ -13,6 +13,10 @@
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error || 'Unable to perform this action.');
+      if (op==='start') {
+        sessionStorage.removeItem(sessionStorage.getItem('lastPlanKey'));
+        sessionStorage.removeItem('studioPlan:?edit='+data.job);
+      }
       location.assign(result.url);
     } catch (err) {
       warn(err.message);
@@ -64,6 +68,25 @@
       if (!book.checked) for (const box of m.querySelectorAll('input')) box.checked = false;
     };
   }
+  const state=root.querySelector('#jobState'), query=root.querySelector('#jobQuery');
+  function decorate(){
+    for(const table of root.querySelectorAll('.chapter-grid table')){
+      for(const row of table.tBodies[0].rows) [...row.cells].forEach((cell,i)=>cell.dataset.label=table.rows[0].cells[i].textContent);
+    }
+    if(!state)return;
+    let count=0;
+    for(const row of root.querySelectorAll('.job-entry')){
+      const value=row.dataset.state;
+      const ok=state.value==='All jobs'||state.value===value||
+        (state.value==='Needs attention' && ['Attention','Quota','Network','Provider','Authentication'].includes(value))||
+        (state.value==='Running' && value==='Queued');
+      row.hidden=!ok||!row.textContent.toLowerCase().includes(query.value.toLowerCase());
+      if(!row.hidden)count++;
+    }
+    root.querySelector('#jobCount').textContent=count+' matching jobs';
+  }
+  if(state)state.onchange=query.oninput=decorate;
+  decorate();
   async function poll() {
     const live = document.querySelector('#production-live[data-poll]');
     if (!live || busy) return;
@@ -72,13 +95,14 @@
         const res = await fetch(location.href);
         if (!res.ok) throw Error();
         const next = new DOMParser().parseFromString(await res.text(),'text/html').querySelector('#production-live');
-        if (next && !busy && !live.contains(document.activeElement) && next.innerHTML !== live.innerHTML) {
+        if (next && !busy && !live.contains(document.activeElement) && next.textContent !== live.textContent && !live.querySelector('details[open], [name=cap]:valid')) {
           const y = scrollY;
           for (const box of live.querySelectorAll('.f-scroll')) {
             const replacement = next.querySelector('.f-scroll');
             if (replacement) replacement.dataset.left = box.scrollLeft;
           }
           live.replaceWith(next);
+          decorate();
           for (const box of next.querySelectorAll('[data-left]')) box.scrollLeft = Number(box.dataset.left);
           scrollTo(0,y);
         }

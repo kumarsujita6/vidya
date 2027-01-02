@@ -9,3 +9,8 @@ B1 commit 5565ae5.
 
 ## B2–4 • Shell integrated
 main, factory/routes, base, home and static assets. Grouped navigation, responsive drawer, chapter cookie, search, status and real dashboard summaries. Readiness limited to six displayed chapters. studio.js syntax and 36 existing Unicode/Factory tests passed. New workflow checks and visual verification follow integration. Next B5–7.
+
+B2–4 commit 9ff1215.
+
+## B5–7 • Guided Factory and monitoring
+factory templates, routes, planning, CSS, JS and factory_browser.cjs. Three input steps, saved review and confirmation, editable drafts, filters, mobile chapter labels and stage history. Reject mixed invalid chapter selection. Headless Edge passed seven fake calls, pause/resume, retry, scheduled cancellation, usage, review and four sizes in both themes. OCR fixture correctly held two jobs at Attention. Next library and reader.

@@ -257,6 +257,14 @@ def install(app, sessions, templates, context):
                         )
                 elif tab == "new":
                     ctx.update(
+                        saved=config(db.get("production_jobs", int(params["edit"]))).model_dump(mode="json")
+                        if params.get("edit", "").isdigit() else None,
+                        readiness={r["id"]: r for r in db.rows("""
+                            select c.id, count(t.id) sections, sum(t.version>0) applied,
+                            sum(t.stale) changed, count(l.task) partial
+                            from chapters c left join tasks t on t.chapter=c.id and not t.archived
+                            left join (select distinct task from lesson_parts) l on l.task=t.id
+                            group by c.id""")},
                         depths=profiles.DEPTHS,
                         options=profiles.OPTIONS,
                         strategies=batching.STRATEGIES,
@@ -266,7 +274,7 @@ def install(app, sessions, templates, context):
                             "select * from catalogue_books order by curriculum,grade,subject,title"
                         ),
                         sections=db.rows(
-                            "select id,chapter from tasks where not archived order by id"
+                            "select t.id,t.chapter,c.number,c.en,c.odia from tasks t join chapters c on c.id=t.chapter where not t.archived order by t.id"
                         ),
                     )
                 elif tab == "storage":
@@ -275,7 +283,12 @@ def install(app, sessions, templates, context):
                     ctx.update(overview(store, db))
                 else:
                     jobs = db.rows(
-                        """select j.id,j.name,j.state,j.reason,j.updated,j.wake,count(w.id) total,sum(w.state='Done') done from production_jobs j join production_work w on j.id=w.job group by j.id order by j.updated desc,j.id desc"""
+                        """select j.id,j.name,j.state,j.reason,j.updated,j.wake,count(w.id) total,sum(w.state='Done') done,
+                        group_concat(distinct b.title) titles,group_concat(distinct 'Class '||b.grade||' · '||b.subject||' · '||b.language||' '||b.edition) editions,
+                        json_extract(j.config,'$.plan.depth') depth,json_extract(j.config,'$.plan.task') task,
+                        sum(w.state in ('Blocked','Ambiguous')) blocked,
+                        max(case when w.state='Running' then w.stage||' · '||json_extract(w.snapshot,'$.title') end) current
+                        from production_jobs j join production_work w on j.id=w.job join books b on b.id=w.book group by j.id order by j.updated desc,j.id desc"""
                     )
                     ctx.update(
                         jobs=jobs,
@@ -372,7 +385,8 @@ def install(app, sessions, templates, context):
                           (select count(*) from (select book from chapters group by book having min(approved)=1)) books from production_work w join chapters c on c.id=w.chapter""")
                         )
                 ctx.update(
-                    auth=sessions.auth_blocker(), provider=plan_queue.selected(db)
+                    auth=sessions.auth_blocker(), provider=plan_queue.selected(db),
+                    registration=sessions.auth.vault.selected or "", direct=chatgpt.PROVIDER
                 )
             return templates.TemplateResponse(
                 request=request, name="base.html", context=ctx
