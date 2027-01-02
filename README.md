@@ -2,7 +2,7 @@
 
 **Learn deeply. Teach confidently.**
 
-[Studio 0.5.0 Content Factory](docs/CONTENT_FACTORY.md) runs locally on Windows. [Teacher guide](docs/V050_TEACHER_GUIDE.md) · [Verification](docs/V050_PHASE_A_VERIFICATION.md). Android remains 0.2.0.
+[Studio 0.5.0 Content Factory](docs/CONTENT_FACTORY.md) runs locally on Windows. [Teacher guide](docs/V050_TEACHER_GUIDE.md) · [Simulated verification](docs/V050_PRODUCTION_VERIFICATION.md) · [Release candidate limits](docs/V050_RELEASE_READINESS.md). Android remains 0.2.0.
 
 VIDYA is a free, offline-first Android reader for teachers and students. The goal is to give teachers a complete, independently reviewed lesson they can teach from and students the same material for study, practice and revision.
 

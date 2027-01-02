@@ -1,6 +1,6 @@
 # VIDYA Studio 0.5.0
 
-[Content Factory](../docs/CONTENT_FACTORY.md) · [Teacher instructions](../docs/V050_TEACHER_GUIDE.md) · [Phase A evidence](../docs/V050_PHASE_A_VERIFICATION.md)
+[Content Factory](../docs/CONTENT_FACTORY.md) · [Teacher instructions](../docs/V050_TEACHER_GUIDE.md) · [Production checks](../docs/V050_PRODUCTION_VERIFICATION.md) · [Owner pilot](../docs/V050_LIVE_PILOT_GUIDE.md) · [Readiness](../docs/V050_RELEASE_READINESS.md)
 
 Start with the Windows launcher and open [Content Factory](http://127.0.0.1:8765/factory). Review selected editions, evidence, limits and expiry before authorising a job. Use [Academic Library](http://127.0.0.1:8765/library) for private reading. Schema 9 adds the durable production queue. Live provider verification remains pending.
 
@@ -112,3 +112,14 @@ Local workspace data is stored under `studio/workspace/` (excluded from Git): `d
 ## Dependencies & limits
 
 Uses the existing `studio/.venv` packages (FastAPI, Pydantic, Jinja2, Uvicorn, Starlette, ReportLab, pdfplumber, pypdfium2, Pillow, httpx, pytest, Ruff). The optional Codex adapter uses a separately installed CLI. Tesseract OCR is optional and never downloaded automatically. Rights verification remains mandatory before publishing any third-party textbook content or illustrations. See [ANDROID_CONTRACT.md](ANDROID_CONTRACT.md).
+
+## Local assets and licences
+
+This interface uses original inline SVG paths, CSS book covers and installed fonts. No font files, third-party image assets, remote scripts or icon libraries were added. The Studio source uses the repository licence. System fonts remain under their platform licences. Source PDFs and classroom files retain their own rights.
+
+Existing Python environment licence inventory from installed distribution metadata follows. The virtual environment is excluded from Git. Check the exact wheel notices and bundled native libraries again before any binary redistribution.
+
+- MIT applies to annotated-doc, annotated-types, anyio, charset-normalizer, FastAPI, h11, iniconfig, pdfminer.six, pdfplumber, pluggy, pydantic, pydantic_core, PyJWT, pytest and typing-inspection. cffi uses MIT-0 and Pillow uses MIT-CMU.
+- BSD-3-Clause applies to click, httpcore, httpx, idna, MarkupSafe, oauthlib, pycparser, Starlette and uvicorn. colorama, Jinja2 and reportlab carry BSD licences. Pygments uses BSD-2-Clause.
+- certifi uses MPL-2.0. opentelemetry-api and python-multipart use Apache-2.0. cryptography and packaging offer Apache-2.0 or BSD alternatives. typing_extensions uses PSF-2.0.
+- pypdfium2 carries Apache-2.0 and BSD-3-Clause terms alongside PDFium dependency notices. Preserve those notices when redistributing binaries.

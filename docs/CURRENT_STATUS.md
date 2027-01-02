@@ -1,3 +1,7 @@
+# Studio 0.5.0 · Local release candidate
+
+Phase B and simulated Phase C integrated on feature/vidya-studio-v0.5.0-final from 7a2ddb5. Schema 9 unchanged, 244 Studio tests passed across two runs, both headless workflows passed, offline Android checks completed. Local launcher verified. No live model call or academic approval. [Checkpoints](V050_PHASE_BC_PROGRESS.md) · [Verification](V050_PRODUCTION_VERIFICATION.md) · [Remaining gates](V050_RELEASE_READINESS.md) · [Owner pilot](V050_LIVE_PILOT_GUIDE.md).
+
 # Studio 0.5.0 · Content Factory Phase A
 
 Local branch feature/vidya-content-factory-v0.5.0 from 7c60b91. [Guide](V050_TEACHER_GUIDE.md) · [Implementation](CONTENT_FACTORY.md) · [Test evidence and limitations](V050_PHASE_A_VERIFICATION.md) · [Checkpoints](V050_PHASE_A_PROGRESS.md).

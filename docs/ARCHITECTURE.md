@@ -1,4 +1,7 @@
 # Studio 0.5
+Studio 0.5.0 keeps schema 9. The teacher shell remembers chapter context locally. Browser storage holds display preferences and wizard inputs. Explicit consent belongs to a saved server plan. The wizard saves a preview before authorisation. The worker checks evidence, packet scope, account, expiry and ceilings at the relevant transitions. Recovery preserves uncertain attempts for reconciliation. See [engine audit](V050_ENGINE_AUDIT.md).
+
+The bookshelf groups editions and separates generated material from applied revisions. The reader projects saved parts in source order, keeps unresolved source links visible and loads local images on demand. Editing creates a revision and invalidates affected review claims. The Android boundary remains a strict single chapter. See [handoff](ANDROID_V06_HANDOFF.md).
 
 [Content Factory](CONTENT_FACTORY.md) runs through the existing local FastAPI application. A [single durable worker](PRODUCTION_ENGINE.md) coordinates source preparation, the direct session, review and private exports. Separate services own consent, limits, recovery, scheduling and local backup. No Android network or runtime dependency.
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-Studio 0.5.0 Phase A adds [local production](CONTENT_FACTORY.md). Next is [Phase B interface refinement](V050_HELIUM_HANDOFF.md), then owner-led Phase C verification of provider access, physical laptop recovery, academic quality, bilingual alignment, rights and device import. Release remains pending.
+Studio 0.5.0 brings together [local production](CONTENT_FACTORY.md), classroom reading and [simulated verification](V050_PRODUCTION_VERIFICATION.md). The next gates are the [owner pilot](V050_LIVE_PILOT_GUIDE.md), sustained recovery testing, rights, English and Odia review and device import. The [next Android milestone](ANDROID_V06_HANDOFF.md) proposes offline book packages and revision-safe updates.
 
 1. Foundation — native offline app, portable demo, local history and verification tooling.
 2. Evidence — device matrix, accessibility, teacher review and Odia proofreading. Decide distribution rights.

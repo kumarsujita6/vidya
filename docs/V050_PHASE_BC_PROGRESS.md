@@ -44,3 +44,10 @@ B9, B12 and C15 follow-up commit 88e8a7c.
 
 ## C2–5 and C8 • Additional boundary cases
 Added tests/test_production_boundaries.py. Exercised the direct adapter with HTTPX mock transport and no network, including DNS, timeout, response interruption, invalid reasoning, 400/401/429/503 and no fallback. Tested changed teaching instructions, zero repair cap on incomplete mapping, supplementary revision, validation-only and translation-only jobs. All 15 passed with Ruff clean. Collection now totals 244 cases. No application changes since the 229-case full run. Next public file audit and release candidate documentation.
+
+C2–5 and C8 additional tests commit e829769.
+
+## C14–16 • Local release candidate
+Reviewed the public change set and ignore rules. Project documentation, both READMEs, teacher instructions, pilot procedure, Android handoff and readiness reports updated. Checked for unexpected binaries, personal paths and token patterns. No private workspace or verification files tracked. No dependency or Android source changes. Schema 9, 18 table fingerprints and both PDF digests matched at handoff. See [verification](V050_PRODUCTION_VERIFICATION.md), [accessibility](V050_ACCESSIBILITY_REVIEW.md), [performance](V050_PERFORMANCE_REPORT.md) and [open gates](V050_RELEASE_READINESS.md). No further automated suite needed for this documentation-only checkpoint.
+
+Final documentation commit is identified by subject `Studio C14-C16 - Record verification and owner pilot handoff`. Resolve its hash with `git log -1 --format=%H -- docs/V050_RELEASE_READINESS.md`. Next is the owner-controlled pilot and independent academic checks. Live operation, physical recovery and long-duration reliability remain unverified.

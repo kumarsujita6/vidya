@@ -1,7 +1,9 @@
 # Task queue
 
 - Codex · Studio 0.5.0 Phase A implementation and mock verification delivered on feature/vidya-content-factory-v0.5.0. [Progress](V050_PHASE_A_PROGRESS.md) and [limits](V050_PHASE_A_VERIFICATION.md).
-- Active · Codex · [Studio Phase B and simulated C](V050_PHASE_BC_PROGRESS.md) on the final development branch. Owner · Phase C controlled provider and independent academic verification. No push, release or unattended real trial.
+- Integrated locally · Codex · [Studio Phase B and simulated C](V050_PHASE_BC_PROGRESS.md). Review the [remaining gates](V050_RELEASE_READINESS.md).
+- Owner · [One-request pilot](V050_LIVE_PILOT_GUIDE.md), independent academic, Odia, rights and physical-device review. No unattended real trial.
+- Next Helium · Run an extended synthetic interruption and storage soak, measure event growth and profile large filtered histories. Next Android · [Local package prototype](ANDROID_V06_HANDOFF.md).
 
 - Completed - Antigravity - Studio 0.4.4.1 hotfix on `hotfix/vidya-studio-v0.4.4.1` from `2df5452`: repaired `results.html` Windows-1252/UTF-8 mojibake and BOM (`ï»¿`, `Â·`, `â€”`), enforced UTF-8 launch mode in `start_studio.ps1`, fixed `/package/{key}` positional `media_type` 500 error, fixed `.nav-badge` wrapping/dark contrast and added `'Nirmala UI'` font fallback, added `test_unicode_encoding.py`. `156/156` pytest, Ruff, Node checks, `reader_browser.py`, `tools/validate.py`, and multi-viewport Edge QA passed. No live AI, OAuth, DB writes, or Android edits.
 
