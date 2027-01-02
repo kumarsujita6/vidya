@@ -1,6 +1,19 @@
 (() => {
   const root = document.querySelector('.factory, body[data-view=home] article');
   if (!root) return;
+  const shelf = root.querySelector('.shelf'), toggle = root.querySelector('#shelfToggle');
+  if (shelf) {
+    const change = list => {
+      shelf.classList.toggle('list',list);
+      toggle.textContent = list?'Grid view':'List view';
+    };
+    change(localStorage.shelf==='list');
+    toggle.onclick = () => {
+      const list=!shelf.classList.contains('list');
+      localStorage.shelf=list?'list':'grid';
+      change(list);
+    };
+  }
   let busy = false;
   const submit = async (op, data, button) => {
     if (busy) return;
@@ -13,6 +26,10 @@
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error || 'Unable to perform this action.');
+      if (result.message) {
+        button.closest('form').querySelector('output').textContent=result.message;
+        button.disabled=false;busy=false;return;
+      }
       if (op==='start') {
         sessionStorage.removeItem(sessionStorage.getItem('lastPlanKey'));
         sessionStorage.removeItem('studioPlan:?edit='+data.job);

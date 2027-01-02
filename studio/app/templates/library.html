@@ -15,16 +15,28 @@
 <label><input name="reviewed" type="checkbox"> I reviewed this term against the source</label><button>Save glossary revision</button></form></details>
 {% else %}
 <details><summary>Compare editions locally</summary><form data-factory="compare">{% for fieldname,label in [('old','Previous edition'),('new','New edition')] %}<label>{{label}}<select name="{{fieldname}}">{% for b in books %}<option value="{{b.id}}">{{b.title}} {{b.edition}} {{b.year}}</option>{% endfor %}</select></label>{% endfor %}<button>Compare chapter evidence</button></form>
-{% for c in changes %}<p>{{c.prior or 'New'}} ? {{c.current or 'Removed'}} ? {{c.status|replace('_',' ')}} ? {{loads(c.details).action}}</p>{% endfor %}</details>
+{% for c in changes %}<p>{{c.prior or 'New'}} · {{c.current or 'Removed'}} · {{c.status|replace('_',' ')}} · {{loads(c.details).action}}</p>{% endfor %}</details>
+<div class="bar"><a href="/library">All books</a><a href="/library?sort=updated">Recently updated</a><a href="/library?sort=generated">Recently generated</a><a href="/library?status=Ready+for+review">Ready for review</a><a data-resume hidden>Continue reading</a></div>
 <section><form method="get"><div class="f-grid">{{field('q','Search lesson and evidence',params.q,'search',false)}}
 {% for k in ['curriculum','grade','subject','language','edition'] %}<label>{{k|title}}<select name="{{k}}"><option value="">All</option>{% for v in books|map(attribute=k)|unique if v %}<option {{'selected' if v|string==params[k]}}>{{v}}</option>{% endfor %}</select></label>{% endfor %}
 <label>Book<select name="id"><option value="">All</option>{% for b in books %}<option value="{{b.id}}" {{'selected' if b.id|string==params.id}}>{{b.title}}</option>{% endfor %}</select></label>
-{{pick('status','Status',['','Downloaded','Prepared','Drafts','Partial','Reviewed','Approved','Translated','Translation pending','Attention'],params.status)}}</div><button>Search library</button></form></section>
-{% for g in groups %}<section><small>{{g.book.curriculum}} / Class {{g.book.grade}} / {{g.book.subject}} · {{g.book.language}} · {{g.book.edition}} {{g.book.year}}</small>
-<h2>{{g.book.title}}</h2><p>{{g.chapters|length}} matching chapters · Latest revision {{g.updated or '—'}} UTC</p>{{metrics(g.counts)}}<details><summary>Book quality totals</summary>{{metrics(g.metrics)}}</details>
+{{pick('status','Status',['','Ready for review','Downloaded','Prepared','Drafts','Partial','Reviewed','Approved','Translated','Translation pending','Attention'],params.status)}}</div><button>Search library</button></form></section>
+{% if shelf is defined %}
+<div class="between"><h2>Bookshelf</h2><button id="shelfToggle" class="light">List view</button></div>
+<div class="shelf">
+{% for b in shelf %}<section>
+<a class="cover" href="/library?id={{b.id}}" data-subject="{{b.subject}}"><small>{{b.curriculum}} · Class {{b.grade}}</small><strong>{{b.title}}</strong><span>{{b.subject}} · {{b.language}} · {{b.edition}} {{b.year}}</span></a>
+<p>{{b.chapters}} chapters · {{b.notes}} with generated notes · {{b.drafted}} with applied drafts</p>
+<progress aria-label="Approved chapters" value="{{b.approved}}" max="{{b.chapters or 1}}"></progress>
+<p>{{b.approved}} approved · {{b.translated}} translation checks complete</p>
+<a href="/library?id={{b.id}}">Open book →</a></section>
+{% else %}<p>No matching books. <a href="/acquire">Import textbook</a></p>{% endfor %}</div>
+<div class="bar">{% if page>1 %}<a href="{{request.url.include_query_params(p=page-1).path}}?{{request.url.include_query_params(p=page-1).query}}">Previous</a>{% endif %}{% if more %}<a href="?{{request.url.include_query_params(p=page+1).query}}">Next books</a>{% endif %}</div>
+{% else %}{% for g in groups %}<section><small>{{g.book.curriculum}} / Class {{g.book.grade}} / {{g.book.subject}} · {{g.book.language}} · {{g.book.edition}} {{g.book.year}}</small>
+<h2>{{g.book.title}}</h2><div class="bar"><a href="/factory/new?book={{g.book.id}}&scope=Missing">Generate missing chapters</a><a href="/factory/new?book={{g.book.id}}&task=Translate">Translate eligible lessons</a><a href="/factory/issues">Review issues</a><a href="/factory/new?book={{g.book.id}}&task=Export">Plan export</a></div><p>{{g.chapters|length}} matching chapters · Latest revision {{g.updated or '—'}} UTC</p>{{metrics(g.counts)}}<details><summary>Book quality totals</summary>{{metrics(g.metrics)}}</details>
 {% for c in g.chapters %}<details><summary>{{c.number}} · {{c.en or c.odia}} · {{c.report.status}}</summary>{{links(c.id)}}
 <div class="bar">{% for d in c.docs %}<a href="/factory/pdf/{{d.id}}">Source PDF</a><a href="/inspector?doc={{d.id}}">Compare textbook</a>{% endfor %}
 {% if c.latest %}<a href="/results?call={{c.latest}}&view=chapter">Continuous reader</a>{% endif %}
 {% for task in ['Lesson','Translate','Practice','Revision','Teacher resources'] %}<a href="/factory/new?book={{g.book.id}}&cid={{c.id}}&task={{task|urlencode}}">{{'Generate missing' if task=='Lesson' else task}}</a>{% endfor %}</div>
 {% for v in c.versions %}<a href="/history/{{v.id}}">Revision {{v.version}} · {{v.created}}</a> {% endfor %}</details>{% endfor %}</section>
-{% else %}<section>No matching chapters. <a href="/acquire">Add sources</a> or clear library filters.</section>{% endfor %}{% endif %}
+{% else %}<section>No matching chapters. <a href="/acquire">Add sources</a> or clear library filters.</section>{% endfor %}{% endif %}{% endif %}

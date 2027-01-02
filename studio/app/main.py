@@ -369,6 +369,7 @@ def context(db, view, cid, page, task, doc, params=None):
             items=pipeline.eligible(db, cid),
             sections=db.rows("select * from sections where chapter=?", cid),
             pages=db.rows("select * from pages where chapter=? order by doc,num", cid),
+            review_notes=db.rows("select evidence,created from events where action='Review note' and ref=? order by id desc",str(t["id"])) if t else [],
             versions=db.rows(
                 "select * from drafts where task=? order by version desc", t["id"]
             )
@@ -777,6 +778,12 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
             f.get("focus", ""),
         )
         return f"/queue?cid={cid}&task={key}"
+    elif op == "review_note":
+        t = db.get("tasks", key)
+        note = f.get("note", "").strip()
+        require(note and len(note)<=2000 and int(f.get("version",-1))==t["version"], "Check the note and refresh this revision.")
+        db.event("Review note", key, {"version":t["version"], "note":note})
+        return f"/review?cid={t['chapter']}&task={key}"
     elif op in ("prompt", "submitted", "accept", "academic", "translation", "archive"):
         t = db.get("tasks", key)
         cid = t["chapter"]
@@ -812,6 +819,7 @@ def mutate(db, op, f, filename, data, store=None, multi_files=None):
                 db.update_row("chapters", cid, approved=0)
                 db.event("Response validation failed", key)
         else:
+            require(int(f.get("version",-1))==t["version"], "Draft changed. Review the current revision first.")
             pipeline.review(db, key, op)
         return f"/review?cid={cid}&task={key}"
     elif op == "approve":

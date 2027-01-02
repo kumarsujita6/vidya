@@ -541,3 +541,24 @@ if ($('#lessonSearch')) {
     };
   }
 }
+
+if ($('#textRevision')) {
+  const editor=$('#blockEditor'), select=$('#revisionSource'), form=$('#textRevision');
+  let data;
+  select.onchange=()=>{
+    data=JSON.parse(select.value);
+    editor.replaceChildren();
+    data.blocks.forEach((block,i)=>{
+      for(const [lang,value] of Object.entries(block.content)){
+        if(typeof value?.text!=='string')continue;
+        const tag=document.createElement('label'),area=document.createElement('textarea');
+        area.value=value.text;area.lang=lang;area.rows=4;
+        area.oninput=()=>value.text=area.value;
+        tag.append((i+1)+' · '+block.type+' · '+(lang==='or'?'Odia':'English'),area);
+        editor.append(tag);
+      }
+    });
+  };
+  select.onchange();
+  form.onsubmit=()=>form.elements.response.value=JSON.stringify(data);
+}

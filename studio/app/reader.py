@@ -86,6 +86,7 @@ def section_view(db, note, call, aid, packet):
     for b in note["blocks"]:
         b["category"] = profiles.category(b, resource)
         b["pictures"] = []
+        b["missing_picture"] = False
         for name in (
             b.get("visualRefs") if isinstance(b.get("visualRefs"), list) else []
         ):
@@ -98,6 +99,8 @@ def section_view(db, note, call, aid, packet):
             ):
                 b["pictures"].append(name)
                 displayed.add(name)
+            elif not isinstance(name, str) or name not in displayed:
+                b["missing_picture"] = True
         b["sourceIds"] = [i for i in b["sourceIds"] if type(i) is int]
     return note
 
@@ -143,7 +146,23 @@ def context(db, result, params):
     notes = (
         [sections[t["id"]] for t in ordered if t["id"] in sections] if full else current
     )
+    siblings = db.rows(
+        """select c.id,c.number,c.en,c.odia,max(a.call_id) latest
+        from chapters c left join tasks t on t.chapter=c.id and not t.archived
+        left join lesson_parts l on l.task=t.id left join plan_attempts a on a.id=l.attempt
+        where c.book=? group by c.id order by c.number,c.id""",
+        book["id"],
+    )
+    pos = next(i for i, c in enumerate(siblings) if c["id"] == cid)
     return {
+        "neighbors": [
+            ("Previous", siblings[pos - 1] if pos else None),
+            ("Next", siblings[pos + 1] if pos + 1 < len(siblings) else None),
+        ],
+        "reader_pages": db.rows(
+            "select id,num,doc,image is not null ready from pages where chapter=? order by doc,num",
+            cid,
+        ),
         "quality_report": quality.report(
             db,
             cid,

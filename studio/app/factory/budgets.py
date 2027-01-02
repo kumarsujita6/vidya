@@ -83,7 +83,7 @@ def reserve(db, w, plan, worker, grant, key, p):
 
 def history(db, job=None):
     return db.rows(
-        """select a.day,w.job,b.title,c.en,c.odia,a.kind,a.state,a.request,a.attempt,a.estimate,a.images,
+        """select a.day,w.job,w.chapter,b.title,c.en,c.odia,a.kind,a.state,a.request,a.attempt,a.estimate,a.images,
         json_extract(j.config,'$.provider') provider,json_extract(j.config,'$.settings.model') model,
         case when a.kind='Translate' then 'both' else json_extract(j.config,'$.settings.language') end language,p.duration,p.usage
         from production_attempts a join production_work w on a.work=w.id join production_jobs j on w.job=j.id
@@ -92,3 +92,46 @@ def history(db, job=None):
         job,
         job,
     )
+
+
+def report(rows, params):
+    keys = ("day", "title", "chapter", "model", "language", "job")
+    options = {k: sorted({str(r[k]) for r in rows if r[k] is not None}) for k in keys}
+    filtered = [
+        r
+        for r in rows
+        if all(not params.get(k) or str(r[k]) == params[k] for k in keys)
+    ]
+    usage = [json.loads(r["usage"] or "{}") for r in filtered]
+    totals = {}
+    for k in ("input", "cached", "output", "reasoning"):
+        values = [u[k] for u in usage if type(u.get(k)) is int]
+        totals[k.title()] = sum(values) if values else "—"
+    return filtered, options, totals
+
+
+def sanitized(rows):
+    return [
+        {
+            **{
+                k: r[k]
+                for k in (
+                    "day",
+                    "job",
+                    "model",
+                    "language",
+                    "kind",
+                    "state",
+                    "estimate",
+                    "duration",
+                )
+            },
+            "usage": {
+                k: v
+                for k, v in json.loads(r["usage"] or "{}").items()
+                if k in ("input", "cached", "output", "reasoning", "total")
+                and type(v) is int
+            },
+        }
+        for r in rows
+    ]

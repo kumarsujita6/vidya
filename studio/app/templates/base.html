@@ -7,7 +7,7 @@
 <form class="jump" method="get"><label>Working chapter<select name="cid" data-jump>{% for ch in chapters %}<option value="{{ch.id}}" {{'selected' if ch.id==cid}}>Ch. {{ch.number}} · {{ch.en or ch.odia}} / {{ch.title}}</option>{% endfor %}</select></label></form>
 {% endmacro %}
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{nav[view]}} · VIDYA Studio</title><link href="/static/studio.css" rel="stylesheet"><link href="/static/classroom.css" rel="stylesheet"><script src="/static/studio.js" defer></script></head>
-<body data-view="{{view}}" data-chapter="{{(r.chapter if r is defined and r else current.id if current is defined and current else cid if view in ['ai','chapters','review','coverage','queue','exports'] else '')}}">
+<body data-view="{{view}}" data-chapter="{{(selected.chapter if view=='results' and selected else current.id if current is defined and current else cid if view in ['ai','chapters','review','coverage','queue','exports'] else '')}}">
 <a class="skip" href="#content">Skip to content</a>
 <button id="shade" aria-label="Dismiss navigation" tabindex="-1" hidden></button>
 <aside id="sidebar">

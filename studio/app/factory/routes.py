@@ -85,10 +85,21 @@ def install(app, sessions, templates, context):
         )
     )
 
+    @app.get("/factory/usage.json")
+    def usage_download(request: Request):
+        with store.transaction() as db:
+            rows, _, _ = budgets.report(budgets.history(db), request.query_params)
+        return JSONResponse(
+            budgets.sanitized(rows),
+            headers={"Content-Disposition": "attachment; filename=factory-usage.json"},
+        )
+
     @app.get("/factory/status")
     def status():
         with store.transaction() as db:
-            return db.one("select count(*) running from production_jobs where state='Running'")
+            return db.one(
+                "select count(*) running from production_jobs where state='Running'"
+            )
 
     @app.get("/factory/diagnostics.json")
     def diagnostics():
@@ -132,6 +143,13 @@ def install(app, sessions, templates, context):
             )
             job = int(data.get("job", 0))
             url = "/factory/jobs/" + str(job)
+            if op == "verify":
+                from .backups import preview
+
+                _, files = preview(store, int(data["key"]))
+                return {
+                    "message": f"Verified {len(files)} files and database integrity."
+                }
             if op in ("backup", "retention"):
                 from . import backups
 
@@ -243,28 +261,49 @@ def install(app, sessions, templates, context):
         view = "library" if request.url.path == "/library" else "factory"
         try:
             with store.transaction() as db:
-                ctx = context(db, view, "", 0, 0, 0, {"_last": request.cookies.get("studioChapter")})
+                ctx = context(
+                    db,
+                    view,
+                    "",
+                    0,
+                    0,
+                    0,
+                    {"_last": request.cookies.get("studioChapter")},
+                )
                 ctx.update(tab=tab, params=params, now=worker.now(), job=job)
                 if view == "library":
                     if params.get("read"):
                         ctx.update(library.reading(db, params["read"]))
                     else:
                         ctx.update(
-                            groups=library.library(db, params),
+                            groups=library.library(db, params)
+                            if params.get("id") or params.get("status")
+                            else [],
+                            **(
+                                {}
+                                if params.get("id") or params.get("status")
+                                else library.shelf(db, params)
+                            ),
                             changes=db.rows(
                                 "select * from production_changes order by rowid desc limit 200"
                             ),
                         )
                 elif tab == "new":
                     ctx.update(
-                        saved=config(db.get("production_jobs", int(params["edit"]))).model_dump(mode="json")
-                        if params.get("edit", "").isdigit() else None,
-                        readiness={r["id"]: r for r in db.rows("""
+                        saved=config(
+                            db.get("production_jobs", int(params["edit"]))
+                        ).model_dump(mode="json")
+                        if params.get("edit", "").isdigit()
+                        else None,
+                        readiness={
+                            r["id"]: r
+                            for r in db.rows("""
                             select c.id, count(t.id) sections, sum(t.version>0) applied,
                             sum(t.stale) changed, count(l.task) partial
                             from chapters c left join tasks t on t.chapter=c.id and not t.archived
                             left join (select distinct task from lesson_parts) l on l.task=t.id
-                            group by c.id""")},
+                            group by c.id""")
+                        },
                         depths=profiles.DEPTHS,
                         options=profiles.OPTIONS,
                         strategies=batching.STRATEGIES,
@@ -330,7 +369,23 @@ def install(app, sessions, templates, context):
                             )
                         )
                     if job or tab == "usage":
-                        history = budgets.history(db, job or None)
+                        history, options, totals = budgets.report(
+                            budgets.history(db, job or None),
+                            params if tab == "usage" else {},
+                        )
+                        offset = (
+                            int(params["offset"][:8])
+                            if params.get("offset", "").isdecimal()
+                            else 0
+                        )
+                        ctx.update(
+                            options=options,
+                            offset=offset,
+                            local_counts=budgets.usage(
+                                db, job, worker.owner, worker.now(), "Asia/Kolkata"
+                            ),
+                        )
+
                         durations = [
                             h["duration"] for h in history if h["duration"] is not None
                         ]
@@ -341,6 +396,7 @@ def install(app, sessions, templates, context):
                         ctx.update(
                             history=history,
                             usage_totals={
+                                **totals,
                                 "Reported tokens": sum(measured) if measured else "—",
                                 "Reports with total": len(measured),
                                 "Mean seconds": round(
@@ -385,8 +441,10 @@ def install(app, sessions, templates, context):
                           (select count(*) from (select book from chapters group by book having min(approved)=1)) books from production_work w join chapters c on c.id=w.chapter""")
                         )
                 ctx.update(
-                    auth=sessions.auth_blocker(), provider=plan_queue.selected(db),
-                    registration=sessions.auth.vault.selected or "", direct=chatgpt.PROVIDER
+                    auth=sessions.auth_blocker(),
+                    provider=plan_queue.selected(db),
+                    registration=sessions.auth.vault.selected or "",
+                    direct=chatgpt.PROVIDER,
                 )
             return templates.TemplateResponse(
                 request=request, name="base.html", context=ctx

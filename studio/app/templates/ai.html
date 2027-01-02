@@ -1,7 +1,9 @@
+<section><h2>Teach one chapter</h2><p>Use this page for individual batches. For automatic book production use <a href="/factory">Content Factory</a>. The <a href="/queue?cid={{cid}}">manual queue</a> prepares files for you to transfer yourself.</p>
+<div class="bar"><a href="#chatgpt-auth">Connection and preferences</a><a href="#readiness">Chapter readiness</a>{% if provider=='openai_siwc' and c %}<a href="#batch-preview">Plan</a><a class="btn" href="#controls">Generate and confirm</a><a href="#usage">Session history</a>{% endif %}<a href="/results">Read results</a></div></section>
 {% include 'chatgpt.html' %}
 {% if c and chapter_readiness %}
 <section>
-<div class="between"><h2>Chapter readiness · {{chapter_readiness.mode}} mode</h2><span class="tag">{{chapter_readiness.readiness_state}}</span></div>
+<div class="between"><h2 id="readiness">Chapter readiness · {{chapter_readiness.mode}} mode</h2><span class="tag">{{chapter_readiness.readiness_state}}</span></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:10px 0">
 <div><small>Auto-prepared</small><b>{{chapter_readiness.auto_prepared}}</b></div>
 <div><small>Auto-excluded</small><b>{{chapter_readiness.auto_excluded}}</b></div>

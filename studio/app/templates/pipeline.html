@@ -24,15 +24,23 @@
 <div class="bar">{% if not t.version and not t.stale %}<button>Save prompt</button><button data-op="submitted">Mark submitted</button>{% endif %}<button type="button" id="copy" class="light">Copy prompt</button></div></form>
 <p>Save changes before downloading. No provider is contacted.</p><div class="bar"><a href="/package/{{t.id}}">Download ZIP</a><a href="/package/{{t.id}}?images=true">ZIP with pages</a><a class="btn" href="/review?cid={{cid}}&task={{t.id}}">Review response</a></div>
 {% else %}
+<form action="review_note">{{hidden('key',t.id)}}{{hidden('version',t.version)}}<label>Review note or correction needed<textarea name="note" maxlength="2000" required></textarea></label><button class="light">Add review note</button> <a href="/factory/new?book={{c.book}}&cid={{cid}}&task=Repair">Prepare targeted repair</a></form>
+{% for row in review_notes %}{% set comment=loads(row.evidence) %}<p>Revision {{comment.version}} · {{row.created}} UTC · {{comment.note}}</p>{% endfor %}
+{% if versions and not t.stale %}<details><summary>Edit teaching text or restore an earlier revision</summary>
+<form action="accept" id="textRevision">{{hidden('key',t.id)}}{{hidden('version',t.version)}}
+<label>Start from revision<select id="revisionSource">{% for d in versions %}<option value="{{d.response}}">Revision {{d.version}} · {{d.created}}</option>{% endfor %}</select></label>
+<div id="blockEditor"></div><input type="hidden" name="response">
+<label><input type="checkbox" required name="replace"> Save as a new revision and reopen academic and translation checks</label>
+<button>Validate and save revision</button></form></details>{% endif %}
 {% if t.error %}<pre class="error">{{t.error}}</pre><p>Previous accepted content is retained. Correct the rejected response below.</p>{% endif %}
 {% if not t.stale %}<details {{'open' if t.error or not versions}}><summary>Import or edit structured response</summary>
 <form action="accept">{{hidden('key',t.id)}}{{hidden('version',t.version)}}<label>Upload JSON (overrides pasted text)<input name="file" type="file" accept=".json"></label>
 <label>Response JSON<textarea name="response" rows="15">{{t.rejected if t.rejected!=none else versions[0].response if versions else ''}}</textarea></label>{% if t.academic or t.translated %}<label><input required type="checkbox" name="replace"> Replace reviewed draft and reopen approvals</label>{% endif %}<button>Validate &amp; save new draft</button></form></details>
-{% if versions and not t.error %}<div class="bar">{% for op,label,done in [('academic','Academic review',t.academic),('translation','Translation review',t.translated)] %}{% if done %}<span class="tag">{{label}} approved</span>{% else %}<form action="{{op}}" data-confirm="Approve this task after checking both source and teaching text?">{{hidden('key',t.id)}}<button>Approve {{label|lower}}</button></form>{% endif %}{% endfor %}<a href="/coverage?cid={{cid}}">Check coverage</a></div>{% endif %}
+{% if versions and not t.error %}<div class="bar">{% for op,label,done in [('academic','Academic review',t.academic),('translation','Translation review',t.translated)] %}{% if done %}<span class="tag">{{label}} approved</span>{% else %}<form action="{{op}}" data-confirm="Approve this task after checking both source and teaching text?">{{hidden('key',t.id)}}{{hidden('version',t.version)}}<button>Approve {{label|lower}}</button></form>{% endif %}{% endfor %}<a href="/coverage?cid={{cid}}">Check coverage</a></div>{% endif %}
 {% endif %}
 {% for d in versions %}<a class="pill" href="/history/{{d.id}}">v{{d.version}} · {{d.created}} UTC</a>{% endfor %}
 {% endif %}
-<form action="archive" data-confirm="Remove this task from the chapter and retain its history?">{{hidden('key',t.id)}}<button class="light">Archive task for replacement</button></form>
+<form action="archive" data-confirm="Remove this task from the chapter and retain its history?">{{hidden('key',t.id)}}{{hidden('version',t.version)}}<button class="light">Archive task for replacement</button></form>
 </section>{% endif %}
 {% if archived %}<details><summary>Archived tasks</summary>{% for a in archived %}<a href="/archive/{{a.id}}">Task #{{a.id}} · {{a.version}} versions</a> {% endfor %}</details>{% endif %}
 {% if view=='review' %}{{preview()}}{% endif %}
@@ -50,6 +58,7 @@
 <div class="bar"><a href="/review?cid={{cid}}">Review drafts</a><a href="/exports?cid={{cid}}">Go to exports</a></div></section>
 {% else %}
 <section><h2>{{c.en or c.odia}}</h2><p>Android v0.2.0 · {{r.blocks|length}} blocks · {{'Approved for export' if r.approved else 'Private draft only'}}</p>
+{% if not r.approved %}<p>{{r.missing|length}} missing sources · {{r.unreviewed}} pages awaiting review · {{r.stale}} tasks to check. Confirm both languages, accuracy and rights in Coverage before approval.</p>{% endif %}
 <form action="export" class="bar">{{hidden('chapter',cid)}}<label>Export type<select name="mode"><option value="draft">Private testing draft</option>{% if r.approved %}<option value="approved">Teacher approved</option>{% endif %}</select></label><button>Export Android JSON</button><a href="/coverage?cid={{cid}}">Review readiness</a></form></section>
-<section><h2>Export history</h2><p>Android 0.2.0 displays figure references and plain expressions. Images, advanced notation and Studio evidence stay in the workspace. Limit 2 MiB UTF-8.</p><small>{{root}}\exports</small>{% for e in exports %}<div class="row"><a href="/download/{{e.id}}">{{e.filename}}</a> · {{e.bytes}} bytes<small>{{e.created}} UTC</small></div>{% else %}<p>No exports yet.</p>{% endfor %}</section>{{preview()}}
+<section><h2>Export history</h2><p>Android 0.2.0 displays figure references and plain expressions. Images, advanced notation and Studio evidence stay in the workspace. Limit 2 MiB UTF-8.</p><small>Private workspace · exports</small>{% for e in exports %}<div class="row"><a href="/download/{{e.id}}">{{e.filename}}</a> · {{e.bytes}} bytes<small>{{e.created}} UTC</small></div>{% else %}<p>No exports yet.</p>{% endfor %}</section>{{preview()}}
 {% endif %}

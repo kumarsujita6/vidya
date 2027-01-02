@@ -1,34 +1,74 @@
-import re
-
 from .. import pipeline
 from . import quality, sources, translation
 
 
 def matches(db, query):
-    """Use a connection-private index so recovered teaching remains searchable offline."""
-    if (
-        not query
-        or not db.one("select sqlite_compileoption_used('ENABLE_FTS5') ok")["ok"]
-    ):
+    """Search all three text sources so recovered teaching remains searchable offline."""
+    if not query:
         return set()
-    terms = re.findall(r"[^\W_]+", query)
-    if not terms:
-        return set()
-    db.execute(
-        "create virtual table if not exists temp.lesson_search using fts5(chapter unindexed,body,tokenize='unicode61 remove_diacritics 0')"
-    )
-    db.execute("delete from temp.lesson_search")
-    db.execute("""insert into temp.lesson_search
-        select chapter,coalesce(corrected,original) from inventory
-        union all select t.chapter,d.response from drafts d join tasks t on t.id=d.task
-        union all select t.chapter,l.blocks from lesson_parts l join tasks t on l.task=t.id""")
-    expression = " AND ".join('"' + v + '"' for v in terms)
+    # Literal matches preserve Odia combining marks and work without FTS5.
     return {
         r["chapter"]
         for r in db.rows(
-            "select distinct chapter from temp.lesson_search where lesson_search match ?",
-            expression,
+            """
+        select chapter from inventory where instr(lower(coalesce(corrected,original)),?)
+        union select t.chapter from drafts d join tasks t on t.id=d.task where instr(lower(d.response),?)
+        union select t.chapter from lesson_parts l join tasks t on t.id=l.task where instr(lower(l.blocks),?)
+        """,
+            query,
+            query,
+            query,
         )
+    }
+
+
+def shelf(db, filters):
+    """Cheap book summaries. Only open a full quality ledger on demand."""
+    rows = db.rows("""
+        with sections as (
+          select t.chapter,count(*) n,sum(t.version>0) drafts,min(t.translated and not t.stale) translated,
+          max(d.created) updated from tasks t left join drafts d on d.task=t.id and d.version=t.version
+          where not t.archived group by t.chapter
+        ), results as (
+          select t.chapter,max(l.attempt) generated from lesson_parts l join tasks t on t.id=l.task
+          where not t.archived group by t.chapter
+        )
+        select b.*,count(c.id) chapters,coalesce(sum(c.approved),0) approved,
+        count(case when s.drafts>0 then 1 end) drafted,coalesce(sum(s.translated),0) translated,
+        max(s.updated) updated,max(r.generated) generated,count(r.generated) notes
+        from books b left join chapters c on c.book=b.id left join sections s on s.chapter=c.id
+        left join results r on r.chapter=c.id group by b.id order by b.title,b.id""")
+    query = filters.get("q", "").strip().casefold()[:160]
+    if query:
+        hit = matches(db, query)
+        books = {
+            c["book"]
+            for c in db.rows("select id,book,en,odia from chapters")
+            if c["id"] in hit or query in f"{c['en']} {c['odia']}".casefold()
+        }
+        rows = [r for r in rows if r["id"] in books or query in r["title"].casefold()]
+    rows = [
+        r
+        for r in rows
+        if all(
+            not filters.get(k) or str(r[k]) == filters[k]
+            for k in ("curriculum", "grade", "subject", "language", "edition")
+        )
+    ]
+    sort = filters.get("sort")
+    if sort in ("updated", "generated"):
+        rows.sort(
+            key=lambda r: r[sort] or (0 if sort == "generated" else ""), reverse=True
+        )
+    page = (
+        max(1, int(filters.get("p", "1")[:6]))
+        if filters.get("p", "").isdecimal()
+        else 1
+    )
+    return {
+        "shelf": rows[(page - 1) * 24 : page * 24],
+        "page": page,
+        "more": len(rows) > page * 24,
     }
 
 
@@ -56,14 +96,6 @@ def library(db, filters):
                 not in " ".join(
                     str(x) for x in (book["title"], c["en"], c["odia"])
                 ).casefold()
-                and not db.rows(
-                    """select 1 from inventory where chapter=? and instr(lower(coalesce(corrected,original)),?)
-              union all select 1 from drafts d join tasks t on t.id=d.task where t.chapter=? and instr(lower(d.response),?) limit 1""",
-                    cid,
-                    query,
-                    cid,
-                    query,
-                )
             ):
                 continue
             summary = quality.chapter(db, cid)
@@ -83,6 +115,7 @@ def library(db, filters):
                 "Prepared": bool(tasks) and not any(t["stale"] for t in tasks),
                 "Drafts": summary["complete"],
                 "Partial": summary["status"] == "Draft incomplete",
+                "Ready for review": summary["complete"] and not c["approved"],
                 "Reviewed": bool(tasks) and all(t["academic"] for t in tasks),
                 "Approved": summary["status"] == "Approved",
                 "Translated": not missing,

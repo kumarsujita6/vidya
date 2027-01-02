@@ -1,10 +1,14 @@
-<section id="reader" class="reader">
+<script defer src="/static/reading.js"></script>
+<section data-call="{{r.id}}" data-cid="{{r.chapter}}" data-location="{{r.chapter if full else r.id|string~'-'~r.aid|string}}" id="reader" class="reader">
 <div class="between"><small>{{reader_book.title}} · {{reader_book.subject}} · Class {{reader_book.grade}}</small><span class="tag">Private · {{available_count}} / {{chapter_total}} sections available</span></div>
 <h2>{{r.en or r.odia}}</h2>
 <div class="bar">
 <a class="btn {{'light' if full}}" href="/results?call={{r.id}}&amp;attempt={{r.aid or 0}}">This batch</a>
 <a class="btn {{'light' if not full}}" href="/results?call={{r.id}}&amp;view=chapter">Full chapter</a>
-{% for n in reading %}<a href="#lesson-{{loop.index}}">§ {{n.key}}</a>{% endfor %}</div>
+<a href="/library?id={{reader_book.id}}">Return to library</a>
+{% for label,ch in neighbors if ch %}<a href="{{'/results?call='~ch.latest~'&view=chapter' if ch.latest else '/library?read='~ch.id}}">{{label}} chapter · {{ch.number}}</a>{% endfor %}</div>
+<div class="bar"><label>Contents<select id="toc">{% for n in reading %}<option value="{{loop.index0}}">Section {{n.key}} · {{n.status}}</option>{% endfor %}</select></label>
+<progress id="readingProgress" value="0" max="1" aria-label="Reading position"></progress></div>
 {% if incomplete or full and available_count<chapter_total %}<p class="reader-warning">Some source material requires continuation or review.</p>{% endif %}
 <details id="quality"><summary>Chapter coverage and local quality indicators</summary>
 <p>Latest available core sections. Source links do not prove complete meaning or academic accuracy. Counts use text fields across displayed languages. All flags are heuristic.</p>
@@ -22,8 +26,20 @@
 <button class="light" id="focusLesson" aria-pressed="false">Focus</button>
 <button class="light" id="compareLesson" aria-pressed="false">Compare textbook</button>
 </div>
+<div class="bar reading-options">
+<button id="previousSection" class="light">Previous section</button><button id="nextSection" class="light">Next section</button>
+<label>Language<select id="lessonLanguage"><option value="both">Bilingual</option><option value="en">English</option><option value="or">Odia</option></select></label>
+<label>Arrangement<select id="arrangement"><option value="stack">Stacked</option><option value="parallel">Side by side</option></select></label>
+<label><input id="odiaFirst" type="checkbox"> Odia first</label>
+<label>Line spacing<select id="leading"><option>1.8</option><option>1.6</option><option>2.1</option></select></label>
+<label>Width<select id="measure"><option>72ch</option><option>64ch</option><option>84ch</option></select></label>
+<button class="light" id="present">Teach full screen</button>
+<button class="light" id="hideAnswers">Hide answers</button>
+<a href="/review?cid={{r.chapter}}">Review and edit</a></div>
+<p id="missingLanguage" hidden>Some passages have no translation. <a href="/factory/new?book={{reader_book.id}}&cid={{r.chapter}}&task=Translate">Check translation eligibility</a></p>
+<div id="comparisonOptions" hidden><label>Source width<input type="range" min="30" max="65" value="40" id="split"></label><label>Original page<select id="sourcePage"><option value="">Reconstructed text</option>{% for p in reader_pages if p.ready %}<option value="{{p.id}}">PDF {{p.doc}} · Page {{p.num}}</option>{% endfor %}</select></label></div>
 <fieldset class="bar"><legend>Show alongside textbook teaching</legend>
-{% for label in ['Practice','Revision','Teacher resources'] %}<label><input type="checkbox" data-resource="{{label}}"> {{label}}</label>{% endfor %}
+{% for label in ['Practice','Revision','Teacher resources','Additional examples'] %}<label><input type="checkbox" data-resource="{{label}}"> {{label}}</label>{% endfor %}
 <button class="light" id="showAll">Show all</button><output id="visibleCount" aria-live="polite"></output></fieldset>
 {% for n in reading %}
 <div class="reading-section" id="lesson-{{loop.index}}">
@@ -35,26 +51,29 @@
 <p>Source coverage {{n.covered}} / {{n.total}} · {{n.blocks|length}} blocks · {{n.status if n.status in ['Candidate','Approved','Applied'] else 'Unverified output'}}</p>
 <p>Source links and block structure · {{"check issues below" if n.issues else "local checks only"}}. Human approval · {{"reviewed" if n.status=="Approved" else "not established"}}</p>
 <p>Unresolved {{n.outstanding}} · Unmapped {{n.missing}}</p>
+{% for b in n.blocks %}<p>{{b.type}} · {{b.origin}} · Sources {{b.sourceIds|join(', ')}}</p>{% endfor %}
 {% for issue in n.issues %}<p>{{issue}}</p>{% endfor %}
 {% if n.findings %}{% for finding in n.findings if n.findings is iterable %}<p>{{finding}}</p>{% endfor %}{% endif %}
 </details>
 <div class="reading-pair">
 <div class="source-pane"><h3>Original evidence</h3>
-{% for s in n.evidence %}<p data-origin="{{s.id}}"><small>p. {{s.p}} · {{s.id}}</small><br>{{s.txt or s.t}}</p>{% endfor %}</div>
+{% for s in n.evidence %}<p tabindex="0" role="button" data-origin="{{s.id}}"><small>p. {{s.p}}</small><br>{{s.txt or s.t}}</p>{% endfor %}</div>
 <div class="teaching-copy">
 {% for b in n.blocks %}
-<div class="passage" tabindex="0" data-kind="{{b.category}}" data-sources="{{b.sourceIds|join(' ')}}" {% if b.category!='Core lesson' and n.resource=='Core lesson' %}hidden{% endif %} data-separate="{{1 if n.resource!='Core lesson' else 0}}">
+<div class="passage" data-block="{{b.type}}" tabindex="0" data-kind="{{b.category}}" data-sources="{{b.sourceIds|join(' ')}}" {% if b.category!='Core lesson' and n.resource=='Core lesson' %}hidden{% endif %} data-separate="{{1 if n.resource!='Core lesson' else 0}}">
 {% if b.category!='Core lesson' %}<small>{{b.category}} · {{b.type|replace('_',' ')}}</small>{% endif %}
 {% if b.type=='answer' %}<details><summary>Show answer</summary>{% endif %}
-{% for lang,v in b.content.items() %}<div lang="{{lang}}">
+<div class="copies">{% for lang,v in b.content.items() %}<div lang="{{lang}}">
 {% if b.type=='heading' %}<h3>{{v.text}}</h3>{% elif b.type in ('question','definition') %}<p><strong>{{v.text}}</strong></p>{% else %}<p>{{v.text}}</p>{% endif %}
 {% if v.choices %}<ol>{% for choice in v.choices %}<li>{{choice}}</li>{% endfor %}</ol>{% if b.correct is number %}<details><summary>Check choice</summary>Choice {{b.correct+1}}</details>{% endif %}{% endif %}
 {% if v.rows %}<div class="scroll"><table>{% for cells in v.rows %}<tr>{% for cell in cells %}<td>{{cell}}</td>{% endfor %}</tr>{% endfor %}</table></div>{% endif %}
 </div>{% endfor %}
-{% if b.shared %}<pre>{{b.shared}}</pre>{% endif %}
+</div>{% if b.shared %}<pre>{{b.shared}}</pre>{% endif %}
+{% if b.missing_picture %}<p>Figure unavailable. Check the original PDF.</p>{% endif %}
 {% for image in b.pictures %}<figure><img loading="lazy" src="/plan-image/{{n.call}}/{{image}}" alt="Textbook illustration for the preceding explanation"><figcaption>Local textbook illustration · verify against original</figcaption></figure>{% endfor %}
 {% if b.type=='answer' %}</details>{% endif %}
 </div>{% endfor %}
 </div></div></div>{% endfor %}
 {% else %}<p>No readable output for this selection.</p>{% endif %}
+<dialog id="enlarge"><form method="dialog"><button>Close image</button></form><label>Zoom<input type="range" min="50" max="240" value="100"></label><div class="scroll"><img alt="Enlarged local evidence"></div></dialog>
 </section>

@@ -14,3 +14,8 @@ B2–4 commit 9ff1215.
 
 ## B5–7 • Guided Factory and monitoring
 factory templates, routes, planning, CSS, JS and factory_browser.cjs. Three input steps, saved review and confirmation, editable drafts, filters, mobile chapter labels and stage history. Reject mixed invalid chapter selection. Headless Edge passed seven fake calls, pause/resume, retry, scheduled cancellation, usage, review and four sizes in both themes. OCR fixture correctly held two jobs at Attention. Next library and reader.
+
+B5–7 commit c010bef.
+
+## B8–15 • Integrated, further QA in progress
+Factory library, usage, routes, reader projections, main actions, profiles, templates and static scripts. Added paged shelf and Unicode search, classroom controls, comparison, revision editor and notes, revision-bound approval, recovery routes, settings, backup verification and sanitised usage. Reader Edge passed. Initial regression 189/190 under sandbox with vault unavailable. Made signed-out state explicit alongside vault diagnostics and failing test passed alone. Ruff clean. Separate restore stays offline under workspace lock. Next B16 browser matrix and C engine checks.

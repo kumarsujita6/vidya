@@ -2,14 +2,14 @@
 <div class="between"><h2>{{provider_choices[provider]}} · {{direct.profile.profile_id if prefs.mode==modes[0] else prefs.mode}}</h2>
 <form class="bar" action="plan_provider">{{hidden('chapter',cid)}}<label>Generation provider<select name="provider">{% for value,label in provider_choices.items() %}<option value="{{value}}" {{'selected' if provider==value}}>{{label}}</option>{% endfor %}</select></label><button class="light">Use provider</button></form></div>
 {% if provider=='openai_siwc' %}
-<div class="between"><strong>{{'Using ChatGPT plan' if connected else 'Plan disconnected'}}</strong><a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Manage usage ↗</a></div>
+<div class="between"><strong>{{'Using ChatGPT plan' if connected else 'ChatGPT account is not signed in.'}}</strong><a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Manage usage ↗</a></div>
 <p>Free local Studio uses your plan for authorized requests. Check ChatGPT settings and disable app credit use before testing. Your account label, registration and session are kept locally with {{'Windows DPAPI' if persistent else 'memory-only storage'}}. Disconnect clears local tokens and requests revocation. Your registration remains for reconnection.</p>
 {% if auth_notice|trim %}<p role="status">{{auth_notice}}</p>{% endif %}
 {% if welcome %}<dialog id="welcomePlan"><h2>You’re using your ChatGPT plan</h2><p>Eligible requests use your ChatGPT allowance. Manage app limits in <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">ChatGPT settings</a>.</p><form action="plan_welcome">{{hidden('chapter',cid)}}<button>Got it</button></form></dialog>{% endif %}
 {% if authorizing %}<form action="plan_abort">{{hidden('chapter',cid)}}<button>Cancel sign-in</button></form>
 {% else %}
 <div class="bar"><form action="plan_connect" class="bar">{{hidden('chapter',cid)}}
-{% if registrations %}<label>Account or workspace<select name="ref">{% for ref,name in registrations.items() %}<option value="{{ref}}" {{'selected' if ref==account}}>{{'Active · ' if ref==account}}{{name}} · {{ref[:7]}}</option>{% endfor %}<option value="">Add account or workspace</option></select></label>{% endif %}
+{% if registrations %}<label>Account or workspace<select name="ref">{% for ref,name in registrations.items() %}<option value="{{ref}}" {{'selected' if ref==account}}>{{'Active · ' if ref==account}}{{name if ui_mode=='ADVANCED' else 'Registration'}} · …{{ref[-4:]}}</option>{% endfor %}<option value="">Add account or workspace</option></select></label>{% endif %}
 <button class="siwc" data-oai-siwc-button>Continue with ChatGPT</button></form>
 {% if account %}{% for op,label in [('plan_refresh','Refresh available models'),('plan_disconnect','Disconnect account')] %}<form action="{{op}}">{{hidden('chapter',cid)}}{{hidden('ref',account)}}<button class="light">{{label}}</button></form>{% endfor %}{% endif %}</div>
 {% endif %}
@@ -66,7 +66,7 @@
 <p><strong>{{totals.n}} section assignments → {{plan_calls|length}} batches</strong> · ~{{totals.s}} source + ~{{totals.h}} instructions and schema tokens · {{totals.i}} images. Local estimates exclude visual tokens. Preview again after changing account or settings.</p>
 
 <div id="planControlPanel" class="control-panel" data-blocked="{{'1' if panel_blockers else '0'}}" data-remaining="{{session_budget.remaining}}" data-limit="{{session_budget.limit}}" data-used="{{session_budget.used}}" data-paused="{{paused_count}}" data-eligible="{{eligible_count}}">
-<div class="between"><h3>Generation controls</h3><span class="tag {{'status-completed' if not panel_blockers else 'status-rate-limited'}}">{{'Ready to confirm' if not panel_blockers else 'Action needed'}}</span></div>
+<div class="between"><h3 id="controls">Generation controls</h3><span class="tag {{'status-completed' if not panel_blockers else 'status-rate-limited'}}">{{'Ready to confirm' if not panel_blockers else 'Action needed'}}</span></div>
 <div class="control-meta">
 <div><small>Selected requests</small><strong id="planCount">0 selected</strong></div>
 <div><small>Est. combined input tokens</small><strong id="planTokens">~0</strong></div>
@@ -127,6 +127,8 @@
 {% if p.estimates %}<details><summary>Estimate breakdown · {{p.profile.profile_id}} · {{p.profile.resource}}</summary>
 <p>About {{p.estimates.evidence}} evidence + {{p.estimates.context}} context + {{p.estimates.instructions}} instructions + {{p.estimates.schema}} schema tokens, plus envelope and images. Text estimates use UTF-8 bytes ÷ 4. Output size depends on complexity. No provider quota estimate is available.</p>{% if p.estimates.prose_range %}<p>Flexible prose guide · {{p.estimates.prose_range|join(" to ")}} words for English paragraphs only. Figures, activities and solutions need separate space.</p>{% endif %}
 {% for boundary in p.boundaries %}{% for warning in boundary.boundary_warnings %}<small>{{warning}}</small><br>{% endfor %}{% endfor %}</details>{% endif %}
+{% if r.state=='Completed' %}<p>Your teaching notes are ready. <a href="/results?call={{r.id}}&view=chapter#reader">Read teaching notes</a> · <a href="/review?cid={{cid}}">Review content</a></p>
+{% elif r.state in ['Incomplete','Partial','Ambiguous','Failed'] %}<p><a href="/results?call={{r.id}}">Check retained output and recover locally</a> before sending more. <a href="/coverage?cid={{cid}}">View missing content</a></p>{% endif %}
 {% if r.detail %}<p>{{r.detail}} <a href="/results?call={{r.id}}">View result</a></p>{% endif %}
 {% if r.state=='Rate limited' %}<p><a class="btn light btn-sm" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage ↗</a></p>{% endif %}
 {% for w in r.batch_warnings %}<p class="advisory-note">Advisory (non-blocking): {{w}}</p>{% endfor %}
@@ -153,7 +155,7 @@
 <section id="usage"><h2>AI Usage</h2><p>Direct ChatGPT · Latest {{plan_usage|length}} attempts. A dash means unavailable. Cached and reasoning counts are included in input and output respectively.</p>
 <div class="usage-scroll"><table class="usage-table"><thead><tr><th>Request</th><th>Model / effort</th><th>State</th><th>Est.</th><th>Input</th><th>Cached</th><th>Output</th><th>Reasoning</th><th>Total</th><th>Seconds</th><th>Retry</th></tr></thead><tbody>
 {% for a in plan_usage %}{% set u=loads(a.usage) %}<tr><td class="nowrap"><a href="/results?call={{a.call_id}}&amp;attempt={{a.id}}">{{a.kind}} #{{a.call_id}}</a></td><td>{{loads(a.prefs).model}} · {{loads(a.prefs).effort}}</td><td class="wrap-cell">{{a.state}}{% if a.detail %} · {{a.detail}}{% endif %}</td><td class="num">{{a.estimate or '—'}}</td>{% for k in ['input','cached','output','reasoning','total'] %}<td class="num">{{u.get(k,'—')}}</td>{% endfor %}<td class="num">{{a.duration if a.duration!=none else '—'}}</td><td class="num">{{a.retry}}</td></tr>{% else %}<tr><td colspan="11">No direct ChatGPT attempts recorded yet.</td></tr>{% endfor %}</tbody></table></div>
-<details open><summary>Arithmetic comparison</summary><div class="usage-scroll"><table class="usage-table"><thead><tr><th>Path</th><th>Input</th><th>Output</th><th>Direct input minus CLI</th></tr></thead><tbody>
+<details><summary>Arithmetic comparison</summary><div class="usage-scroll"><table class="usage-table"><thead><tr><th>Path</th><th>Input</th><th>Output</th><th>Direct input minus CLI</th></tr></thead><tbody>
 {% for a in previous_smokes %}{% set b=loads(a.detail) %}<tr><td>Codex CLI</td><td class="num">{{b.get('input_tokens','—')}}</td><td class="num">{{b.get('output_tokens','—')}}</td><td>Baseline</td></tr>{% endfor %}
 {% for a in plan_usage if a.kind=='Smoke' and a.state=='Completed' %}{% set u=loads(a.usage) %}<tr><td>ChatGPT</td><td class="num">{{u.get('input','—')}}</td><td class="num">{{u.get('output','—')}}</td><td class="num">{% for prior in previous_smokes if 'input_tokens' in loads(prior.detail) and 'input' in u %}{{u.input-loads(prior.detail).input_tokens}} {% else %}—{% endfor %}</td></tr>{% else %}<tr><td>ChatGPT · untested</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>{% endfor %}</tbody></table></div>
 <small>Same arithmetic and integer schema. Direct uses Responses instructions without the CLI harness. Differences do not establish cause, cost or subscription savings.</small></details></section>

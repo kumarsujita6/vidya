@@ -103,6 +103,8 @@ def category(block, resource_name="Core lesson"):
         return "Core lesson"
     if block.get("type") in ("question", "answer"):
         return "Practice"
+    if block.get("type") in ("example", "worked_example"):
+        return "Additional examples"
     if block.get("type") == "revision_point":
         return "Revision"
     return "Teacher resources"
