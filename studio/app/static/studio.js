@@ -347,6 +347,12 @@ if ($('#planSend') && $('#planControlPanel')) {
   const remaining = Number(panel.dataset.remaining || 0);
   const initialSettings = settingsForm ? [...new FormData(settingsForm).entries()].map(([k, v]) => `${k}=${v}`).join('&') : '';
   let settingsDirty = false;
+  let sending = false;
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) location.reload();
+    consent.checked = false;
+    updatePlanUI();
+  });
 
   function buildPayload(selectedEntries) {
     const fd = new FormData();
@@ -370,7 +376,7 @@ if ($('#planSend') && $('#planControlPanel')) {
     const pausedSelected = selected.filter(x => x.dataset.state === 'Paused');
     if (countEl) countEl.textContent = n + ' selected';
     if (tokensEl) tokensEl.textContent = '~' + totalTokens;
-    const consentOk = Boolean(consent && consent.checked);
+    const consentOk = Boolean(consent && consent.checked && !sending);
     const overBudget = n > remaining;
     if (dirtyNote) dirtyNote.hidden = !settingsDirty;
 
@@ -457,6 +463,9 @@ if ($('#planSend') && $('#planControlPanel')) {
     if (!entries.length) return warn('Select at least one eligible batch.');
     if (settingsDirty) return warn('Save changed settings before generating.');
     if (!consent || !consent.checked) return warn('Confirm the explicit transmission checkbox first.');
+    if (sending || baseBlocked || entries.length > remaining) return;
+    sending = true;
+    updatePlanUI();
     triggerBtn.disabled = true;
     try {
       const url = await post('plan_send', buildPayload(entries));
@@ -468,6 +477,8 @@ if ($('#planSend') && $('#planControlPanel')) {
       }
     } catch (err) {
       warn(err.message);
+      sending = false;
+      consent.checked = false;
       triggerBtn.disabled = false;
       updatePlanUI();
     }
@@ -489,13 +500,15 @@ if ($('#planSend') && $('#planControlPanel')) {
     });
   }
   form.addEventListener('submit', e => {
+    e.preventDefault();
+    e.stopPropagation();
     const selected = enabledChoices.filter(x => x.checked);
     if (baseBlocked || settingsDirty || !selected.length || selected.length > remaining || !consent?.checked) {
-      e.preventDefault();
-      e.stopPropagation();
       updatePlanUI();
       warn(reasonEl?.textContent || 'Check selection and consent before generating.');
+      return;
     }
+    dispatch(selected.map(x => [x.dataset.batchId, x.value]), submitBtn);
   }, true);
   updatePlanUI();
 }

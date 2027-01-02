@@ -85,7 +85,10 @@ dialog::backdrop,#shade{background:#070e24a6!important}
 .reader .passage.linked{background:var(--mint)}
 #enlarge img{max-width:none;width:100%}
 #enlarge .scroll{overflow:auto;max-height:65vh}
-.reader:fullscreen{overflow:auto;border-radius:0;--reading-size:clamp(24px,2vw,38px)!important}
+.reader:fullscreen{overflow:auto;border-radius:0;font-size:max(24px,var(--reading-size,20px))}
+.reader:fullscreen .teaching-copy{font-size:max(24px,var(--reading-size,20px))}
+.reader:fullscreen .reading-tools{font-size:1rem}
+.reader:fullscreen .reading-section{scroll-margin-top:6rem}
 .lesson-focus main{margin:0}
 .lesson-focus header{display:none}
 .reader-warning{color:var(--warn);background:var(--bg);border-color:var(--warn)}

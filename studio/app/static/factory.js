@@ -15,6 +15,11 @@
     };
   }
   let busy = false;
+  const confirmBox = root.querySelector('[data-factory=start] [name=confirm]');
+  if (confirmBox) window.addEventListener('pageshow', e => {
+    confirmBox.checked = false;
+    if (e.persisted) location.reload();
+  });
   const submit = async (op, data, button) => {
     if (busy) return;
     busy = true;

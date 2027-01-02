@@ -27,6 +27,9 @@ const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
  fs.mkdirSync(out,{recursive:true});
  const shot=async name=>fs.writeFileSync(out+'/'+name+'.png',Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  await send('Page.enable');
+ await go('ai?cid=lesson_1');
+ await until('document.querySelector("#noBatches") && document.querySelector("#controls + button").disabled');
+
  await send('Emulation.setFocusEmulationEnabled',{enabled:true});
  const ready=()=>until('document.readyState==="complete" && document.querySelector(".factory")');
  const has=text=>until('document.body.innerText.includes('+JSON.stringify(text)+')');

@@ -3,6 +3,18 @@
  if(!tools)return;
  const sections=[...reader.querySelectorAll('.reading-section')];
  const blocks=[...reader.querySelectorAll('.passage')];
+ // Collapse only consecutive identical headings with identical evidence.
+ // Leave the source mappings and the saved answer untouched.
+ for (const [index,block] of blocks.entries()) {
+   const prior=blocks[index-1];
+   if(block.dataset.block!=='heading'||prior?.dataset.block!=='heading'||
+      !block.dataset.sources||block.dataset.sources!==prior.dataset.sources||
+      block.dataset.kind!==prior.dataset.kind||block.querySelector('figure,pre'))continue;
+   const heading=el=>[...el.querySelectorAll('[lang] h3')].map(h=>[h.parentElement.lang,h.textContent.trim()]);
+   if(heading(block).length && JSON.stringify(heading(block))===JSON.stringify(heading(prior))){
+     block.querySelector('.copies').hidden=true;
+   }
+ }
  const key='reading:'+reader.dataset.location;
  localStorage.lastLesson=reader.dataset.call;
  const toc=$('#toc');
@@ -61,6 +73,7 @@
    }
    field.onchange=()=>{localStorage[pref]=field.type==='checkbox'?field.checked:field.value;layout();};
  }
+ reader.addEventListener('scroll',track,{passive:true});
  const resume=blocks[Number(localStorage.getItem(key)??-1)];
  layout();
  if(resume && !resume.hidden && !location.hash)requestAnimationFrame(()=>resume.scrollIntoView());
@@ -72,6 +85,7 @@
    }catch{warn('Full screen unavailable. Use Focus and increase text size.');}
  };
  document.addEventListener('fullscreenchange',()=>{
+   track();
    $('#present').textContent=document.fullscreenElement?'Exit full screen':'Teach full screen';
  });
  $('#compareLesson').addEventListener('click',()=>{
@@ -80,6 +94,7 @@
  $('#split').oninput=e=>reader.style.setProperty('--split',e.target.value+'%');
  const dialog=$('#enlarge');
  function enlarge(img){
+   dialog.querySelector('img').alt=img.alt;
    dialog.querySelector('img').src=img.src;
    dialog.showModal();
  }

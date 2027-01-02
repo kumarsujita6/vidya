@@ -68,7 +68,7 @@
 {% if v.choices %}<ol>{% for choice in v.choices %}<li>{{choice}}</li>{% endfor %}</ol>{% if b.correct is number %}<details><summary>Check choice</summary>Choice {{b.correct+1}}</details>{% endif %}{% endif %}
 {% if v.rows %}<div class="scroll"><table>{% for cells in v.rows %}<tr>{% for cell in cells %}<td>{{cell}}</td>{% endfor %}</tr>{% endfor %}</table></div>{% endif %}
 </div>{% endfor %}
-</div>{% if b.shared %}<pre>{{b.shared}}</pre>{% endif %}
+</div>{% if b.shared %}<pre>{{b.shared}}</pre><small>Original expression · plain text</small>{% endif %}
 {% if b.missing_picture %}<p>Figure unavailable. Check the original PDF.</p>{% endif %}
 {% for image in b.pictures %}<figure><img loading="lazy" src="/plan-image/{{n.call}}/{{image}}" alt="Textbook illustration for the preceding explanation"><figcaption>Local textbook illustration · verify against original</figcaption></figure>{% endfor %}
 {% if b.type=='answer' %}</details>{% endif %}

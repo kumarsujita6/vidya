@@ -34,3 +34,8 @@ C6–13 commit 19e0dad.
 
 ## C13–15 • Windows and evidence
 Updated app/processing.py and tests/test_studio_final.py. Standalone import is covered in a fresh process. The test and nine focused checks passed after the import fix. Updated listener started on the preferred port. Daily launcher reused it. Verified 21 GETs and unchanged key table and PDF fingerprints. No startup registration or new service. Added engineering, performance and accessibility reports. Next check the owner pilot path and public diff, then finish C16.
+
+C13–15 commit c2a6760.
+
+## B9, B12 and C15 • Owner pilot walkthrough
+Updated chatgpt and reader templates, classroom CSS, Studio, Factory and reading scripts, reader and Factory browser checks. Exposed primary passages and nearby context without JSON, moved request numbers into inspection, guarded repeated submission, cleared consent on restored forms and followed full-screen scroll. Skipped identical adjacent headings only with matching source links. The reader fixture already contains a prepared batch, so the empty-plan assertion now runs against the fresh Factory fixture. Isolated Edge passed both scripts including repeated click, single mock dispatch, continuation inspection, unchecked consent and the two-theme matrix. Python syntax, Ruff, JS checks and 229 pytest passed in 129.14 s with one Starlette warning. No new provider activity. Next C14 public diff and C16 handoff.

@@ -100,7 +100,7 @@
 </div>
 <label><input name="allow_continue" type="checkbox"> Authorize targeted follow-up requests for unfinished sections in this run only, within the session budget</label>
 {{pick('continuations','Maximum follow-ups per section',['1','2'],'2')}}
-<label class="check-inline consent-box"><input type="checkbox" id="planConsent" required name="consent" {{'disabled' if panel_blockers}}><span>Send only the selected batch request(s) for this chapter to OpenAI through ChatGPT · {{astra}} · {{direct.effort}}. I authorize this bounded background run using my plan. I checked rights and excluded children's personal data.</span></label>
+<label class="check-inline consent-box"><input type="checkbox" id="planConsent" autocomplete="off" required name="consent" {{'disabled' if panel_blockers}}><span>Send only the selected batch request(s) for this chapter to OpenAI through ChatGPT · {{astra}} · {{direct.effort}}. I authorize this bounded background run using my plan. I checked rights and excluded children's personal data.</span></label>
 <div class="bar control-actions">
 <button type="submit" id="planSubmit" {{'disabled' if panel_blockers}}>Generate selected batches</button>
 <button type="button" id="planResume" class="light" {{'disabled' if panel_blockers or not paused_count}}>Resume</button>
@@ -119,11 +119,21 @@
 <div class="between batch-header">
 <label class="check-inline batch-check-label">
 <input type="checkbox" class="batch-check" name="run_{{r.id}}" value="{{r.fingerprint}}" form="planSend" data-batch-id="{{r.id}}" data-batch-num="{{r.batch_num}}" data-tokens="{{p.estimated}}" data-state="{{r.state}}" {{'disabled' if not r.can_send}}>
-<span><strong>Batch #{{r.batch_num}}</strong> <small class="inline-sub">Request #{{r.id}} · Sections {{p['keys']|join(', ')}} · Pages {{p.pages|join(', ')}}</small></span>
+<span><strong>Batch #{{r.batch_num}}</strong> <small class="inline-sub">{{"Targeted continuation · " if p.parent}}Sections {{p['keys']|join(', ')}} · Pages {{p.pages|join(', ')}}</small></span>
 </label>
 <span class="tag status-{{r.state|lower|replace(' ','-')}}">{{r.state}}</span>
 </div>
-<p class="batch-meta">{{loads(p.prompt).book}} · {{p.mode}} · {{p.language}} · {{r.config.strategy}} · <strong>~{{p.estimated}} input tokens</strong> · <strong>{{p.images|length}} image{{'s' if p.images|length != 1}}</strong> · ~{{p.depth}} output complexity</p>
+{% set evidence=loads(p.prompt) %}
+<p class="batch-meta">{{evidence.book}} · {{p.mode}} · {{p.language}} · {{r.config.strategy}} · <strong>~{{p.estimated}} input tokens</strong> · <strong>{{p.images|length}} image{{'s' if p.images|length != 1}}</strong> · ~{{p.depth}} output complexity</p>
+<details class="batch-scope"><summary>{{'Check unfinished passages' if p.parent else 'Check selected passages'}} · {{evidence.sections|length}} section{{'s' if evidence.sections|length!=1}}</summary>
+{% if p.parent %}<p>Only the passages below need further explanation. The earlier draft remains available. This batch also sends relevant earlier teaching, notes and nearby context.</p>{% endif %}
+{% for part in evidence.sections %}<h4>Section {{part.sectionId}}</h4>
+{% for item in part.sources %}<p><small>Page {{item.p}} · {{item.t}} · Source {{item.id}}</small><br>{{item.txt or 'Check the linked evidence before sending.'}}</p>{% endfor %}
+{% if part.existing %}<p>This task includes existing lesson content.</p>{% endif %}{% endfor %}
+{% if evidence.CONTEXT %}<details><summary>Nearby context only · {{evidence.CONTEXT|length}} passages</summary>{% for num,passage in evidence.CONTEXT.items() %}<p><small>Source {{num}}</small> {{passage}}</p>{% endfor %}</details>{% endif %}
+{% if evidence.glossary %}<p>Also includes {{evidence.glossary|length}} matching glossary entries.</p>{% endif %}
+{% for name in p.images %}<a href="/plan-image/{{r.id}}/{{name}}" target="_blank" rel="noreferrer">Inspect illustration {{loop.index}}</a> {% endfor %}
+</details>
 {% if p.estimates %}<details><summary>Estimate breakdown · {{p.profile.profile_id}} · {{p.profile.resource}}</summary>
 <p>About {{p.estimates.evidence}} evidence + {{p.estimates.context}} context + {{p.estimates.instructions}} instructions + {{p.estimates.schema}} schema tokens, plus envelope and images. Text estimates use UTF-8 bytes ÷ 4. Output size depends on complexity. No provider quota estimate is available.</p>{% if p.estimates.prose_range %}<p>Flexible prose guide · {{p.estimates.prose_range|join(" to ")}} words for English paragraphs only. Figures, activities and solutions need separate space.</p>{% endif %}
 {% for boundary in p.boundaries %}{% for warning in boundary.boundary_warnings %}<small>{{warning}}</small><br>{% endfor %}{% endfor %}</details>{% endif %}
@@ -137,7 +147,7 @@
 <p class="batch-reason">Disabled: {{b.reason}} {% if b.href and b.action %}<a href="{{b.href}}">{{b.action}}</a>{% elif b.action %}<strong>{{b.action}}</strong>{% endif %}</p>
 {% endif %}
 <div class="between batch-actions">
-<details class="batch-details"><summary>Review prompt and evidence</summary><pre>{{p.instructions}}</pre><pre>{{dump(loads(p.prompt))}}</pre>
+<details class="batch-details"><summary>Review prompt and evidence</summary><p>Request #{{r.id}}</p><pre>{{p.instructions}}</pre><pre>{{dump(evidence)}}</pre>
 {% for name,d in p.images.items() %}<a href="/plan-image/{{r.id}}/{{name}}" target="_blank" rel="noreferrer">{{name}} · {{d.size}} bytes</a> {% endfor %}
 {% if ui_mode=='ADVANCED' %}<p>Request {{r.fingerprint}} · Prompt {{p.version}} · {{r.config.format}}</p>{% endif %}</details>
 <div class="batch-gen-wrap">
@@ -148,7 +158,9 @@
 </div>
 {% endfor %}
 {% else %}
-<p>No prepared batches yet. Click <strong>Preview batches locally</strong> above to compile prompts and inspect evidence offline.</p>
+<h3 id="controls">Generation controls</h3>
+<button disabled aria-describedby="noBatches">Generate selected batches</button>
+<p id="noBatches">No prepared batches yet. Click <strong>Preview batches locally</strong> above to compile prompts and inspect evidence offline.</p>
 {% endif %}
 </section>{% endif %}
 
