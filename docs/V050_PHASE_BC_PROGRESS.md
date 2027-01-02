@@ -29,3 +29,8 @@ B16 and C1–5 commit aea2c40.
 
 ## C6–13 • Integrated verification
 Reader, responses, translation, templates, Factory scripts, Edge tests and studio_benchmark.py. Retained section history and inspected both targeted continuations offline. Private audit in ignored verification directory. Corrected missing chapter metadata, diagram/budget field collision on re-edit, accidental broadening on clear, stale wizard step after returning from edit, and prevented hiding sole source links. Literal Odia search and translation shape checks. Paged results. Grouping chapter selections once reduced wizard median from 330 to 38 ms on synthetic scale data. Edge 23 routes, ten CSS sizes and two themes passed. 228 pytest cases passed including all 190 prior tests. Offline Gradle succeeded, Kotlin importer ran against synthetic v1 variations. No device or provider trial. Next C13 listener restart, C14–16 audit, evidence and handoff.
+
+C6–13 commit 19e0dad.
+
+## C13–15 • Windows and evidence
+Updated app/processing.py and tests/test_studio_final.py. Standalone import is covered in a fresh process. The test and nine focused checks passed after the import fix. Updated listener started on the preferred port. Daily launcher reused it. Verified 21 GETs and unchanged key table and PDF fingerprints. No startup registration or new service. Added engineering, performance and accessibility reports. Next check the owner pilot path and public diff, then finish C16.

@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import auto_prep, eligibility, jobs, pdf_service
+from . import eligibility, jobs, pdf_service
 from .database import require
 
 worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="layout")
@@ -181,6 +181,8 @@ def analyze(db, doc):
         eligibility.effective_mode(db, book_id=source_doc["book"]) == "AUTOMATIC"
         and db.rows("select id from pages where doc=? and image is not null", doc)
     ):
+        from . import auto_prep
+
         auto_prep.AutoPreparationService().prepare_document(db, doc, mode="AUTOMATIC")
 
 

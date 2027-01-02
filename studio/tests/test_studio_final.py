@@ -22,6 +22,16 @@ from app.factory import backups, budgets, translation, worker
 from app.main import create_app
 
 
+def test_standalone_processing_import():
+    # The layout worker can be imported before FastAPI has loaded its routes.
+    subprocess.run(
+        [sys.executable, "-c", "from app.processing import analyze"],
+        cwd=Path(__file__).resolve().parents[1],
+        check=True,
+        timeout=30,
+    )
+
+
 def classroom_book(s):
     with s.store.transaction(True) as db:
         book = inventory.book(
