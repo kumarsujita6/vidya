@@ -1,4 +1,10 @@
-# VIDYA Studio 0.4.4
+# VIDYA Studio 0.5.0
+
+[Content Factory](../docs/CONTENT_FACTORY.md) · [Teacher instructions](../docs/V050_TEACHER_GUIDE.md) · [Phase A evidence](../docs/V050_PHASE_A_VERIFICATION.md)
+
+Start with the Windows launcher and open [Content Factory](http://127.0.0.1:8765/factory). Review selected editions, evidence, limits and expiry before authorising a job. Use [Academic Library](http://127.0.0.1:8765/library) for private reading. Schema 9 adds the durable production queue. Live provider verification remains pending.
+
+## Existing direct and manual workflows
 
 [Teacher workflow](../docs/TEXTBOOK_MASTER.md) · [Chapter boundaries](../docs/CHAPTER_CONTINUITY.md) · [Recovery](../docs/GENERATION_RECOVERY.md) · [Verified limitations](../docs/V044_VERIFICATION_REPORT.md)
 

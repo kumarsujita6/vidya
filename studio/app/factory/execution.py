@@ -1,4 +1,4 @@
-from .. import ai_queue, plan_queue, profiles
+from .. import ai_queue, packages, plan_queue, profiles
 from ..database import require
 from . import (
     authorisation,
@@ -27,6 +27,13 @@ def execute(worker, w, plan):
             return Step("Prepare", "Page processing finished")
         case "Prepare":
             ready = preparation.prepare(store, cid)
+            if plan.external:
+                with store.transaction(True) as db:
+                    if db.rows(
+                        "select t.id from tasks t where t.chapter=? and not t.archived and not exists (select 1 from evidence_packages p where p.task_id=t.id)",
+                        cid,
+                    ):
+                        packages.build_chapter_packages(db, cid)
             return Step(
                 "Plan",
                 "Chapter prepared",
@@ -41,7 +48,7 @@ def execute(worker, w, plan):
                     "Evidence ready",
                     result={"source": planning.evidence(db, cid)},
                 )
-        case "Generate":
+        case "Generate" | "Translate":
             return generate(worker, w, plan)
         case "Validate":
             with store.transaction() as db:
@@ -49,7 +56,7 @@ def execute(worker, w, plan):
                 if (
                     plan.external
                     and not plan.section
-                    and plan.task == "Lesson"
+                    and plan.task in ("Lesson", "English then Odia")
                     and profiles.resource(plan.settings()) == "Core lesson"
                 ):
                     require(
@@ -73,6 +80,8 @@ def execute(worker, w, plan):
 def generate(worker, w, plan):
     store = worker.store
     now = worker.now()
+    stage = w["stage"]
+    operation = plan.stage_plan(stage)
     cid = w["chapter"]
     with store.transaction() as db:
         docs = sources.documents(db, cid)
@@ -83,10 +92,10 @@ def generate(worker, w, plan):
         try:
             authorisation.account(db, worker, j)
         except ValueError as exc:
-            return Step("Generate", str(exc), wait="Authentication")
+            return Step(stage, str(exc), wait="Authentication")
         grant = authorisation.guard(db, worker, w, plan, now)
         ref = worker.sessions.auth.vault.selected
-        packets, issues = planning.packets(db, cid, plan, ref)
+        packets, issues = planning.packets(db, cid, operation, ref)
         todo = [
             p
             for p in packets
@@ -99,26 +108,41 @@ def generate(worker, w, plan):
             require(not issues, " ".join(issues))
             if profiles.resource(plan.settings()) != "Core lesson":
                 require(packets, "Apply a core lesson before creating resources.")
+            if plan.task == "English then Odia" and stage == "Generate":
+                return Step(
+                    "Translate", "Review the English draft before Odia production."
+                )
             return Step("Validate", "No more eligible requests. Checking coverage.")
         if plan_queue.active(db) or db.rows(
             "select id from ai_units where state in ('Running','Queued')"
         ):
-            return Step(
-                "Generate", "Another generation session is active.", wake=now + 15
-            )
+            return Step(stage, "Another generation session is active.", wake=now + 15)
         reason = budgets.exhausted(db, w, plan, worker, grant)
         if reason:
-            return Step("Generate", reason, wait="Quota")
+            return Step(stage, reason, wait="Quota")
         p = todo[0]
-        key, batch = dispatch.queue(db, w, ref, plan.settings(), p)
-        execution = budgets.reserve(db, w, plan, worker, grant, key, p)
+        key, batch = dispatch.queue(db, w, ref, operation.settings(), p)
+        execution = budgets.reserve(db, w, operation, worker, grant, key, p)
     status, call, aid = dispatch.run(worker, w, plan, key, batch, execution)
     failures = j["failures"] + 1
     if status == "Ambiguous":
         return Step(
-            "Generate",
+            stage,
             "Reconcile possible submission in AI Workspace. Recover locally first.",
             "Ambiguous",
+            failures=failures,
+        )
+    if status == "Not sent":
+        retry = (
+            plan.schedule.resume
+            and w["retries"] < 2
+            and failures < plan.budget.failures
+        )
+        return Step(
+            stage,
+            "Network unavailable before submission.",
+            wait="Scheduled" if retry else "Network",
+            wake=worker.now() + scheduler.backoff(w["retries"]) if retry else 0,
             failures=failures,
         )
     if status == "Rate limited":
@@ -131,28 +155,28 @@ def generate(worker, w, plan):
             and failures < plan.budget.failures
         ):
             return Step(
-                "Generate",
+                stage,
                 "Rate limited. Waiting for provider retry time.",
                 wait="Scheduled",
                 wake=wake,
                 failures=failures,
             )
         return Step(
-            "Generate",
+            stage,
             "Provider limit. Check usage before resuming.",
             wait="Quota",
             failures=failures,
         )
     if status == "Authentication":
         return Step(
-            "Generate",
+            stage,
             "Sign in to the same account and refresh models.",
             wait="Authentication",
             failures=failures,
         )
     if status not in ("Completed", "Incomplete", "Partial"):
         return Step(
-            "Generate",
+            stage,
             "Check provider, evidence and request history.",
             "Blocked",
             failures=failures,
@@ -174,10 +198,10 @@ def generate(worker, w, plan):
             )
         if status == "Incomplete":
             return Step(
-                "Generate", "Review malformed output in Generated Content.", "Blocked"
+                stage, "Review malformed output in Generated Content.", "Blocked"
             )
         if (
-            plan.task in ("Lesson", "Continue")
+            operation.task in ("Lesson", "Continue")
             and not db.get("chapters", cid)["approved"]
         ):
             for u in db.rows(
@@ -193,12 +217,12 @@ def generate(worker, w, plan):
             )
             if not parts:
                 return Step(
-                    "Generate",
+                    stage,
                     "Partial response retained. Review missing sections.",
                     "Blocked",
                 )
     return Step(
-        "Generate",
+        stage,
         "Partial response saved"
         if status == "Partial"
         else "Validated request saved for teacher review",

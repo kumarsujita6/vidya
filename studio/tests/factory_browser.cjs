@@ -72,7 +72,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
  await go('factory/jobs/1/usage');
  await has('72');
  await go('library');
- await click('.factory section details summary');
+ await click('.factory section details:nth-of-type(2) summary');
  await click('a[href*="view=chapter"]');
  await has('25 °C → 5 m²');
  await click('#compareLesson');

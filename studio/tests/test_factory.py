@@ -403,3 +403,127 @@ def test_invalid_transition_and_section(rig):
         with pytest.raises(ValueError):
             move(db, rig.j, "Completed", "invalid", rig.t)
         assert json.loads(db.get("production_work", 1)["snapshot"])["task_scope"] == [1]
+
+
+def test_english_then_odia_waits_for_review(rig):
+    rig.start(task="English then Odia")
+    assert rig.drain() == "Attention"
+    with rig.store.transaction(True) as db:
+        assert db.get("production_work", 1)["stage"] == "Translate"
+        for i in (1, 2):
+            pipeline.review(db, i, "academic")
+
+    def translate(ref, opts, stop):
+        rows = []
+        for s in json.loads(opts["prompt"])["sections"]:
+            p = part(s["sectionId"])
+            p["blocks"][0]["content"]["or"] = {
+                "text": "ବିଜ୍ଞାନ",
+                "choices": [],
+                "rows": [],
+            }
+            rows.append(p)
+        return dump({"sections": rows}), {"total": 42}
+
+    rig.s.provider.submit = translate
+    rig.control("retry", work=1)
+    assert rig.drain() == "Completed"
+    with rig.store.transaction() as db:
+        assert (
+            len(
+                db.rows(
+                    "select * from ai_units where state='Candidate' and language='both'"
+                )
+            )
+            == 2
+        )
+        assert not db.rows("select * from tasks where translated=1 or academic=0")
+        assert len(db.rows("select * from production_grants")) == 1
+        assert budgets.history(db, 1)[0]["kind"] == "Translate"
+
+
+def test_repreview_expired(rig):
+    rig.start()
+    rig.t += 90000
+    assert rig.preview() == 2
+    with rig.store.transaction() as db:
+        assert db.get("production_jobs", 1)["state"] == "Cancelled"
+
+
+def test_catalogue_mock_download(tmp_path, monkeypatch):
+    import httpx
+
+    import fixtures
+    from app import downloader
+    from app.factory import sources
+
+    s = create_app(tmp_path).state.sessions
+    rig = Rig(s)
+    with rig.store.transaction(True) as db:
+        key = db.add(
+            "catalogue_books",
+            provider="ncert",
+            book_code="fixture",
+            title="Field Notes",
+            grade=6,
+            curriculum="CBSE",
+            subject="Science",
+            edition="1",
+            academic_year="2026",
+        )
+        db.add(
+            "catalogue_chapters",
+            catalogue_book=key,
+            chapter_num=1,
+            title="Observation",
+            url="https://ncert.nic.in/textbook/pdf/fixture.pdf",
+        )
+        assert sources.register(db, key) == sources.register(db, key) == 1
+    monkeypatch.setattr(downloader.socket, "getaddrinfo", lambda *a, **kw: [])
+    requests = []
+
+    def mock(r):
+        requests.append(r.url.path)
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "application/pdf"},
+            content=fixtures.fixture_a_single_column(),
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(mock)) as client:
+        original = downloader.DownloadService.run_job
+        monkeypatch.setattr(
+            downloader.DownloadService,
+            "run_job",
+            lambda self, store, job: original(self, store, job, client=client),
+        )
+        rig.start(task="Prepare")
+        assert rig.drain() == "Completed"
+        rig.start(task="Prepare", name="Use local PDF")
+        assert rig.drain() == "Completed" and len(requests) == 1
+
+
+def test_pre_send_network_retry(rig):
+    def fail(*args):
+        rig.s.provider.submit = rig.send
+        raise chatgpt.Issue("Connection unavailable before submission.", "Not sent")
+
+    rig.s.provider.submit = fail
+    rig.start(schedule={"resume": True}, budget={"requests": 1})
+    assert rig.drain() == "Scheduled"
+    rig.t += 30
+    assert rig.drain() == "Completed"
+    with rig.store.transaction() as db:
+        assert budgets.usage(db, rig.j, rig.w.owner, rig.t, "UTC")["requests"] == 1
+
+
+def test_authentication_interruption(rig):
+    def fail(*args):
+        rig.s.provider.submit = rig.send
+        raise chatgpt.problem(401, {}, {})
+
+    rig.s.provider.submit = fail
+    rig.start()
+    assert rig.drain() == "Authentication"
+    rig.control("resume")
+    assert rig.drain() == "Completed"

@@ -1,3 +1,7 @@
+# Studio schema 9
+
+The [production database](PRODUCTION_DATABASE.md) adds the local job ledger with foreign keys to existing academic and provider records. Android storage remains independent.
+
 # Storage v2
 Room exports SQL and identity hashes in `app/schemas`. `LibraryDb` uses the private `library.db` file with explicit `MIGRATION_1_2` (no destructive fallback).
 

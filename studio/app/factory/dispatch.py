@@ -32,12 +32,12 @@ def queue(db, w, ref, cfg, packet):
     call = db.get("plan_calls", key)
     require(
         call["account"] == ref
-        and call["state"] in ("Prepared", "Rate limited", "Paused"),
+        and call["state"] in ("Not sent", "Prepared", "Rate limited", "Paused"),
         "Existing request needs review. Open Generated Content.",
     )
     require(
         not db.rows(
-            "select id from production_attempts where request=? and state not in ('Rate limited','Abandoned','Reconciled','Authentication')",
+            "select id from production_attempts where request=? and state not in ('Rate limited','Abandoned','Reconciled','Authentication','Not sent')",
             key,
         ),
         "Request already attempted. Inspect history.",
@@ -65,6 +65,16 @@ def run(worker, w, plan, key, batch, execution):
                 and counts["daily"] <= plan.budget.daily,
                 "Budget reduced before dispatch.",
             )
+            if w["stage"] == "Translate" or plan.task == "Translate":
+                from .planning import packets
+
+                available, _ = packets(
+                    db, w["chapter"], plan.stage_plan(w["stage"]), call["account"]
+                )
+                require(
+                    any(p["fingerprint"] == call["fingerprint"] for p in available),
+                    "Translation prerequisites changed.",
+                )
             plan_queue.sections_for(db, call)
             require(
                 not worker.stop.is_set()

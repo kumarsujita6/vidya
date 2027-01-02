@@ -1,10 +1,41 @@
+import re
+
 from .. import pipeline
 from . import quality, sources, translation
+
+
+def matches(db, query):
+    """Use a connection-private index so recovered teaching remains searchable offline."""
+    if (
+        not query
+        or not db.one("select sqlite_compileoption_used('ENABLE_FTS5') ok")["ok"]
+    ):
+        return set()
+    terms = re.findall(r"[^\W_]+", query)
+    if not terms:
+        return set()
+    db.execute(
+        "create virtual table if not exists temp.lesson_search using fts5(chapter unindexed,body,tokenize='unicode61 remove_diacritics 0')"
+    )
+    db.execute("delete from temp.lesson_search")
+    db.execute("""insert into temp.lesson_search
+        select chapter,coalesce(corrected,original) from inventory
+        union all select t.chapter,d.response from drafts d join tasks t on t.id=d.task
+        union all select t.chapter,l.blocks from lesson_parts l join tasks t on l.task=t.id""")
+    expression = " AND ".join('"' + v + '"' for v in terms)
+    return {
+        r["chapter"]
+        for r in db.rows(
+            "select distinct chapter from temp.lesson_search where lesson_search match ?",
+            expression,
+        )
+    }
 
 
 def library(db, filters):
     groups = []
     query = filters.get("q", "").strip().casefold()[:160]
+    full_text = matches(db, query)
     for book in db.rows(
         "select * from books order by curriculum,grade,subject,title,edition"
     ):
@@ -20,6 +51,7 @@ def library(db, filters):
             cid = c["id"]
             if (
                 query
+                and cid not in full_text
                 and query
                 not in " ".join(
                     str(x) for x in (book["title"], c["en"], c["odia"])
@@ -77,6 +109,7 @@ def library(db, filters):
             groups.append(
                 {
                     "book": book,
+                    "metrics": quality.aggregate([i["report"] for i in items]),
                     "chapters": items,
                     "counts": {
                         k: sum(i["flags"][k] for i in items) for k in items[0]["flags"]

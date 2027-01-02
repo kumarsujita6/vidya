@@ -67,6 +67,19 @@ def awake(enabled):
 
 
 def gate(db, j, plan, now):
+    if plan.external and not db.rows(
+        "select id from production_grants where job=? and revoked is null and expires>?",
+        j["id"],
+        now,
+    ):
+        state.move(
+            db,
+            j["id"],
+            "Attention",
+            "Grant expired or revoked. Preview a new plan.",
+            now,
+        )
+        return False
     wake = due(plan.schedule, now)
     if wake:
         if j["state"] != "Scheduled":

@@ -129,3 +129,18 @@ Local commit label `Studio 0.5 X - Simulate a textbook and stress a hundred chap
 Shared headless runner in tests/reader_browser.py, added factory_browser.py and .cjs. Fixed diagram field collision, table and focus styles. 7 mock calls. New job, presets, consent, pause, resume, live progress, retry, OCR issue, comparison, missing Odia, export and cancellation. Four sizes × two themes, no page overflow. 17 private PNGs in workspace/verification/factory. No device or live provider.
 
 Local commit label `Studio 0.5 Y - Exercise isolated Edge job controls and responsive layouts`. Next Z.
+
+### Z · Integrate Studio 0.5.0 and record verification
+
+Implementation and verification complete to the limits in [the verification report](V050_PHASE_A_VERIFICATION.md). A–Y are committed through f76e650. The local Z commit is identified by the subject `Studio 0.5 Z - Integrate Studio 0.5.0 and record verification`. No push, merge or publication.
+
+- Final changes cover studio/app/factory, plan_queue.py, chatgpt.py, version, factory and library templates, tests/test_factory.py, tests/factory_browser.cjs, pytest.ini, both READMEs and the Phase A documentation. Added English then Odia with a human review gate, confirmed non-send retries, expiry handling, source scope checks, temporary SQLite full-text search, usage and quality reporting. Added tests for bilingual production, grant expiry, catalogue reuse, network and authentication.
+- Verified 190 Studio tests, Ruff, compileall, JavaScript, handler and isolated Edge scripts, portable validation and offline Gradle. 54 of 55 Gradle tasks were up to date. Browser evidence and logs are private under studio/workspace/verification. No real academic call or OAuth initiation.
+- Schema 8 → 9 already applied by the launcher after successful copy tests. Verified 15,704 original rows across 44 tables, both PDFs, vault and host identity, Lesson 11 Attempt 3 and Lesson 18. No live jobs created. Preserve studio/workspace/database/backups/phase-a-preupgrade.sqlite3 and the automatic pre-v9 copy. Never rerun this migration or restore as a resume step.
+
+#### Resume exactly here
+
+1. From the repository root run `git status -sb`, `git log -3 --oneline` and `git log --oneline --reverse 7c60b91..HEAD`. Stay on feature/vidya-content-factory-v0.5.0. Read AGENTS.md, CURRENT_STATUS.md, TASK_QUEUE.md and V050_PHASE_A_VERIFICATION.md.
+2. If HEAD is still f76e650, inspect the Z changes listed above, exclude workspace contents and Android files, run `git diff --cached --check` after staging and make the named Z commit locally. If Z is present, keep it and do not repeat completed checks.
+3. Check `Invoke-RestMethod http://127.0.0.1:8765/health`. Expect 0.5.0 and schema 9. If Studio is stopped and no worker owns the workspace, run `.\studio\start_studio.bat -NoBrowser`. Open /factory and /library. Do not start a real job or refresh provider access during development.
+4. Pending work includes conservative edition and section alignment, manual review of stale translations, resource measurements and the remaining browser accessibility matrix. See V050_HELIUM_HANDOFF.md for Phase B. Phase C requires separate owner-authorised provider verification, academic and rights review, physical restart and device import checks. Release remains pending.

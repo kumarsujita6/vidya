@@ -294,6 +294,17 @@ def install(app, sessions, templates, context):
                         ctx.update(details(db, worker, job))
                     if tab == "issues":
                         ctx.update(
+                            exceptions=db.rows(
+                                """select b.title,c.en,c.odia,c.id,p.num,e.severity,e.category,count(distinct e.id) n from exceptions e
+                          left join pages p on p.id=e.page join chapters c on c.id=coalesce(e.chapter,p.chapter)
+                          join books b on b.id=c.book where e.status='Open' and (?=0 or exists(select 1 from production_work w where w.chapter=c.id and w.job=?))
+                          group by c.id,p.id,e.severity,e.category order by case lower(e.severity) when 'critical' then 0 when 'warning' then 1 else 2 end,c.book,c.number,p.num""",
+                                job,
+                                job,
+                            )
+                        )
+                    if tab == "issues":
+                        ctx.update(
                             issues=db.rows(
                                 """select w.*,c.en,c.odia,b.title from production_work w join chapters c on c.id=w.chapter join books b on b.id=w.book where (?=0 or w.job=?) and w.state in ('Blocked','Ambiguous') order by w.state,w.book,c.number""",
                                 job,
@@ -301,7 +312,53 @@ def install(app, sessions, templates, context):
                             )
                         )
                     if job or tab == "usage":
-                        ctx.update(history=budgets.history(db, job or None))
+                        history = budgets.history(db, job or None)
+                        durations = [
+                            h["duration"] for h in history if h["duration"] is not None
+                        ]
+                        reported = [
+                            json.loads(h["usage"] or "{}").get("total") for h in history
+                        ]
+                        measured = [v for v in reported if type(v) is int]
+                        ctx.update(
+                            history=history,
+                            usage_totals={
+                                "Reported tokens": sum(measured) if measured else "—",
+                                "Reports with total": len(measured),
+                                "Mean seconds": round(
+                                    sum(durations) / len(durations), 2
+                                )
+                                if durations
+                                else "—",
+                                "Continuation attempts": sum(
+                                    h["kind"] == "Continue" for h in history
+                                ),
+                                "Unsuccessful attempts": sum(
+                                    h["state"]
+                                    in (
+                                        "Incomplete",
+                                        "Rate limited",
+                                        "Failed",
+                                        "Authentication",
+                                        "Not sent",
+                                        "Ambiguous",
+                                    )
+                                    for h in history
+                                ),
+                                "Duplicate previews": db.one(
+                                    "select count(*) n from production_events where state='Reused' and (?=0 or job=?)",
+                                    job,
+                                    job,
+                                )["n"],
+                            },
+                        )
+                    if tab == "dashboard" and not job:
+                        ctx.update(
+                            remaining=db.rows(
+                                """select j.id,j.name, max(0,g.cap-sum(case when a.id is not null and a.state not in ('Abandoned','Not sent') then 1 else 0 end)) n from production_jobs j join production_grants g on g.job=j.id left join production_attempts a on a.consent=g.id where g.revoked is null and g.expires>? and j.state not in ('Completed','Cancelled') and json_extract(j.config,'$.plan.task') not in ('Validate','Prepare','Export') group by j.id""",
+                                worker.now(),
+                            )
+                        )
                     if not job:
                         ctx.update(
                             stats=db.one("""select count(distinct case when w.state in ('Blocked','Ambiguous') then w.chapter end) attention,

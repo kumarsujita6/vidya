@@ -19,6 +19,7 @@ STAGES = (
     "Prepare",
     "Plan",
     "Generate",
+    "Translate",
     "Validate",
     "Export",
     "Review",
@@ -57,6 +58,7 @@ def move(db, job, state, reason, now, action="worker", **fields):
         fields["started"] = now
     if state in ("Completed", "Cancelled"):
         fields["finished"] = now
+        fields["wake"] = 0
     db.update_row(
         "production_jobs", job, state=state, reason=reason[:400], updated=now, **fields
     )
@@ -66,6 +68,20 @@ def move(db, job, state, reason, now, action="worker", **fields):
 def checkpoint(db, key, state, reason, now, stage=None, result=None, **fields):
     w = db.get("production_work", key)
     stage = stage or w["stage"]
+    next_stages = {
+        "Acquire": {"Extract"},
+        "Extract": {"Prepare"},
+        "Prepare": {"Plan"},
+        "Plan": {"Generate"},
+        "Generate": {"Translate", "Validate"},
+        "Translate": {"Validate"},
+        "Validate": {"Review"},
+    }
+    require(
+        stage == w["stage"]
+        or (w["state"] == "Running" and stage in next_stages.get(w["stage"], set())),
+        "Unexpected processing stage.",
+    )
     require(
         stage in STAGES and state in WORK.get(w["state"], ()),
         "Invalid chapter transition.",

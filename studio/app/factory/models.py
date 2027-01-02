@@ -69,6 +69,7 @@ class Plan(Frozen):
     scope: Literal["All", "Missing", "Failed", "Changed"] = "All"
     task: Literal[
         "Lesson",
+        "English then Odia",
         "Prepare",
         "Validate",
         "Continue",
@@ -102,6 +103,12 @@ class Plan(Frozen):
             or set(self.additions) - profiles.OPTIONS.keys()
         ):
             raise ValueError("Choose supported teaching settings.")
+        if self.task == "English then Odia" and (
+            self.language != "en" or self.depth == "Quick Revision"
+        ):
+            raise ValueError(
+                "Choose English and a core teaching profile for English then Odia."
+            )
         if self.section and len(self.chapters) != 1:
             raise ValueError("Select one chapter for a section.")
         return self
@@ -109,6 +116,13 @@ class Plan(Frozen):
     @property
     def external(self):
         return self.task not in ("Prepare", "Validate", "Export")
+
+    def stage_plan(self, stage):
+        if self.task == "English then Odia":
+            return self.model_copy(
+                update={"task": "Translate" if stage == "Translate" else "Lesson"}
+            )
+        return self
 
     def settings(self):
         mode = {"Translate": planner.MODES[4], "Repair": planner.MODES[6]}.get(

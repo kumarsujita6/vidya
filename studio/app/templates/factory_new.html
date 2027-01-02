@@ -10,10 +10,10 @@
 <p>Leave chapter boxes empty for entire selected books. Selecting individual chapters narrows production to those chapters only.</p>
 <div class="f-grid">{{pick('scope','Selection',['All','Missing','Failed','Changed'],params.scope)}}<label>Single section<select name="section"><option value="0">All eligible sections</option>{% for s in sections %}<option value="{{s.id}}">{{s.chapter}} · Section {{s.id}}</option>{% endfor %}</select></label></div>
 <h2>2 · Teaching requirements</h2>
-<div class="f-grid">{{pick('task','Task',['Lesson','Prepare','Validate','Continue','Repair','Translate','Practice','Revision','Teacher resources','Academic audit','Export'],params.task)}}{{pick('depth','Teaching depth',depths)}}{{pick('audience','Audience',['Classroom','Student','Teacher'])}}
+<div class="f-grid">{{pick('task','Task',['Lesson','English then Odia','Prepare','Validate','Continue','Repair','Translate','Practice','Revision','Teacher resources','Academic audit','Export'],params.task)}}{{pick('depth','Teaching depth',depths)}}{{pick('audience','Audience',['Classroom','Student','Teacher'])}}
 <label>Lesson language<select name="language"><option value="en">English</option><option value="or">Odia</option><option value="both">English and Odia</option></select></label>
 {{pick('images','Diagram evidence',['original','efficient','none'])}}{{pick('format','Structured response',['native','prompt'])}}</div>
-<p>Lesson creates core teaching. Translate uses academically reviewed English and creates bilingual candidates. Export prepares approved content or a private draft. Existing reviewed content stays protected.</p>
+<p>Lesson creates core teaching. English then Odia waits for academic review between languages. Translate uses academically reviewed English and creates bilingual candidates. Export prepares approved content or a private draft. Existing reviewed content stays protected.</p>
 <details><summary>Optional additions</summary>{% for k,v in options.items() %}<label><input name="additions" type="checkbox" value="{{k}}"> {{v}}</label>{% endfor %}</details>
 <h2>3 · Automation and limits</h2>
 <p>Direct ChatGPT · GPT-6.3 Astra · {{auth.reason if auth else 'Available'}} <a href="/ai">Manage provider</a></p>

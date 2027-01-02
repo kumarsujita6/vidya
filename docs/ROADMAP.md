@@ -1,4 +1,7 @@
 # Roadmap
+
+Studio 0.5.0 Phase A adds [local production](CONTENT_FACTORY.md). Next is [Phase B interface refinement](V050_HELIUM_HANDOFF.md), then owner-led Phase C verification of provider access, physical laptop recovery, academic quality, bilingual alignment, rights and device import. Release remains pending.
+
 1. Foundation — native offline app, portable demo, local history and verification tooling.
 2. Evidence — device matrix, accessibility, teacher review and Odia proofreading. Decide distribution rights.
 3. Catalog — edition-aware metadata, chapter-level loading, search index, figure assets, mathematical layout and tested migrations.

@@ -12,7 +12,7 @@ def usage(db, job, session, now, zone):
     )
     return db.one(
         """select coalesce(sum(w.job=?),0) requests,coalesce(sum(a.session=?),0) session,
-        coalesce(sum(a.created>=?),0) daily from production_attempts a join production_work w on w.id=a.work where a.state!='Abandoned'""",
+        coalesce(sum(a.created>=?),0) daily from production_attempts a join production_work w on w.id=a.work where a.state not in ('Abandoned','Not sent')""",
         job,
         session,
         start,
@@ -44,7 +44,7 @@ def reserve(db, w, plan, worker, grant, key, p):
     if kind in ("Repair", "Continue"):
         limit = plan.budget.repairs if kind == "Repair" else plan.budget.continuations
         prior = db.rows(
-            "select sections from production_attempts where work=? and kind=? and state!='Abandoned'",
+            "select sections from production_attempts where work=? and kind=? and state not in ('Abandoned','Not sent')",
             w["id"],
             kind,
         )
@@ -85,7 +85,7 @@ def history(db, job=None):
     return db.rows(
         """select a.day,w.job,b.title,c.en,c.odia,a.kind,a.state,a.request,a.attempt,a.estimate,a.images,
         json_extract(j.config,'$.provider') provider,json_extract(j.config,'$.settings.model') model,
-        json_extract(j.config,'$.settings.language') language,p.duration,p.usage
+        case when a.kind='Translate' then 'both' else json_extract(j.config,'$.settings.language') end language,p.duration,p.usage
         from production_attempts a join production_work w on a.work=w.id join production_jobs j on w.job=j.id
         join books b on b.id=w.book join chapters c on c.id=w.chapter
         left join plan_attempts p on p.id=a.attempt where (? is null or w.job=?) order by a.id desc""",

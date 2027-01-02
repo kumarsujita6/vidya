@@ -21,7 +21,7 @@
 <label>Book<select name="id"><option value="">All</option>{% for b in books %}<option value="{{b.id}}" {{'selected' if b.id|string==params.id}}>{{b.title}}</option>{% endfor %}</select></label>
 {{pick('status','Status',['','Downloaded','Prepared','Drafts','Partial','Reviewed','Approved','Translated','Translation pending','Attention'],params.status)}}</div><button>Search library</button></form></section>
 {% for g in groups %}<section><small>{{g.book.curriculum}} / Class {{g.book.grade}} / {{g.book.subject}} · {{g.book.language}} · {{g.book.edition}} {{g.book.year}}</small>
-<h2>{{g.book.title}}</h2><p>{{g.chapters|length}} matching chapters · Latest revision {{g.updated or '—'}} UTC</p>{{metrics(g.counts)}}
+<h2>{{g.book.title}}</h2><p>{{g.chapters|length}} matching chapters · Latest revision {{g.updated or '—'}} UTC</p>{{metrics(g.counts)}}<details><summary>Book quality totals</summary>{{metrics(g.metrics)}}</details>
 {% for c in g.chapters %}<details><summary>{{c.number}} · {{c.en or c.odia}} · {{c.report.status}}</summary>{{links(c.id)}}
 <div class="bar">{% for d in c.docs %}<a href="/factory/pdf/{{d.id}}">Source PDF</a><a href="/inspector?doc={{d.id}}">Compare textbook</a>{% endfor %}
 {% if c.latest %}<a href="/results?call={{c.latest}}&view=chapter">Continuous reader</a>{% endif %}

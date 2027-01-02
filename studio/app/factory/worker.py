@@ -183,7 +183,12 @@ class Worker:
                 now,
             )
             state.move(
-                db, job, "Running", "Production started", now, turns=j["turns"] + 1
+                db,
+                job,
+                "Running",
+                "Production started" if not j["started"] else "Continuing production",
+                now,
+                turns=j["turns"] + 1,
             )
             if not ready:
                 settle(db, job, now)

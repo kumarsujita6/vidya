@@ -24,7 +24,7 @@ from . import compile_lesson as lesson
 from .database import dump, require
 from .processing import preference
 
-READY = ("Prepared", "Paused", "Cancelled", "Rate limited", "Failed", "Incomplete")
+READY = ("Not sent", "Prepared", "Paused", "Cancelled", "Rate limited", "Failed", "Incomplete")
 PROVIDERS = {chatgpt.PROVIDER: "ChatGPT", "codex": "Codex CLI", "manual": "Manual only"}
 SETTING_LABELS = {
     "mode": "Teaching mode",

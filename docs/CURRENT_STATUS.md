@@ -1,3 +1,9 @@
+# Studio 0.5.0 · Content Factory Phase A
+
+Local branch feature/vidya-content-factory-v0.5.0 from 7c60b91. [Guide](V050_TEACHER_GUIDE.md) · [Implementation](CONTENT_FACTORY.md) · [Test evidence and limitations](V050_PHASE_A_VERIFICATION.md) · [Checkpoints](V050_PHASE_A_PROGRESS.md).
+
+The launcher serves Studio on 127.0.0.1:8765. Schema 9 migrated after an idle check, backup, copy tests and simulations. All 15,704 existing rows and both PDFs matched. No live production or authentication request. Android remains 0.2.0. 190 Studio tests passed. Isolated Edge workflows passed across four screen sizes and both themes. Release remains pending Phase B interface work and Phase C production, academic and device verification.
+
 # Studio 0.4.4.1 - Unicode, encoding, and badge hotfix
 
 Branch `hotfix/vidya-studio-v0.4.4.1` from `2df5452` (`feature/vidya-textbook-master-v0.4.4`). Android remains 0.2.0 and untouched.

@@ -61,6 +61,13 @@ def guard(db, worker, w, plan, now):
         == digest(planner.template(db, planner.brief_name(cfg["settings"]))),
         "Generation contract changed. Re-plan.",
     )
+    if w["stage"] == "Translate":
+        require(
+            plan.task == "English then Odia"
+            and cfg["translation_brief"]
+            == digest(planner.template(db, planner.MODES[4])),
+            "Translation scope changed. Preview again.",
+        )
     cid = w["chapter"]
     snap = json.loads(w["snapshot"])
     require(snap["chapter"] == cid and snap["book"] == w["book"], "Scope mismatch.")
@@ -72,21 +79,42 @@ def guard(db, worker, w, plan, now):
     )
     ready = preparation.check(db, cid)
     require(ready["mode"] == snap["mode"], "Processing mode changed. Re-plan.")
-    require(
-        snap["docs"] and snap["docs"] == sources.documents(db, cid),
-        "New PDF acquired. Preview verified evidence before transmission.",
-    )
-    require(
-        snap["ranges"]
-        == db.rows("select doc,num from pages where chapter=? order by doc,num", cid),
-        "Page range changed. Re-plan.",
-    )
+    docs = sources.documents(db, cid)
+    ranges = db.rows("select doc,num from pages where chapter=? order by doc,num", cid)
+    if snap["docs"]:
+        require(
+            snap["docs"] == docs and snap["ranges"] == ranges,
+            "PDF or page range changed. Re-plan.",
+        )
+    else:
+        cat = sources.catalogue_row(db, cid)
+        require(
+            len(docs) == 1
+            and cat
+            and cat["url"] == snap["url"]
+            and cat["local_doc"] == docs[0]["id"]
+            and snap["pinned"] == docs[0]["digest"]
+            and len(ranges) == docs[0]["pages"],
+            "New PDF acquired. Preview verified evidence before transmission.",
+        )
     if snap["task_scope"]:
         tasks, _, _ = planning.existing(db, cid, plan)
         require(
             [t["id"] for t in tasks] == snap["task_scope"],
             "Section scope changed. Re-plan.",
         )
+        if plan.task in (
+            "Translate",
+            "Repair",
+            "Practice",
+            "Revision",
+            "Teacher resources",
+            "Academic audit",
+        ):
+            require(
+                all(snap["versions"][str(t["id"])] == t["version"] for t in tasks),
+                "Applied revision changed. Preview again.",
+            )
     source = snap["source"] or json.loads(
         db.get("production_work", w["id"])["result"]
     ).get("source")
@@ -108,6 +136,10 @@ def control(db, worker, job, op, *, confirm=False, token="", work=0, cap=0):
             account(db, worker, j)
         scheduler.local(now, plan.schedule.zone)
         wake = scheduler.due(plan.schedule, now)
+        require(
+            not plan.external or wake < now + plan.hours * 3600,
+            "Schedule starts after expiry. Extend the authorisation or choose an earlier start.",
+        )
         db.add(
             "production_grants",
             job=job,
@@ -139,7 +171,9 @@ def control(db, worker, job, op, *, confirm=False, token="", work=0, cap=0):
             db,
             job,
             "Cancelling" if current in ("Running", "Pausing") else "Cancelled",
-            "No further sends. A request may already have been transmitted.",
+            "No further sends. A request may already have been transmitted."
+            if plan.external and j["started"]
+            else "Production stopped.",
             now,
             op,
         )

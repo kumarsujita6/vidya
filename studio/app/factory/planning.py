@@ -39,11 +39,21 @@ def existing(db, cid, plan):
 
 
 def packets(db, cid, plan, ref):
+    plan = plan.stage_plan("Generate")
     cfg = plan.settings()
     tasks, _candidates, parts = existing(db, cid, plan)
     if plan.task == "Translate":
         require(
-            tasks and all(t["version"] and t["academic"] for t in tasks),
+            tasks
+            and all(
+                t["version"]
+                and t["academic"]
+                and not t["stale"]
+                and all("en" in b["content"] for b in pipeline.latest(db, t))
+                and set(json.loads(t["sources"]))
+                <= {sid for b in pipeline.latest(db, t) for sid in b["sourceIds"]}
+                for t in tasks
+            ),
             "Complete and academically review English sections before translation.",
         )
     result = (
@@ -107,7 +117,9 @@ def summary(db, c, plan, ref):
     }
     estimates = []
     issue = ""
-    if not docs and not cat:
+    if plan.task == "Translate" and not tasks:
+        issue = "Prepare and review the English lesson before translation."
+    elif not docs and not cat:
         issue = "Assign chapter pages in Inspector."
     elif r["critical_exceptions"]:
         issue = "Resolve critical evidence."
@@ -148,6 +160,7 @@ def summary(db, c, plan, ref):
             )
         },
         docs=docs,
+        pinned=cat["sha256"] if cat and cat["status"] == "Downloaded" else "",
         url=cat["url"] if cat else "",
         mode=r["mode"],
         approved=c["approved"],
@@ -159,6 +172,10 @@ def summary(db, c, plan, ref):
             "select doc,num from pages where chapter=? order by doc,num", cid
         ),
         task_scope=[t["id"] for t in tasks],
+        versions={str(t["id"]): t["version"] for t in tasks},
+        outstanding=[
+            {"task": p["task"], "sources": json.loads(p["missing"])} for p in parts
+        ],
         estimates=estimates,
         issue=issue,
         **counts,
@@ -206,6 +223,9 @@ def create(db, plan, ref, now):
         "provider": chatgpt.PROVIDER,
         "settings": cfg,
         "compiler": compile_lesson.VERSION,
+        "translation_brief": digest(planner.template(db, planner.MODES[4]))
+        if plan.task == "English then Odia"
+        else None,
         "brief": digest(planner.template(db, planner.brief_name(cfg))),
     }
     fp = digest([config, rows])
@@ -213,6 +233,25 @@ def create(db, plan, ref, now):
         "select id from production_jobs where fingerprint=? and state not in ('Cancelled','Completed','Attention')",
         fp,
     )
+    if match and db.rows(
+        "select id from production_grants where job=? and expires<=? and revoked is null",
+        match[0]["id"],
+        now,
+    ):
+        prior = db.get("production_jobs", match[0]["id"])
+        if prior["state"] not in ("Running", "Pausing", "Cancelling"):
+            db.execute(
+                "update production_grants set revoked=? where job=?", (now, prior["id"])
+            )
+            state.move(
+                db,
+                prior["id"],
+                "Cancelled",
+                "Expired grant superseded by new preview",
+                now,
+                "preview",
+            )
+            match = []
     if match:
         job = match[0]["id"]
         state.event(

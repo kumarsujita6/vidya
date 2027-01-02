@@ -14,13 +14,15 @@
 <div class="bar">{% for dest,label in [('chapters','Chapters'),('issues','Issues'),('usage','Usage'),('history','History')] %}<a href="/factory/jobs/{{job}}/{{dest}}">{{label}}</a>{% endfor %}</div>
 {% if j.state=='Draft' %}
 <section><h2>4 · Review production plan</h2>
-<p>{{plan.task}} · {{plan.depth}} · {{plan.audience}} · {{plan.language if plan.task!='Translate' else 'English → Odia'}} · {{plan.strategy}} · {{plan.images}} images · {{plan.format}} JSON</p>
+<p>{{plan.task}} · {{plan.depth}} · {{plan.audience}} · {{plan.language if plan.task not in ['Translate','English then Odia'] else 'English → Odia'}} · {{plan.strategy}} · {{plan.images}} images · {{plan.format}} JSON</p>
 <p>{{'Direct ChatGPT · GPT-6.3 Astra · '~plan.effort~' reasoning' if plan.external else 'Local academic processing'}} · Optional additions {{plan.additions|join(', ') or 'none'}}. Existing work stays in place.</p>
 {{metrics({'Chapters':work|length,'Need acquisition or assignment':work|selectattr('snap.docs','equalto',[])|list|length,'Reused sections':work|sum(attribute='snap.reused'),'Partial sections':work|sum(attribute='snap.partial'),'New requests (estimate)':estimates|length,'Estimated input tokens':estimates|sum(attribute='input'),'Images':estimates|sum(attribute='images'),'Output planning target':estimates|sum(attribute='output'),'Warnings':work|selectattr('snap.issue')|list|length})}}
 <p>Estimates exclude unprepared evidence and future repairs. Duration and subscription allowance unavailable. New downloads require a verified preview before AI transfer.</p>
 {% for w in work %}<details><summary>{{w.title}} · {{w.number}} {{w.snap.title}} · {{w.snap.estimates|length}} planned · {{w.snap.reused}} reused {{'· provisional' if w.snap.provisional}}</summary>
 <p>{{w.snap.edition.curriculum}} · Class {{w.snap.edition.grade}} · {{w.snap.edition.subject}} · {{w.snap.edition.edition}} {{w.snap.edition.year}} · {{w.snap.edition.language}} · {{w.snap.mode}} · {{w.snap.processed}} / {{w.snap.pages}} pages processed · {{w.snap.missing_ids}} missing source links</p>
 {% for d in w.snap.docs %}<a href="/factory/pdf/{{d.id}}">PDF · {{d.pages}} pages · {{d.digest[:12]}}</a> {% else %}{{w.snap.url or 'No assigned PDF'}}{% endfor %}
+{% if w.snap.pinned %}<p>Catalogue checksum · {{w.snap.pinned[:12]}}</p>{% endif %}
+{% for part in w.snap.outstanding %}<p>Section {{part.task}} · check source explanations {{part.sources|join(', ') or 'with the teacher'}}</p>{% endfor %}
 <p>{{w.snap.issue}}</p>{{links(w.chapter)}}</details>{% endfor %}
 </section>
 <section><h2>5 · Confirm production</h2>
@@ -37,7 +39,7 @@
 <section><div class="between"><h2 role="status">{{j.state}} · {{done}} / {{work|length}} chapters</h2><span>{{j.reason}}</span></div>
 <progress aria-label="Finished chapters" value="{{done}}" max="{{work|length}}"></progress>
 <p>Last update {{localtime(j.updated)}} IST · Next eligible {{localtime(j.wake)}} · Grant ends {{localtime(grant.expires)}} · {{'Revoked' if grant.revoked}} · Duration estimate unavailable</p>
-{{metrics({'Local requests used':used.requests,'Job remaining':cap-used.requests,'Daily remaining':[plan.budget.daily-used.daily,0]|max,'Session remaining':[plan.budget.session-used.session,0]|max,'Completed requests':history|selectattr('state','equalto','Completed')|list|length})}}
+{{metrics({'Local requests used':used.requests,'Job remaining':[cap-used.requests,0]|max,'Daily remaining':[plan.budget.daily-used.daily,0]|max,'Session remaining':[plan.budget.session-used.session,0]|max,'Completed requests':history|selectattr('state','equalto','Completed')|list|length})}}
 <div class="bar">{% if j.state in ['Queued','Running','Scheduled'] %}{{command('pause','Pause')}}{% elif j.state in ['Paused','Authentication','Quota','Network','Provider'] %}{{command('resume','Resume')}}{% endif %}
 {% if j.state not in ['Cancelled','Completed','Cancelling'] %}{{command('cancel','Cancel')}}{{command('revoke','Revoke authorisation')}}{% endif %}
 {% if cap>1 and j.state not in ['Cancelled','Completed','Cancelling'] %}<form class="bar" data-factory="reduce">{{hidden('job',job)}}<label>Lower job cap<input name="cap" type="number" min="1" max="{{cap-1}}" required></label><button class="light">Reduce budget</button></form>{% endif %}<a href="/results">Generated Content</a><a href="/ai">AI Workspace</a></div>
@@ -49,11 +51,12 @@
 {% endif %}{% elif not job and tab in ['dashboard','schedules'] %}
 <section><h2>{{'Schedules' if tab=='schedules' else 'Production overview'}}</h2>
 {{metrics({'Active':jobs|selectattr('state','equalto','Running')|list|length,'Queued':jobs|selectattr('state','equalto','Queued')|list|length,'Paused':jobs|selectattr('state','equalto','Paused')|list|length,'Books fully approved':stats.books,'Chapters with drafts':stats.drafted,'Need attention':stats.attention,'Await review':stats.review})}}
-<p>Keep Studio open. Production stops while the computer is off. Open a job for its remaining local limits.</p>
-{% for item in jobs if tab!='schedules' or item.state=='Scheduled' %}<div class="f-line"><a href="/factory/jobs/{{item.id}}">{{item.name}}</a><span class="tag">{{item.state}}</span><span>{{item.done}} / {{item.total}} chapters · {{item.reason}}</span><small>{{localtime(item.wake or item.updated)}} IST</small></div>{% else %}<p>No matching jobs. Select a textbook to preview your first plan.</p>{% endfor %}</section>{% endif %}
+{% for r in remaining %}<p><a href="/factory/jobs/{{r.id}}">{{r.name}}</a> · {{r.n}} authorised requests left before daily and session caps</p>{% endfor %}<p>Keep Studio open. Production stops while the computer is off. Open a job for its remaining local limits.</p>
+{% for item in jobs if tab!='schedules' or item.state=='Scheduled' %}<div class="f-line"><a href="/factory/jobs/{{item.id}}">{{item.name}}</a><span class="tag">{{item.state}}</span><span>{{item.done}} / {{item.total}} chapters · {{item.reason}}</span><small>{{localtime(item.wake if item.state=="Scheduled" else item.updated)}} IST</small></div>{% else %}<p>No matching jobs. Select a textbook to preview your first plan.</p>{% endfor %}</section>{% endif %}
 {% if tab=='issues' %}<section><h2>Issues centre</h2><a href="/attention">Open page and source exceptions</a>
+{% for e in exceptions %}<div class="f-line"><b>{{e.severity}} · {{e.category}} × {{e.n}}</b>{{e.title}} · {{e.en or e.odia}} · page {{e.num or 'unknown'}} <a href="/inventory?cid={{e.id}}">Check evidence</a></div>{% endfor %}
 {% for i in issues %}<div class="f-line"><a href="/factory/jobs/{{i.job}}">{{i.title}} · {{i.en or i.odia}}</a><b>{{i.stage}} · {{i.state}}</b>{{i.reason}}{{links(i.chapter)}}</div>{% else %}<p>No blocked production chapters.</p>{% endfor %}</section>{% endif %}
-{% if tab=='usage' or (job and history) %}<section><h2>Request usage</h2><p>Provider-reported totals include cached input and reasoning where applicable. Local estimates do not measure your subscription.</p>
+{% if tab=='usage' or (job and history) %}<section><h2>Request usage</h2>{{metrics(usage_totals)}}<p>Provider-reported totals include cached input and reasoning where applicable. Local estimates do not measure your subscription.</p>
 <div class="f-scroll"><table><thead><tr>{% for label in ['Day','Book and chapter','Provider / model','Task','State','Estimated input','Input','Cached','Output','Reasoning','Total','Seconds'] %}<th>{{label}}</th>{% endfor %}</tr></thead><tbody>
 {% for h in history %}{% set u=loads(h.usage or '{}') %}<tr><td>{{h.day}}</td><td><a href="/factory/jobs/{{h.job}}">{{h.title}} · {{h.en or h.odia}}</a></td><td>Direct ChatGPT · {{h.model}}</td><td>{{h.kind}} · {{h.language}}</td><td>{{h.state}}</td><td>{{h.estimate}}</td>{% for key in ['input','cached','output','reasoning','total'] %}<td>{{u.get(key,'—')}}</td>{% endfor %}<td>{{h.duration if h.duration!=none else '—'}}</td></tr>{% else %}<tr><td colspan="12">No provider requests recorded.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
 {% if tab in ['dashboard','history'] %}<section><h2>Notifications</h2><div aria-live="polite">{% for e in notices %}<div class="f-line"><a href="/factory/jobs/{{e.job}}">{{e.state}}</a> {{e.reason}} {{'× '~e.n if e.n>1}} <small>{{localtime(e.stamp)}} IST</small></div>{% else %}No recent production alerts.{% endfor %}</div>

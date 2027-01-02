@@ -1,6 +1,7 @@
+import json
 from collections import Counter
 
-from .. import pipeline, quality
+from .. import pipeline, profiles, quality
 from .sources import documents
 
 
@@ -16,6 +17,32 @@ def chapter(db, cid):
             "outstanding": [],
         }
     ]
+    for row in db.rows(
+        """with ranked as (
+            select l.task,l.blocks,l.state,l.missing,t.version,
+              coalesce(json_extract(c.packet,'$.profile.resource'),'Core lesson') resource,
+              row_number() over(partition by l.task,coalesce(json_extract(c.packet,'$.profile.resource'),'Core lesson') order by l.attempt desc) n
+            from lesson_parts l join tasks t on t.id=l.task join plan_attempts a on a.id=l.attempt join plan_calls c on c.id=a.call_id
+            where t.chapter=? and not t.archived and c.state not in ('Ambiguous','Running'))
+            select * from ranked where n=1 and (version=0 or resource!='Core lesson')""",
+        cid,
+    ):
+        notes.append(
+            {
+                "blocks": [
+                    dict(
+                        b,
+                        category=profiles.category(b, row["resource"]),
+                        content={k: v for k, v in b["content"].items() if v},
+                    )
+                    for b in json.loads(row["blocks"])
+                ],
+                "status": row["state"],
+                "outstanding": json.loads(row["missing"])
+                if row["resource"] == "Core lesson"
+                else [],
+            }
+        )
     signals = quality.report(db, cid, notes, db.get("books", c["book"])["grade"])
     metrics = signals["metrics"]
     by_page = Counter(
@@ -64,6 +91,35 @@ def chapter(db, cid):
             b["type"] == "table" and s["id"] in b["sourceIds"] for b in r["blocks"]
         ):
             signals["issues"].append(f"Check table evidence #{s['id']}")
+    categories = Counter()
+    for e in open_issues:
+        categories[e["category"]] += e["n"]
+    metrics.update(
+        {
+            "Uncertain exclusions": db.one(
+                "select count(*) n from inventory where chapter=? and machine_status='AutoExcluded' and machine_confidence!='High'",
+                cid,
+            )["n"],
+            "Reading order alerts": categories["Unresolved reading order"],
+            "Unresolved headings": sum(
+                s["kind"] in ("heading", "subheading") for s in unresolved
+            ),
+            "Cross-page issues": sum(
+                "continu" in e["category"].lower() for e in open_issues
+            ),
+            "Incomplete activities": sum(
+                "activity steps" in i for i in signals["issues"]
+            ),
+            "Numerical checks": sum("solution steps" in i for i in signals["issues"]),
+            "Missing visual references": sum(
+                "figure reference" in i for i in signals["issues"]
+            ),
+            "Incomplete tables": sum("table evidence" in i for i in signals["issues"])
+            + categories["Ragged table"],
+            "Applied source links": len(mapped),
+            "Unmapped applied items": len(unresolved),
+        }
+    )
     blocked = bool(
         ready["critical_exceptions"]
         or not ready["eligible_draft"]

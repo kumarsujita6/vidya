@@ -1,3 +1,7 @@
+# Studio 0.5
+
+[Content Factory](CONTENT_FACTORY.md) runs through the existing local FastAPI application. A [single durable worker](PRODUCTION_ENGINE.md) coordinates source preparation, the direct session, review and private exports. Separate services own consent, limits, recovery, scheduling and local backup. No Android network or runtime dependency.
+
 # Android architecture
 One application module with manual construction in LibraryModel. MainActivity hosts the splash, system bars, theme and Navigation Compose graph. Each main tab saves and restores state. The reader is a separate route taking a block ID or the reserved resume key.
 

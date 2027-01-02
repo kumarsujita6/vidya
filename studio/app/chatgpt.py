@@ -172,6 +172,8 @@ class OpenAIChatGPTProvider:
                         error = {}
                     raise problem(r.status_code, error, r.headers)
                 return collect(r.iter_lines(), stop, r.headers, capture)
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
+            raise Issue("Connection unavailable before submission.", "Not sent") from None
         except (httpx.HTTPError, UnicodeError):
             raise Issue(
                 "Connection interrupted. Check usage before retrying.", "Ambiguous"
