@@ -362,6 +362,10 @@ def export(db, cid, mode):
     )
     title = {k: v for k, v in [("en", c["en"]), ("or", c["odia"])] if v}
     revision = c["revision"] + 1
+    # A killed exporter may have left a file before SQLite could commit.
+    # Preserve it for inspection and allocate a fresh revision.
+    while any((db.root / "exports" / f"{cid}-r{revision}-{kind}.json").exists() for kind in ("draft","approved")):
+        revision += 1
     payload = {
         "schemaVersion": 1,
         "id": cid,

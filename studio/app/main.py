@@ -30,6 +30,7 @@ from . import (
     processing,
     reader,
     responses,
+    workspace_key,
 )
 from . import inventory as inv
 from .database import ROOT, WORK, Store, dump, require
@@ -152,6 +153,7 @@ def context(db, view, cid, page, task, doc, params=None):
         )
         quality = pipeline.quality_dashboard(db) if active_ui_mode == "ADVANCED" else None
         result.update(
+            c=next((row for row in chapters if row["id"] == cid),None),
             recent_jobs=db.rows("""select j.id,j.name,j.state,j.reason,count(*) total,sum(w.state='Done') done,
               group_concat(distinct b.title) books,max(case when w.state='Running' then coalesce(nullif(c.en,''),c.odia)||' · '||w.stage end) current
               from production_jobs j join production_work w on w.job=j.id join books b on b.id=w.book join chapters c on c.id=w.chapter
@@ -245,6 +247,8 @@ def context(db, view, cid, page, task, doc, params=None):
     if view=="results":
         result.update(responses.context(db,params))
         result.update(reader.context(db,result,params))
+        if result.get("selected") and result["selected"]["chapter"]:
+            result["cid"]=result["selected"]["chapter"]
     if view=="ai":
         readiness = eligibility.compute_chapter_readiness(db, cid, persist=False) if cid else None
         compact_pkgs = (
@@ -913,7 +917,8 @@ def create_app(root=WORK):
 
     @app.get("/health")
     def health():
-        return {"studio": STUDIO_VERSION, "schema_version": store.current_schema_version}
+        return JSONResponse({"studio": STUDIO_VERSION, "schema_version": store.current_schema_version},
+                            headers={"X-Vidya-Workspace": workspace_key(store.root)})
 
     @app.post("/action/{op}")
     async def action(op: str, request: Request):

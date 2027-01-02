@@ -58,6 +58,18 @@ def allowed(rel):
         and Path(rel).suffix.lower() in FOLDERS.get(rel.split("/")[0], set())
         and not any(x in rel for x in ("..", ":", "\\"))
         and "partial" not in Path(rel).parts
+        and not any(
+            word in Path(rel).name.casefold()
+            for word in (
+                "oauth",
+                "credential",
+                "token",
+                "secret",
+                "dpapi",
+                "password",
+                "api_key",
+            )
+        )
     )
 
 
@@ -92,6 +104,23 @@ def create(store, kind, now):
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(f, target)
                     files[rel] = sha(target)
+            # File enumeration alone cannot tell whether referenced assets
+            # were already missing before the copy began.
+            with closing(
+                sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+            ) as snapshot:
+                for (digest,) in snapshot.execute("select digest from documents"):
+                    require(
+                        files.get(f"sources/{digest}.pdf") == digest,
+                        "Missing or changed source PDF. Repair the workspace before making a complete backup.",
+                    )
+                for (image,) in snapshot.execute(
+                    "select image from pages where image is not null"
+                ):
+                    require(
+                        f"page_images/{image}.png" in files,
+                        "Missing page image. Check PDF Inspector before backing up.",
+                    )
         manifest = folder / "manifest.json"
         manifest.write_text(dump(files), encoding="utf8")
         with store.transaction(True) as db:

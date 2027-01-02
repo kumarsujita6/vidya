@@ -158,8 +158,8 @@ class Worker:
         while not finished.wait(10):
             with self.store.transaction(True) as db:
                 if not db.execute(
-                    "update production_lease set heartbeat=?,expires=? where owner=?",
-                    (self.now(), self.now() + 90, self.owner),
+                    "update production_lease set heartbeat=?,expires=? where owner=? and expires>?",
+                    (self.now(), self.now() + 90, self.owner, self.now()),
                 ).rowcount:
                     self.stop.set()
                     return
@@ -248,7 +248,12 @@ class Worker:
         now = self.now()
         with self.store.transaction(True) as db:
             require(
-                db.rows("select id from production_lease where owner=?", self.owner),
+                db.rows(
+                    "select id from production_lease where owner=? and work=? and expires>?",
+                    self.owner,
+                    w["id"],
+                    now,
+                ),
                 "Lease changed.",
             )
             job = w["job"]

@@ -28,16 +28,16 @@ from .worker import Worker, config, recover
 async def lifespan(app):
     w = app.state.production
     with w.store.transaction(True) as db:
-        if recover(db, w.now()):
-            from .state import move
+        # A prior process may still have an unexpired lease on a different job.
+        # Restart consent for queued work must not depend on that lease expiring.
+        recover(db, w.now())
+        from .state import move
 
-            for j in db.rows(
-                "select * from production_jobs where state in ('Queued','Scheduled')"
-            ):
-                if not config(j).schedule.resume:
-                    move(
-                        db, j["id"], "Paused", "Restarted. Resume explicitly.", w.now()
-                    )
+        for j in db.rows(
+            "select * from production_jobs where state in ('Queued','Scheduled')"
+        ):
+            if not config(j).schedule.resume:
+                move(db, j["id"], "Paused", "Restarted. Resume explicitly.", w.now())
     w.start()
     try:
         yield
@@ -274,6 +274,7 @@ def install(app, sessions, templates, context):
                 if view == "library":
                     if params.get("read"):
                         ctx.update(library.reading(db, params["read"]))
+                        ctx["cid"] = params["read"]
                     else:
                         ctx.update(
                             groups=library.library(db, params)
@@ -289,7 +290,11 @@ def install(app, sessions, templates, context):
                             ),
                         )
                 elif tab == "new":
+                    book_chapters = {}
+                    for ch in sorted(ctx["chapters"], key=lambda c: c["number"]):
+                        book_chapters.setdefault(ch["book"], []).append(ch)
                     ctx.update(
+                        book_chapters=book_chapters,
                         saved=config(
                             db.get("production_jobs", int(params["edit"]))
                         ).model_dump(mode="json")

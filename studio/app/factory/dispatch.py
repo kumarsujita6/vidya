@@ -62,7 +62,8 @@ def run(worker, w, plan, key, batch, execution):
             counts = usage(db, w["job"], worker.owner, now, plan.schedule.zone)
             require(
                 counts["requests"] <= grant["cap"]
-                and counts["daily"] <= plan.budget.daily,
+                and counts["daily"] <= plan.budget.daily
+                and counts["session"] <= plan.budget.session,
                 "Budget reduced before dispatch.",
             )
             if w["stage"] == "Translate" or plan.task == "Translate":

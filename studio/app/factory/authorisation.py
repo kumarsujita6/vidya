@@ -134,6 +134,13 @@ def control(db, worker, job, op, *, confirm=False, token="", work=0, cap=0):
         )
         if plan.external:
             account(db, worker, j)
+            for row in db.rows("select snapshot from production_work where job=?", job):
+                snap = json.loads(row["snapshot"])
+                if snap["source"]:
+                    require(
+                        snap["source"] == planning.evidence(db, snap["chapter"]),
+                        "Evidence changed since preview. Create a fresh plan.",
+                    )
         scheduler.local(now, plan.schedule.zone)
         wake = scheduler.due(plan.schedule, now)
         require(

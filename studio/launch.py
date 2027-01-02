@@ -10,9 +10,10 @@ from contextlib import contextmanager
 
 import uvicorn
 
-from app import STUDIO_VERSION
+from app import STUDIO_VERSION, workspace_key
 from app.database import WORK
 from app.main import create_app
+from app.migrations import SCHEMA_VERSION
 
 
 @contextmanager
@@ -51,15 +52,33 @@ def compatible(info):
     return True
 
 
+class LocalOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def check_listener(response):
+    info = json.loads(response.read(8192))
+    if not compatible(info):
+        return False
+    if info.get("schema_version") != SCHEMA_VERSION or response.headers.get(
+        "X-Vidya-Workspace"
+    ) != workspace_key(WORK):
+        raise SystemExit(
+            "Different workspace or older Studio build on this port. Check active work and close its console with Ctrl+C before restarting."
+        )
+    return True
+
+
 def main(port, browser):
     host = "127.0.0.1"
     url = f"http://{host}:{port}"
-    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    client = urllib.request.build_opener(urllib.request.ProxyHandler({}), LocalOnly())
 
     def ready():
         try:
             with client.open(url + "/health", timeout=0.5) as response:
-                return compatible(json.loads(response.read(8192)))
+                return check_listener(response)
         except (OSError, ValueError):
             return False
 
@@ -81,7 +100,7 @@ def main(port, browser):
             with client.open(
                 f"http://{host}:{alternate}/health", timeout=0.5
             ) as response:
-                if compatible(json.loads(response.read(8192))):
+                if check_listener(response):
                     sys.exit(
                         f"Studio already running at http://{host}:{alternate}. Use that instance or stop it with Ctrl+C first."
                     )

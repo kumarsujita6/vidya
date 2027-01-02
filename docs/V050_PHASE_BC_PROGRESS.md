@@ -19,3 +19,8 @@ B5–7 commit c010bef.
 
 ## B8–15 • Integrated, further QA in progress
 Factory library, usage, routes, reader projections, main actions, profiles, templates and static scripts. Added paged shelf and Unicode search, classroom controls, comparison, revision editor and notes, revision-bound approval, recovery routes, settings, backup verification and sanitised usage. Reader Edge passed. Initial regression 189/190 under sandbox with vault unavailable. Made signed-out state explicit alongside vault diagnostics and failing test passed alone. Ruff clean. Separate restore stays offline under workspace lock. Next B16 browser matrix and C engine checks.
+
+B8–15 commit a2122cd.
+
+## B16 and C1–5 • Recovery and safety
+Worker, routes, execution, dispatch, authorisation and pipeline. Restart consent checked independently of a lease. Expired lease renewal and late completion rejected. Added request fingerprint check for previewed primary packets and immediate evidence check on consent. Interrupted export revisions preserved. New test_studio_final.py and crash_worker.py include 16 forced exits, provider failure, replay, two starts, day cap and restoration. Fixture imports initially removed by lint, restored. Corrected test to require Studio's 422 stale approval response. Targeted reruns passed. Integrated regression running. Next C6–13 verification and interaction follow-up.

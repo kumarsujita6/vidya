@@ -121,6 +121,16 @@ def generate(worker, w, plan):
         if reason:
             return Step(stage, reason, wait="Quota")
         p = todo[0]
+        # Rebuilding a request may pick up changed glossary entries, context,
+        # image associations or applied text even when the item rows match.
+        import json
+
+        snapshot = json.loads(w["snapshot"])
+        if snapshot["task_scope"] and stage != "Translate" and not p.get("parent"):
+            require(
+                any(e["fingerprint"] == p["fingerprint"] for e in snapshot["estimates"]),
+                "Planned evidence or teaching scope changed. Preview again.",
+            )
         key, batch = dispatch.queue(db, w, ref, operation.settings(), p)
         execution = budgets.reserve(db, w, operation, worker, grant, key, p)
     status, call, aid = dispatch.run(worker, w, plan, key, batch, execution)
