@@ -1,5 +1,5 @@
 (() => {
-  const root = document.querySelector('.factory');
+  const root = document.querySelector('.factory, body[data-view=home] article');
   if (!root) return;
   let busy = false;
   const submit = async (op, data, button) => {

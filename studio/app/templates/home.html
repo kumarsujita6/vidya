@@ -1,28 +1,27 @@
-<p class="tag">VIDYA Studio {{version}} · Local workspace</p>
-{% if ui_mode=='SIMPLE' %}
-<section class="hero-prep">
-<div class="between">
-<div>
-<em>Simple Teacher Workflow · {{global_mode}} mode</em>
-<h2>Prepare chapters with one click</h2>
-<p>Runs layout analysis, visual deduplication, reversible print-metadata exclusions, exception detection, section planning, and compact local evidence packages. Never marks content as teacher-reviewed.</p>
-</div>
-{% if c %}
-<div class="bar">
-<form action="prepare_chapter">{{hidden('chapter',cid)}}{{hidden('back','/?cid='~cid)}}<button>Prepare Chapter</button></form>
-<form action="prepare_book">{{hidden('key',c.book)}}{{hidden('back','/')}}<button class="light">Prepare Entire Book</button></form>
-</div>
-{% endif %}
-</div>
-</section>
-{% endif %}
-
 <div class="stats">{% for label,n,key in stats[:4] %}<a href="/{{key}}" class="stat"><span class="tile">{{icon(key)}}</span><span>{{label}}<b>{{n}}</b></span></a>{% endfor %}</div>
+<div class="columns"><div>
+<section class="resume"><em>Continue working</em>
+{% if c %}<h2>{{c.en or c.odia}}</h2><p>Working chapter · {{c.title}} · Class {{c.grade}}</p>
+<div class="bar"><a class="btn" href="/library?read={{cid}}">Open chapter</a><a data-resume hidden>Continue reading</a>
+<a href="/ai?cid={{cid}}">AI Workspace</a>
+{% if review_next %}<a href="/review?cid={{review_next[0].chapter}}">Continue review</a>{% endif %}</div>
+{% else %}<h2>Start with a textbook</h2><a href="/acquire">Find an official edition or import PDFs</a> · <a href="/books#register">Add textbook</a>{% endif %}</section>
+<section><div class="between"><h2>Production</h2><a href="/factory">All jobs →</a></div>
+{% for j in recent_jobs %}<div class="row"><a href="/factory/jobs/{{j.id}}">{{j.books}} · {{j.name}}</a><p>{{j.state}} · {{j.done}} of {{j.total}} chapters finished · {{j.current or j.reason}}</p>
+<progress value="{{j.done}}" max="{{j.total}}" aria-label="Finished chapters"></progress>
+{% if j.state in ['Running','Queued','Paused'] %}<button class="light" data-job="{{j.id}}" data-command="{{'resume' if j.state=='Paused' else 'pause'}}">{{'Resume' if j.state=='Paused' else 'Pause'}}</button>{% endif %}</div>
+{% else %}<p>No jobs yet. Prepare a book locally before requesting teaching notes.</p><a href="/factory/new?task=Prepare">Acquire and prepare a book</a>{% endfor %}
+<p><a href="/factory/usage">{{sent}} Factory requests counted across all jobs</a></p></section>
+</div><div><section><h2>Needs attention</h2><a href="/attention">{{critical}} critical · {{open_exc_total-critical}} other open findings</a><p><a href="/factory/issues">Check blocked chapters →</a></p></section>
+<section><div class="between"><h2>Recent teaching notes</h2><a href="/library">Academic Library</a></div>{% for l in recent_lessons %}<p><a href="/results?call={{l.latest}}&view=chapter">{{l.en or l.odia}}</a><small>{{l.title}} · Check draft status</small></p>{% else %}<p>Saved teaching notes will appear here.</p>{% endfor %}</section></div></div>
+<script src="/static/factory.js" defer></script>
+<details><summary>Chapter preparation and recent activity</summary>
+{% if c %}<form action="prepare_book">{{hidden('key',c.book)}}{{hidden('back','/')}}<button>Prepare Entire Book</button> {{c.title}}</form>{% endif %}
 <div class="columns">
 <div>
 <section><div class="between"><h2>Chapters &amp; dual-track readiness</h2><a href="/chapters">All chapters {{icon('arrow')}}</a></div>
 <p><small>Machine preparation and teacher verification are tracked separately. Private drafts can proceed in Automatic mode without repetitive item-by-item review.</small></p>
-{% for chapter in chapters[:6] %}{% set report=reports[loop.index0] %}{% set rd=readiness_map[chapter.id] %}
+{% for chapter in chapters[:6] %}{% set rd=readiness_map[chapter.id] %}
 <div class="lesson">
 <div><em>{{chapter.subject}} · Class {{chapter.grade}} · {{rd.mode}}</em>
 <h3>{{chapter.en or chapter.odia}}</h3>
@@ -82,3 +81,5 @@
 
 <section><h2>{{icon('clock')}} Recent activity</h2>
 {% for event in events %}<div class="event">{{icon('review' if 'draft' in event.action else 'exports' if 'Export' in event.action else 'inventory')}}<div><strong>{{event.action}}</strong><small>{{event.ref}}</small><time>{{event.created}} UTC</time></div></div>{% else %}<p>Changes will appear here.</p>{% endfor %}</section></div>
+
+</details>

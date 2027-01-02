@@ -112,6 +112,9 @@ def context(db, view, cid, page, task, doc, params=None):
     docs = db.rows("""select d.*,b.title,count(p.image) done,min(case when image is null then p.id end) pending,
                       min(p.id) first from documents d join books b on b.id=d.book join pages p on p.doc=d.id
                       group by d.id order by d.id desc""")
+    last = params.get("_last")
+    if not cid and last and any(c["id"] == last for c in chapters):
+        cid = last
     if not cid and chapters:
         cid = chapters[0]["id"]
     chapter = db.get("chapters", cid) if cid else None
@@ -139,16 +142,25 @@ def context(db, view, cid, page, task, doc, params=None):
         "ui_mode": active_ui_mode,
         "global_mode": active_proc_mode,
         "open_exc_total": open_exc_total,
+        "running": db.one("select count(*) n from production_jobs where state='Running'")["n"],
+        "critical": db.one("select count(*) n from exceptions where status='Open' and lower(severity)='critical'")["n"],
     }
     if view == "home":
-        reports = [pipeline.report(db, c["id"]) for c in chapters]
-        readiness_map = {c["id"]: eligibility.compute_chapter_readiness(db, c["id"], persist=False) for c in chapters}
+        readiness_map = {c["id"]: eligibility.compute_chapter_readiness(db, c["id"], persist=False) for c in chapters[:6]}
         book_jobs = db.rows(
             "select j.*, b.title book_title from book_jobs j left join books b on b.id=j.book_id order by j.id desc limit 10"
         )
-        quality = pipeline.quality_dashboard(db)
+        quality = pipeline.quality_dashboard(db) if active_ui_mode == "ADVANCED" else None
         result.update(
-            reports=reports,
+            recent_jobs=db.rows("""select j.id,j.name,j.state,j.reason,count(*) total,sum(w.state='Done') done,
+              group_concat(distinct b.title) books,max(case when w.state='Running' then coalesce(nullif(c.en,''),c.odia)||' · '||w.stage end) current
+              from production_jobs j join production_work w on w.job=j.id join books b on b.id=w.book join chapters c on c.id=w.chapter
+              group by j.id order by j.state in ('Running','Queued','Pausing') desc,j.updated desc,j.id desc limit 4"""),
+            recent_lessons=db.rows("""select c.id,c.en,c.odia,b.title,max(a.call_id) latest
+              from lesson_parts l join plan_attempts a on a.id=l.attempt join tasks t on t.id=l.task
+              join chapters c on c.id=t.chapter join books b on b.id=c.book group by c.id order by max(l.attempt) desc limit 4"""),
+            review_next=db.rows("select distinct chapter from tasks where not archived and version>0 and not academic order by id desc limit 1"),
+            sent=db.one("select count(*) n from production_attempts where state not in ('Abandoned','Not sent')")["n"],
             readiness_map=readiness_map,
             book_jobs=book_jobs,
             quality=quality,
@@ -157,19 +169,9 @@ def context(db, view, cid, page, task, doc, params=None):
             ),
             stats=[
                 ("Textbooks", len(books), "books"),
-                ("Chapters", len(chapters), "chapters"),
-                ("Processed pages", sum(d["done"] for d in docs), "inspector"),
-                (
-                    "Open exceptions",
-                    open_exc_total,
-                    "attention",
-                ),
-                (
-                    "Draft chapters",
-                    sum(bool(r["blocks"]) and not r["approved"] for r in reports),
-                    "review",
-                ),
-                ("Approved", sum(r["approved"] for r in reports), "coverage"),
+                ("With drafts", db.one("select count(distinct chapter) n from tasks where version>0 and not archived")["n"], "library"),
+                ("Approved", sum(c["approved"] for c in chapters), "coverage"),
+                ("Running jobs", result["running"], "factory"),
                 (
                     "Exported",
                     db.one("select count(distinct chapter) n from exports")["n"],
@@ -1101,7 +1103,7 @@ def create_app(root=WORK):
             return Response(status_code=404)
         try:
             with store.transaction() as db:
-                ctx = context(db, view, cid, page, task, doc, params=dict(request.query_params))
+                ctx = context(db, view, cid, page, task, doc, params={**request.query_params, "_last": request.cookies.get("studioChapter")})
                 if view=="ai":
                     ctx.update(sessions.context(db,ctx["cid"]))
             return TEMPLATES.TemplateResponse(

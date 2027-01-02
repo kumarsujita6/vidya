@@ -85,6 +85,11 @@ def install(app, sessions, templates, context):
         )
     )
 
+    @app.get("/factory/status")
+    def status():
+        with store.transaction() as db:
+            return db.one("select count(*) running from production_jobs where state='Running'")
+
     @app.get("/factory/diagnostics.json")
     def diagnostics():
         with store.transaction() as db:
@@ -238,7 +243,7 @@ def install(app, sessions, templates, context):
         view = "library" if request.url.path == "/library" else "factory"
         try:
             with store.transaction() as db:
-                ctx = context(db, view, "", 0, 0, 0)
+                ctx = context(db, view, "", 0, 0, 0, {"_last": request.cookies.get("studioChapter")})
                 ctx.update(tab=tab, params=params, now=worker.now(), job=job)
                 if view == "library":
                     if params.get("read"):

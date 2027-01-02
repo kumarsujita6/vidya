@@ -3,12 +3,41 @@ document.documentElement.dataset.theme = localStorage.theme || 'light';
 $('#theme').onclick = () => {
   document.documentElement.dataset.theme = localStorage.theme = localStorage.theme === 'dark' ? 'light' : 'dark';
 };
-if ($('#toggleSidebar')) {
-  if (localStorage.sidebarCollapsed === '1') document.body.classList.add('sidebar-collapsed');
-  $('#toggleSidebar').onclick = () => {
-    const collapsed = document.body.classList.toggle('sidebar-collapsed');
-    localStorage.sidebarCollapsed = collapsed ? '1' : '0';
+{
+  const toggle = $('#toggleSidebar'), small = matchMedia('(max-width:960px)');
+  function menu(open=false) {
+    const drawer = small.matches && open;
+    document.body.classList.toggle('sidebar-collapsed', !small.matches && localStorage.sidebarCollapsed === '1');
+    document.body.classList.toggle('menu-open', drawer);
+    $('main').inert = drawer;
+    $('#shade').hidden = !drawer;
+    toggle.setAttribute('aria-expanded', small.matches ? drawer : localStorage.sidebarCollapsed !== '1');
+    if (drawer) $('#closeNav').focus();
+  }
+  toggle.onclick = () => {
+    if (!small.matches) localStorage.sidebarCollapsed = localStorage.sidebarCollapsed === '1' ? '0' : '1';
+    menu(true);
   };
+  $('#closeNav').onclick = $('#shade').onclick = () => { menu(); toggle.focus(); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('menu-open')) $('#closeNav').click();
+  });
+  small.onchange = () => menu();
+  menu();
+  const cid = document.body.dataset.chapter;
+  if (/^[a-z0-9_-]+$/i.test(cid)) document.cookie = 'studioChapter='+cid+'; Path=/; SameSite=Strict';
+  const last = localStorage.lastLesson;
+  if (/^\d+$/.test(last)) for (const a of document.querySelectorAll('[data-resume]')) {
+    a.href = '/results?call='+last+'&view=chapter';
+    a.hidden = false;
+  }
+  setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const data = await (await fetch('/factory/status')).json();
+      $('#heartbeat').textContent = 'Local · '+data.running+' running';
+    } catch { $('#heartbeat').textContent = 'Studio disconnected'; }
+  }, 15000);
 }
 function warn(message) {
   $('#alert').hidden = false;
