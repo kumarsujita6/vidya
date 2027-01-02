@@ -39,3 +39,8 @@ C13–15 commit c2a6760.
 
 ## B9, B12 and C15 • Owner pilot walkthrough
 Updated chatgpt and reader templates, classroom CSS, Studio, Factory and reading scripts, reader and Factory browser checks. Exposed primary passages and nearby context without JSON, moved request numbers into inspection, guarded repeated submission, cleared consent on restored forms and followed full-screen scroll. Skipped identical adjacent headings only with matching source links. The reader fixture already contains a prepared batch, so the empty-plan assertion now runs against the fresh Factory fixture. Isolated Edge passed both scripts including repeated click, single mock dispatch, continuation inspection, unchecked consent and the two-theme matrix. Python syntax, Ruff, JS checks and 229 pytest passed in 129.14 s with one Starlette warning. No new provider activity. Next C14 public diff and C16 handoff.
+
+B9, B12 and C15 follow-up commit 88e8a7c.
+
+## C2–5 and C8 • Additional boundary cases
+Added tests/test_production_boundaries.py. Exercised the direct adapter with HTTPX mock transport and no network, including DNS, timeout, response interruption, invalid reasoning, 400/401/429/503 and no fallback. Tested changed teaching instructions, zero repair cap on incomplete mapping, supplementary revision, validation-only and translation-only jobs. All 15 passed with Ruff clean. Collection now totals 244 cases. No application changes since the 229-case full run. Next public file audit and release candidate documentation.
