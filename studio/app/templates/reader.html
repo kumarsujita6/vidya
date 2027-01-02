@@ -43,7 +43,7 @@
 <button class="light" id="showAll">Show all</button><output id="visibleCount" aria-live="polite"></output></fieldset>
 {% for n in reading %}
 <div class="reading-section" id="lesson-{{loop.index}}">
-<div class="between"><h3>Section {{n.key}} · {{n.profile}} · {{n.language}}</h3><span class="tag">{{n.status}}</span></div>
+<div class="between"><h3>Section {{n.key}} · {{n.profile}} · {{dict(en='English',both='English and Odia').get(n.language,'Odia' if n.language=='or' else n.language)}}</h3><span class="tag">{{'Section reviewed' if n.status=='Approved' else n.status}}</span></div>
 {% if n.status=='Partial draft' %}<p>Partial draft pending review · {{n.outstanding|length}} outstanding sources</p>{% endif %}
 {% if n.missing %}<p class="error">Missing coverage for {{n.missing|length}} sources.</p>{% endif %}
 {% if n.can_continue %}<form action="plan_continue">{{hidden('chapter',r.chapter)}}{{hidden('task',n.key)}}{{hidden('attempt',n.aid)}}<label>Missing idea within the outstanding sources (optional)<input name="idea" maxlength="700"></label><button class="light">Preview targeted continuation locally</button></form>{% endif %}

@@ -30,7 +30,7 @@
         button.closest('form').querySelector('output').textContent=result.message;
         button.disabled=false;busy=false;return;
       }
-      if (op==='start') {
+      if (op==='preview' || op==='start') {
         sessionStorage.removeItem(sessionStorage.getItem('lastPlanKey'));
         sessionStorage.removeItem('studioPlan:?edit='+data.job);
       }
@@ -62,7 +62,7 @@
       for (const input of form.querySelectorAll('[data-budget]')) budget[input.name] = Number(input.value);
       const minutes = v => Number(v.slice(0,2))*60 + Number(v.slice(3));
       const {zone,start,begin,end,resume,awake,battery,name,scope,section,task,language,depth,audience,strategy,effort,format,hours,priority} = data;
-      const images = f.get("images");
+      const images = f.get("diagram");
       const offset = zone === 'UTC' ? 'Z' : '+05:30';
       const schedule = {zone,start:start ? Date.parse(start+offset)/1000 : 0,begin:minutes(begin),end:minutes(end),resume,awake,battery};
       data = {books:f.getAll('books'),chapters:f.getAll('chapters'),additions:f.getAll('additions'),budget,schedule,name,scope,section,task,language,depth,audience,strategy,effort,images,format,hours,priority};
@@ -81,7 +81,9 @@
     };
     for (const m of root.querySelectorAll('.material')) m.onchange = e => {
       const book = m.querySelector('[name=books]');
-      if (e.target !== book && e.target.checked) book.checked = true;
+      if (e.target === book) {
+        for (const box of m.querySelectorAll('[name=chapters]')) box.checked = book.checked;
+      } else book.checked = !!m.querySelector('[name=chapters]:checked');
       if (!book.checked) for (const box of m.querySelectorAll('input')) box.checked = false;
     };
   }

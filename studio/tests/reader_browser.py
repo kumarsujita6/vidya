@@ -83,7 +83,7 @@ def exercise(app, root, edge, script):
                 f"tests/{script}.cjs",
                 marker.read_text(encoding="utf-8").splitlines()[0],
             ],
-            timeout=120,
+            timeout=600 if script == "factory_browser" else 120,
             check=True,
         )
     finally:

@@ -94,10 +94,23 @@ def alignment(db, cid):
             en, odia = [prose(block["content"].get(k, {})) for k in ("en", "or")]
             issues = signals(en, odia, terms)
             old = previous.get(block["id"])
+            left, right = (block["content"].get(k, {}) for k in ("en", "or"))
+            if [len(r) for r in left.get("rows", [])] != [
+                len(r) for r in right.get("rows", [])
+            ]:
+                issues.append("Check table shape and row alignment")
+            if len(left.get("choices", [])) != len(right.get("choices", [])):
+                issues.append("Check question choices")
             if task["stale"] or (
                 old
                 and not task["translated"]
-                and old["content"].get("en") != block["content"].get("en")
+                and (
+                    old["content"].get("en") != block["content"].get("en")
+                    or any(
+                        old.get(k) != block.get(k)
+                        for k in ("shared", "correct", "sourceIds", "type")
+                    )
+                )
                 and old["content"].get("or") == block["content"].get("or")
             ):
                 issues.append("Source changed. Check retained translation.")

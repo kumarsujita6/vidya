@@ -155,12 +155,22 @@ def notes(raw, expected):
 
 
 def context(db, params):
-    requests = db.rows("""select c.id,c.kind,c.chapter,c.state,c.detail,c.prefs,
+    offset = int(params["offset"][:8]) if params.get("offset", "").isdecimal() else 0
+    query = """select c.id,c.kind,c.chapter,c.state,c.detail,c.prefs,
         json_extract(c.packet,'$.keys') as sections, ch.en,ch.odia,
         a.id aid,a.state outcome,a.usage,a.duration,a.detail message,a.created,r.state phase,r.terminal,r.verified
         from plan_calls c left join plan_attempts a on a.call_id=c.id
         left join responses r on r.id=a.id left join chapters ch on ch.id=c.chapter
-        order by a.id desc,c.id""")
+        """
+    page = db.rows(query + " order by a.id desc,c.id limit 51 offset ?", offset)
+    requests = page[:50]
+    if params.get("call"):
+        # An explicit deep link remains readable outside the current page.
+        selected = db.rows(
+            query + " where c.id=? order by a.id desc", int(params["call"])
+        )
+        requests = selected + [r for r in requests if r["id"] != int(params["call"])]
+
     if not requests:
         return {"requests": []}
     target = int(params.get("call") or requests[0]["id"])
@@ -203,6 +213,8 @@ def context(db, params):
         row["phase"] = "Approved"
     return {
         "requests": requests,
+        "history_offset": offset,
+        "older": len(page) > 50,
         "selected": row,
         "usage": json.loads(row["usage"] or "{}"),
         "raw": raw,

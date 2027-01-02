@@ -5,6 +5,7 @@
 <label>Request history<select name="call">{% for group in requests|groupby('id')|reverse %}{% set item=group.list[0] %}
 <option value="{{item.id}}" {{'selected' if item.id==r.id}}>{{item.kind}} #{{item.id}} · {{item.en or item.odia or item.chapter}} · {{item.sections or ''}} · {{item.state}}</option>
 {% endfor %}</select></label><button>View request</button></form>
+<div class="bar">{% if history_offset %}<a href="/results?offset={{[history_offset-50,0]|max}}">Newer attempts</a>{% endif %}{% if older %}<a href="/results?offset={{history_offset+50}}">Older attempts</a>{% endif %}</div>
 <div class="bar">{% for a in requests if a.id==r.id and a.aid %}
 <a class="btn {{'light' if a.aid!=r.aid}}" href="/results?call={{a.id}}&attempt={{a.aid}}">Attempt #{{a.aid}} · {{a.outcome}}</a>{% endfor %}</div>
 </section>

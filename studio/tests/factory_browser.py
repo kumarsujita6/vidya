@@ -26,6 +26,12 @@ def main():
 
         def fake(ref, opts, stop):
             rows = answer(json.loads(opts["prompt"]))
+            for row in rows:
+                row["blocks"][0]["content"]["or"] = {
+                    "text": "ବିଜ୍ଞାନ ଜ୍ଞାନ ଶିକ୍ଷା ପୃଥିବୀ ପର୍ଯ୍ୟବେକ୍ଷଣ କ୍ଷେତ୍ରଫଳ ପରିବେଶ ପରୀକ୍ଷଣ · 25 °C → 5 m²",
+                    "rows": [],
+                    "choices": [],
+                }
             calls.append(ref)
             if len(calls) == 1:
                 stop.wait(2)

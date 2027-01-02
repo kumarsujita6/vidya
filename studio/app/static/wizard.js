@@ -15,7 +15,7 @@
  const saved = JSON.parse(form.dataset.saved);
  const cache = JSON.parse(sessionStorage.getItem(key) || 'null');
  if (cache || saved) {
-   const values = cache?.values || {...saved,...saved.budget,...saved.schedule,images:saved.images};
+   const values = cache?.values || {...saved,...saved.budget,...saved.schedule,diagram:saved.images};
    if (!cache) {
      const date = new Date((values.start+(values.zone==='UTC'?0:19800))*1000);
      values.start = values.start ? date.toISOString().slice(0,16) : '';
@@ -30,6 +30,12 @@
    document.querySelector('#preset').value=cache?.preset || 'Custom';
    for (const b of books) b.open=!!b.querySelector(':checked');
    step = cache?.step || 1;
+ }
+ // Make whole-book selection explicit. Never expand a cleared subset.
+ if (!cache && !saved?.chapters.length) {
+   for(const book of books) if(book.querySelector('[name=books]').checked && !book.querySelector('[name=chapters]:checked')){
+     for(const box of book.querySelectorAll('[name=chapters]'))box.checked=true;
+   }
  }
  function remember(){
    const values={};
@@ -56,7 +62,8 @@
    remember();
  }
  function show(n,focus=true){
-   step=n;
+   step=Number.isInteger(n)&&n>=1&&n<=3?n:1;
+   n=step;
    for(const panel of all('[data-step]')) panel.hidden=Number(panel.dataset.step)!==n;
    document.querySelector('#official').hidden=n!==1;
    document.querySelectorAll('.steps li').forEach((li,i)=>i===n-1?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current'));
@@ -69,7 +76,7 @@
    update();
  }
  function valid(){
-   if(!all('[name=books]:checked').length){warn('Choose a textbook or select chapters before continuing.');show(1);$('#alert').scrollIntoView();return false;}
+   if(!all('[name=books]:checked').length || !all('[name=chapters]:checked').length || books.some(b=>b.querySelector('[name=books]').checked&&!b.querySelector('[name=chapters]:checked'))){warn('Choose a textbook or select chapters before continuing.');show(1);$('#alert').scrollIntoView();return false;}
    return true;
  }
  form.addEventListener('invalid',e=>{
@@ -85,7 +92,7 @@
  form.addEventListener('input',remember);
  form.addEventListener('click',e=>{
    const b=e.target.closest('button');
-   if(!b)return;
+   if(!b || b.closest('[hidden]'))return;
    if(b.hasAttribute('data-next') && valid() && form.reportValidity())show(step+1);
    if(b.hasAttribute('data-prev'))show(step-1);
    if(b.dataset.profile)field('depth').value=b.dataset.profile;

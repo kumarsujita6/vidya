@@ -82,9 +82,27 @@ def section_view(db, note, call, aid, packet):
         if s["sectionId"] == key
     )
     note["evidence"] = evidence
+    mapped = {
+        i
+        for b in note["blocks"]
+        if b.get("origin") == "source"
+        for i in b["sourceIds"]
+        if type(i) is int
+    }
     displayed = set()
     for b in note["blocks"]:
         b["category"] = profiles.category(b, resource)
+        if (
+            resource == "Core lesson"
+            and b.get("origin") == "enrichment"
+            and any(type(i) is int and i not in mapped for i in b["sourceIds"])
+        ):
+            # Keep the only explanation of a source visible, without granting
+            # it source coverage or changing the original classification.
+            b["category"] = "Core lesson"
+            note["issues"].append(
+                "Only supplementary text links to this evidence. Check the original."
+            )
         b["pictures"] = []
         b["missing_picture"] = False
         for name in (

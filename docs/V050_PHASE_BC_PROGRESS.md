@@ -24,3 +24,8 @@ B8–15 commit a2122cd.
 
 ## B16 and C1–5 • Recovery and safety
 Worker, routes, execution, dispatch, authorisation and pipeline. Restart consent checked independently of a lease. Expired lease renewal and late completion rejected. Added request fingerprint check for previewed primary packets and immediate evidence check on consent. Interrupted export revisions preserved. New test_studio_final.py and crash_worker.py include 16 forced exits, provider failure, replay, two starts, day cap and restoration. Fixture imports initially removed by lint, restored. Corrected test to require Studio's 422 stale approval response. Targeted reruns passed. Integrated regression running. Next C6–13 verification and interaction follow-up.
+
+B16 and C1–5 commit aea2c40.
+
+## C6–13 • Integrated verification
+Reader, responses, translation, templates, Factory scripts, Edge tests and studio_benchmark.py. Retained section history and inspected both targeted continuations offline. Private audit in ignored verification directory. Corrected missing chapter metadata, diagram/budget field collision on re-edit, accidental broadening on clear, stale wizard step after returning from edit, and prevented hiding sole source links. Literal Odia search and translation shape checks. Paged results. Grouping chapter selections once reduced wizard median from 330 to 38 ms on synthetic scale data. Edge 23 routes, ten CSS sizes and two themes passed. 228 pytest cases passed including all 190 prior tests. Offline Gradle succeeded, Kotlin importer ran against synthetic v1 variations. No device or provider trial. Next C13 listener restart, C14–16 audit, evidence and handoff.
